@@ -4,12 +4,16 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lab.common.PageResult;
 import com.lab.common.Result;
 import com.lab.entity.AnonymousPost;
+import com.lab.entity.AnonymousComment;
 import com.lab.service.AnonymousPostService;
+import com.lab.service.AnonymousCommentService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import io.swagger.annotations.Api;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 匿名树洞控制器
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 public class AnonymousPostController {
 
     private final AnonymousPostService anonymousPostService;
+    private final AnonymousCommentService anonymousCommentService;
 
     /**
      * 获取帖子列表
@@ -92,5 +97,54 @@ public class AnonymousPostController {
     public Result<String> report(@PathVariable Long id) {
         boolean success = anonymousPostService.report(id);
         return success ? Result.success("举报成功") : Result.error("举报失败");
+    }
+
+    // ==================== 评论相关接口 ====================
+
+    /**
+     * 获取帖子的评论列表
+     */
+    @ApiOperation(value = "获取帖子的评论列表")
+    @GetMapping("/posts/{postId}/comments")
+    public Result<List<AnonymousComment>> getComments(@PathVariable Long postId) {
+        List<AnonymousComment> comments = anonymousCommentService.getCommentsByPostId(postId);
+        return Result.success(comments);
+    }
+
+    /**
+     * 添加评论
+     */
+    @ApiOperation(value = "添加评论")
+    @PostMapping("/posts/{postId}/comments")
+    public Result<String> addComment(
+            @PathVariable Long postId,
+            @RequestBody AnonymousComment comment) {
+
+        // 更新帖子的评论数
+        anonymousPostService.incrementCommentCount(postId);
+
+        // 保存评论
+        comment.setPostId(postId);
+        boolean success = anonymousCommentService.save(comment);
+        return success ? Result.success("评论成功") : Result.error("评论失败");
+    }
+
+    /**
+     * 删除评论
+     */
+    @ApiOperation(value = "删除评论")
+    @DeleteMapping("/comments/{commentId}")
+    public Result<String> deleteComment(@PathVariable Long commentId) {
+        AnonymousComment comment = anonymousCommentService.getById(commentId);
+        if (comment == null) {
+            return Result.error("评论不存在");
+        }
+
+        boolean success = anonymousCommentService.removeById(commentId);
+        if (success) {
+            // 减少帖子的评论数
+            anonymousPostService.decrementCommentCount(comment.getPostId());
+        }
+        return success ? Result.success("删除成功") : Result.error("删除失败");
     }
 }

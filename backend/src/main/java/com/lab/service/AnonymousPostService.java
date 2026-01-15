@@ -70,4 +70,26 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
 
         return updateById(post);
     }
+
+    /**
+     * 增加评论数
+     */
+    public void incrementCommentCount(Long postId) {
+        AnonymousPost post = getById(postId);
+        if (post != null) {
+            post.setCommentCount(post.getCommentCount() + 1);
+            updateById(post);
+        }
+    }
+
+    /**
+     * 减少评论数
+     */
+    public void decrementCommentCount(Long postId) {
+        AnonymousPost post = getById(postId);
+        if (post != null && post.getCommentCount() > 0) {
+            post.setCommentCount(post.getCommentCount() - 1);
+            updateById(post);
+        }
+    }
 }

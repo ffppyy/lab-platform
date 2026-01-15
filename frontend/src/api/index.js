@@ -103,7 +103,11 @@ export const treeHoleAPI = {
   getPost: (id) => request.get(`/treehole/posts/${id}`),
   publishPost: (data) => request.post('/treehole/posts', data),
   vote: (id, voteType) => request.post(`/treehole/posts/${id}/vote`, null, { params: { voteType } }),
-  report: (id) => request.post(`/treehole/posts/${id}/report`)
+  report: (id) => request.post(`/treehole/posts/${id}/report`),
+  // 评论相关
+  getComments: (postId) => request.get(`/treehole/posts/${postId}/comments`),
+  addComment: (postId, data) => request.post(`/treehole/posts/${postId}/comments`, data),
+  deleteComment: (commentId) => request.delete(`/treehole/comments/${commentId}`)
 }
 
 // 论文成果相关
