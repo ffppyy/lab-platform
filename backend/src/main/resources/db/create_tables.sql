@@ -47,6 +47,20 @@ CREATE TABLE IF NOT EXISTS `moment` (
     KEY `idx_is_pinned` (`is_pinned`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='动态表';
 
+-- 动态表情反应表
+CREATE TABLE IF NOT EXISTS `moment_reaction` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '反应ID',
+    `moment_id` BIGINT NOT NULL COMMENT '动态ID',
+    `user_id` BIGINT NOT NULL COMMENT '反应者ID',
+    `reaction_type` VARCHAR(20) NOT NULL COMMENT '反应类型: like, love, fire, celebrate, surprised',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_moment_user` (`moment_id`, `user_id`),
+    KEY `idx_moment_id` (`moment_id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_reaction_type` (`reaction_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='动态表情反应表';
+
 -- 评论表
 CREATE TABLE IF NOT EXISTS `comment` (
     `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '评论ID',
@@ -128,3 +142,62 @@ CREATE TABLE IF NOT EXISTS `birthday_wish` (
     INDEX `idx_user_year` (`user_id`, `wish_year`),
     INDEX `idx_sender` (`sender_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='生日祝福记录表';
+
+-- 文档版本历史表
+CREATE TABLE IF NOT EXISTS `document_version` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '版本ID',
+    `document_id` BIGINT NOT NULL COMMENT '文档ID',
+    `version_number` INT NOT NULL COMMENT '版本号',
+    `content` MEDIUMTEXT COMMENT '内容快照',
+    `change_log` VARCHAR(500) COMMENT '变更说明',
+    `created_by` BIGINT NOT NULL COMMENT '创建者ID',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    INDEX `idx_doc_version` (`document_id`, `version_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档版本历史表';
+
+-- 文档投票表
+CREATE TABLE IF NOT EXISTS `document_vote` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '投票ID',
+    `document_id` BIGINT NOT NULL COMMENT '文档ID',
+    `user_id` BIGINT NOT NULL COMMENT '投票者ID',
+    `vote_type` VARCHAR(10) NOT NULL COMMENT '投票类型: up（点赞）, down（点踩）',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_doc_user` (`document_id`, `user_id`),
+    KEY `idx_document_id` (`document_id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_vote_type` (`vote_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档投票表';
+
+-- 文档评论表
+CREATE TABLE IF NOT EXISTS `doc_comment` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '评论ID',
+    `document_id` BIGINT NOT NULL COMMENT '文档ID',
+    `user_id` BIGINT NOT NULL COMMENT '评论者ID',
+    `parent_id` BIGINT DEFAULT 0 COMMENT '父评论ID，0表示顶级评论',
+    `content` TEXT NOT NULL COMMENT '评论内容',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_document_id` (`document_id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_parent_id` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文档评论表';
+
+-- 匿名帖子表
+CREATE TABLE IF NOT EXISTS `anonymous_post` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '帖子ID',
+    `type` VARCHAR(20) NOT NULL COMMENT '类型：question-提问, venting-吐槽, suggestion-建议',
+    `content` TEXT NOT NULL COMMENT '内容',
+    `tags` JSON COMMENT '标签，JSON数组',
+    `upvote_count` INT DEFAULT 0 COMMENT '赞同数',
+    `downvote_count` INT DEFAULT 0 COMMENT '反对数',
+    `comment_count` INT DEFAULT 0 COMMENT '评论数',
+    `report_count` INT DEFAULT 0 COMMENT '举报次数',
+    `status` VARCHAR(20) DEFAULT 'visible' COMMENT '状态：visible-可见, hidden-隐藏, processed-已处理',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_status_created` (`status`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='匿名帖子表';

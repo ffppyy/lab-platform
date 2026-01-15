@@ -35,6 +35,9 @@
         </div>
       </div>
       <div class="actions">
+        <el-button type="success" plain @click="goToHomepage">
+          查看完整主页
+        </el-button>
         <el-button v-if="isCurrentUser" type="primary" @click="showEditDialog = true">
           编辑资料
         </el-button>
@@ -194,13 +197,14 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Camera } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { spaceAPI, authAPI } from '@/api'
 
 const route = useRoute()
+const router = useRouter()
 const userStore = useUserStore()
 
 const userId = computed(() => parseInt(route.params.id))
@@ -514,6 +518,11 @@ const uploadAvatar = async (file) => {
   } catch (error) {
     ElMessage.error('上传失败')
   }
+}
+
+// 跳转到个人主页
+const goToHomepage = () => {
+  router.push({ name: 'UserHomepage', params: { id: userId.value } })
 }
 
 onMounted(async () => {

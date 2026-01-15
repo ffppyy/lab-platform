@@ -1,0 +1,715 @@
+<template>
+  <div class="user-homepage">
+    <!-- 用户信息卡片 -->
+    <div class="user-card">
+      <el-avatar :size="80" :src="user.avatar || defaultAvatar" />
+      <div class="user-info">
+        <h2>{{ user.realName || user.username }}</h2>
+        <p v-if="user.bio" class="bio">{{ user.bio }}</p>
+        <div class="stats">
+          <span class="stat-item">
+            <strong>{{ stats.postsCount }}</strong> 帖子
+          </span>
+          <span class="stat-item">
+            <strong>{{ stats.momentsCount }}</strong> 动态
+          </span>
+          <span class="stat-item">
+            <strong>{{ stats.commentsCount }}</strong> 评论
+          </span>
+          <span class="stat-item">
+            <strong>{{ stats.favoritesCount }}</strong> 收藏
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 内容标签页 -->
+    <el-tabs v-model="activeTab" class="content-tabs" @tab-change="handleTabChange">
+      <!-- 帖子（文档） -->
+      <el-tab-pane label="帖子" name="posts">
+        <div v-if="loading.posts" v-loading="loading.posts" class="loading-container"></div>
+        <el-empty v-else-if="posts.length === 0" description="还没有发布过帖子" />
+        <div v-else class="content-list">
+          <div
+            v-for="post in posts"
+            :key="post.id"
+            class="content-item document-item"
+            @click="goToDocument(post.id)"
+          >
+            <div class="document-header">
+              <h3 class="document-title">{{ post.title }}</h3>
+              <span class="document-time">{{ formatTime(post.createdAt) }}</span>
+            </div>
+            <p class="document-preview">
+              {{ stripMarkdown(post.content) }}
+            </p>
+            <div class="document-meta">
+              <span class="meta-item">
+                <el-icon><View /></el-icon>
+                {{ post.viewCount || 0 }} 浏览
+              </span>
+              <span class="meta-item">
+                <el-icon><ChatDotRound /></el-icon>
+                {{ post.commentCount || 0 }} 评论
+              </span>
+            </div>
+          </div>
+        </div>
+        <el-pagination
+          v-if="postsTotal > 0"
+          v-model:current-page="postsPageNum"
+          :page-size="pageSize"
+          :total="postsTotal"
+          layout="prev, pager, next"
+          @current-change="loadPosts"
+          class="pagination"
+        />
+      </el-tab-pane>
+
+      <!-- 动态 -->
+      <el-tab-pane label="动态" name="moments">
+        <div v-if="loading.moments" v-loading="loading.moments" class="loading-container"></div>
+        <el-empty v-else-if="moments.length === 0" description="还没有发布过动态" />
+        <div v-else class="content-list">
+          <div v-for="moment in moments" :key="moment.id" class="content-item">
+            <div class="post-header">
+              <el-avatar :size="40" :src="moment.avatar || defaultAvatar" />
+              <div class="post-meta">
+                <span class="post-author">{{ moment.realName || moment.username }}</span>
+                <span class="post-time">{{ formatTime(moment.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="post-content">{{ moment.content }}</div>
+            <div class="post-actions">
+              <span class="action-item">
+                <el-icon><ChatDotRound /></el-icon>
+                {{ moment.commentCount || 0 }} 评论
+              </span>
+            </div>
+          </div>
+        </div>
+        <el-pagination
+          v-if="momentsTotal > 0"
+          v-model:current-page="momentsPageNum"
+          :page-size="pageSize"
+          :total="momentsTotal"
+          layout="prev, pager, next"
+          @current-change="loadMoments"
+          class="pagination"
+        />
+      </el-tab-pane>
+
+      <!-- 评论（动态评论 + 文档评论） -->
+      <el-tab-pane label="评论" name="comments">
+        <div v-if="loading.comments" v-loading="loading.comments" class="loading-container"></div>
+        <el-empty v-else-if="allComments.length === 0" description="还没有发表过评论" />
+        <div v-else class="content-list">
+          <div v-for="comment in allComments" :key="comment.id" class="content-item comment-item">
+            <div class="comment-header">
+              <el-avatar :size="40" :src="comment.avatar || defaultAvatar" />
+              <div class="comment-meta">
+                <span class="comment-author">{{ comment.realName || comment.username }}</span>
+                <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="comment-content">{{ comment.content }}</div>
+            <div class="comment-target">
+              <span v-if="comment.type === 'document'" class="target-label">评论了文档《</span>
+              <span v-else class="target-label">评论了动态：</span>
+              <span v-if="comment.type === 'document'" class="target-content">{{ comment.targetTitle }}</span>
+              <span v-else class="target-content">{{
+                comment.targetContent ? (comment.targetContent.length > 50
+                  ? comment.targetContent.substring(0, 50) + '...'
+                  : comment.targetContent)
+                : '该动态已被删除'
+              }}</span>
+              <el-link
+                v-if="comment.type === 'document' && comment.documentId"
+                type="primary"
+                :underline="false"
+                @click="goToDocument(comment.documentId)"
+                class="view-link"
+              >
+                查看文档
+              </el-link>
+            </div>
+          </div>
+        </div>
+        <el-pagination
+          v-if="commentsTotal > 0"
+          v-model:current-page="commentsPageNum"
+          :page-size="pageSize"
+          :total="commentsTotal"
+          layout="prev, pager, next"
+          @current-change="loadComments"
+          class="pagination"
+        />
+      </el-tab-pane>
+
+      <!-- 收藏（动态收藏 + 文档收藏） -->
+      <el-tab-pane label="收藏" name="favorites">
+        <div v-if="loading.favorites" v-loading="loading.favorites" class="loading-container"></div>
+        <el-empty v-else-if="allFavorites.length === 0" description="还没有收藏过内容" />
+        <div v-else class="content-list">
+          <!-- 动态收藏 -->
+          <div
+            v-for="item in allFavorites.filter(f => f.type === 'moment')"
+            :key="`moment-${item.id}`"
+            class="content-item"
+          >
+            <div class="post-header">
+              <el-avatar :size="40" :src="item.avatar || defaultAvatar" />
+              <div class="post-meta">
+                <span class="post-author">{{ item.realName || item.username }}</span>
+                <span class="post-time">{{ formatTime(item.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="post-content">{{ item.content }}</div>
+            <div class="post-actions">
+              <span class="action-item">
+                <el-icon><ChatDotRound /></el-icon>
+                {{ item.commentCount || 0 }} 评论
+              </span>
+              <span class="action-item favorited">
+                <el-icon><Star /></el-icon>
+                已收藏动态
+              </span>
+            </div>
+          </div>
+          <!-- 文档收藏 -->
+          <div
+            v-for="item in allFavorites.filter(f => f.type === 'document')"
+            :key="`document-${item.id}`"
+            class="content-item document-item"
+            @click="goToDocument(item.id)"
+          >
+            <div class="document-header">
+              <h3 class="document-title">{{ item.title }}</h3>
+              <span class="document-time">{{ formatTime(item.createdAt) }}</span>
+            </div>
+            <p class="document-preview">
+              {{ stripMarkdown(item.content) }}
+            </p>
+            <div class="document-meta">
+              <span class="meta-item">
+                <el-icon><View /></el-icon>
+                {{ item.viewCount || 0 }} 浏览
+              </span>
+              <span class="meta-item favorited">
+                <el-icon><Star /></el-icon>
+                已收藏文档
+              </span>
+            </div>
+          </div>
+        </div>
+        <el-pagination
+          v-if="favoritesTotal > 0"
+          v-model:current-page="favoritesPageNum"
+          :page-size="pageSize"
+          :total="favoritesTotal"
+          layout="prev, pager, next"
+          @current-change="loadFavorites"
+          class="pagination"
+        />
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { ChatDotRound, Star, View } from '@element-plus/icons-vue'
+import { useUserStore } from '@/store/user'
+import { spaceAPI, momentAPI, docAPI } from '@/api'
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+
+const userId = computed(() => parseInt(route.params.id))
+
+const user = ref({})
+const activeTab = ref('posts')
+const pageSize = 10
+
+// 数据列表
+const posts = ref([]) // 文档
+const moments = ref([]) // 动态
+const allComments = ref([]) // 所有评论（动态+文档）
+const allFavorites = ref([]) // 所有收藏（动态+文档）
+
+// 分页
+const postsPageNum = ref(1)
+const momentsPageNum = ref(1)
+const commentsPageNum = ref(1)
+const favoritesPageNum = ref(1)
+
+// 总数
+const postsTotal = ref(0)
+const momentsTotal = ref(0)
+const commentsTotal = ref(0)
+const favoritesTotal = ref(0)
+
+// 统计数据
+const stats = ref({
+  postsCount: 0,
+  momentsCount: 0,
+  commentsCount: 0,
+  favoritesCount: 0
+})
+
+// 加载状态
+const loading = ref({
+  posts: false,
+  moments: false,
+  comments: false,
+  favorites: false
+})
+
+const defaultAvatar = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="50" fill="%23667eea"/%3E%3Ctext x="50" y="60" font-size="40" text-anchor="middle" fill="white" font-family="Arial"%3E%3F%3C/text%3E%3C/svg%3E'
+
+// 格式化时间
+const formatTime = (dateTimeStr) => {
+  if (!dateTimeStr) return ''
+  const date = new Date(dateTimeStr)
+  const now = new Date()
+  const diff = now - date
+
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
+  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前'
+  if (diff < 604800000) return Math.floor(diff / 86400000) + '天前'
+  return dateTimeStr.replace('T', ' ').substring(0, 16)
+}
+
+// 去除Markdown标记，提取纯文本预览
+const stripMarkdown = (content) => {
+  if (!content) return ''
+  let text = content
+    .replace(/#{1,6}\s+/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\*/g, '')
+    .replace(/```[\s\S]*?```/g, '[代码块]')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '[图片]')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/\n+/g, ' ')
+    .trim()
+  return text.length > 100 ? text.substring(0, 100) + '...' : text
+}
+
+// 跳转到文档详情
+const goToDocument = (documentId) => {
+  router.push({ name: 'DocumentDetail', params: { id: documentId } })
+}
+
+// 标签页切换处理
+const handleTabChange = (tabName) => {
+  switch (tabName) {
+    case 'posts':
+      if (posts.value.length === 0) loadPosts()
+      break
+    case 'moments':
+      if (moments.value.length === 0) loadMoments()
+      break
+    case 'comments':
+      if (allComments.value.length === 0) loadComments()
+      break
+    case 'favorites':
+      if (allFavorites.value.length === 0) loadFavorites()
+      break
+  }
+}
+
+// 加载用户信息
+const loadUserInfo = async () => {
+  try {
+    const res = await spaceAPI.getUserProfile(userId.value)
+    if (res.code === 200) {
+      user.value = res.data
+    }
+  } catch (error) {
+    ElMessage.error('获取用户信息失败')
+  }
+}
+
+// 加载帖子列表（文档）
+const loadPosts = async () => {
+  loading.value.posts = true
+  try {
+    const res = await docAPI.getUserDocuments(userId.value, {
+      pageNum: postsPageNum.value,
+      pageSize
+    })
+    if (res.code === 200) {
+      posts.value = res.data.records || []
+      postsTotal.value = res.data.total || 0
+      stats.value.postsCount = res.data.total || 0
+    }
+  } catch (error) {
+    ElMessage.error('获取帖子列表失败')
+  } finally {
+    loading.value.posts = false
+  }
+}
+
+// 加载动态列表
+const loadMoments = async () => {
+  loading.value.moments = true
+  try {
+    const res = await momentAPI.getUserMoments(userId.value, {
+      pageNum: momentsPageNum.value,
+      pageSize
+    })
+    if (res.code === 200) {
+      moments.value = res.data.records || []
+      momentsTotal.value = res.data.total || 0
+      stats.value.momentsCount = res.data.total || 0
+    }
+  } catch (error) {
+    ElMessage.error('获取动态列表失败')
+  } finally {
+    loading.value.moments = false
+  }
+}
+
+// 加载评论列表（动态评论 + 文档评论）
+const loadComments = async () => {
+  loading.value.comments = true
+  try {
+    const [momentCommentsRes, docCommentsRes] = await Promise.all([
+      momentAPI.getUserComments(userId.value, { pageNum: 1, pageSize: 100 }),
+      docAPI.getUserDocComments(userId.value, { pageNum: 1, pageSize: 100 })
+    ])
+
+    let momentComments = []
+    let docComments = []
+
+    if (momentCommentsRes.code === 200) {
+      momentComments = (momentCommentsRes.data.records || []).map(c => ({
+        ...c,
+        type: 'moment',
+        targetContent: c.momentContent
+      }))
+    }
+
+    if (docCommentsRes.code === 200) {
+      docComments = (docCommentsRes.data.records || []).map(c => ({
+        ...c,
+        type: 'document',
+        targetTitle: c.documentTitle,
+        documentId: c.documentId
+      }))
+    }
+
+    // 合并并按时间排序
+    allComments.value = [...momentComments, ...docComments].sort((a, b) => {
+      return new Date(b.createdAt) - new Date(a.createdAt)
+    })
+
+    // 分页处理
+    const fromIndex = (commentsPageNum.value - 1) * pageSize
+    const toIndex = fromIndex + pageSize
+    allComments.value = allComments.value.slice(fromIndex, toIndex)
+
+    commentsTotal.value = momentComments.length + docComments.length
+    stats.value.commentsCount = commentsTotal.value
+  } catch (error) {
+    ElMessage.error('获取评论列表失败')
+  } finally {
+    loading.value.comments = false
+  }
+}
+
+// 加载收藏列表（动态收藏 + 文档收藏）
+const loadFavorites = async () => {
+  loading.value.favorites = true
+  try {
+    const [momentFavRes, docFavRes] = await Promise.all([
+      momentAPI.getUserFavorites(userId.value, { pageNum: 1, pageSize: 100 }),
+      docAPI.getUserDocFavorites(userId.value, { pageNum: 1, pageSize: 100 })
+    ])
+
+    let momentFavorites = []
+    let docFavorites = []
+
+    if (momentFavRes.code === 200) {
+      momentFavorites = (momentFavRes.data.records || []).map(item => ({
+        ...item,
+        type: 'moment'
+      }))
+    }
+
+    if (docFavRes.code === 200) {
+      docFavorites = (docFavRes.data.records || []).map(item => ({
+        ...item,
+        type: 'document'
+      }))
+    }
+
+    // 合并并按时间排序
+    allFavorites.value = [...momentFavorites, ...docFavorites].sort((a, b) => {
+      return new Date(b.createdAt) - new Date(a.createdAt)
+    })
+
+    // 分页处理
+    const fromIndex = (favoritesPageNum.value - 1) * pageSize
+    const toIndex = fromIndex + pageSize
+    allFavorites.value = allFavorites.value.slice(fromIndex, toIndex)
+
+    favoritesTotal.value = momentFavorites.length + docFavorites.length
+    stats.value.favoritesCount = favoritesTotal.value
+  } catch (error) {
+    ElMessage.error('获取收藏列表失败')
+  } finally {
+    loading.value.favorites = false
+  }
+}
+
+onMounted(async () => {
+  await loadUserInfo()
+  // 默认加载帖子列表
+  await loadPosts()
+})
+</script>
+
+<style scoped lang="scss">
+.user-homepage {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px;
+}
+
+.user-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  padding: 30px;
+  display: flex;
+  gap: 20px;
+  color: white;
+  margin-bottom: 30px;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+
+  .user-info {
+    flex: 1;
+
+    h2 {
+      margin: 0 0 10px 0;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .bio {
+      margin: 0 0 15px 0;
+      opacity: 0.95;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 25px;
+
+      .stat-item {
+        font-size: 14px;
+        opacity: 0.9;
+
+        strong {
+          font-size: 20px;
+          font-weight: 600;
+          margin-right: 5px;
+        }
+      }
+    }
+  }
+}
+
+.content-tabs {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 20px;
+  }
+
+  :deep(.el-tabs__item) {
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+.loading-container {
+  min-height: 200px;
+}
+
+.content-list {
+  .content-item {
+    padding: 20px;
+    border-radius: 12px;
+    background: #f8f9fa;
+    margin-bottom: 15px;
+    transition: all 0.3s;
+
+    &:hover {
+      background: #f0f2f5;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    &.document-item {
+      cursor: pointer;
+
+      &:hover {
+        border-left: 3px solid #667eea;
+      }
+    }
+  }
+}
+
+.document-item {
+  .document-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+
+    .document-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    .document-time {
+      font-size: 13px;
+      color: #999;
+      margin-left: 15px;
+      white-space: nowrap;
+    }
+  }
+
+  .document-preview {
+    color: #666;
+    line-height: 1.6;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .document-meta {
+    display: flex;
+    gap: 20px;
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: #999;
+
+      &.favorited {
+        color: #f5a623;
+      }
+    }
+  }
+}
+
+.post-header,
+.comment-header {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .post-meta,
+  .comment-meta {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    .post-author,
+    .comment-author {
+      font-weight: 600;
+      color: #333;
+      font-size: 15px;
+    }
+
+    .post-time,
+    .comment-time {
+      font-size: 13px;
+      color: #999;
+      margin-top: 2px;
+    }
+  }
+}
+
+.post-content,
+.comment-content {
+  color: #333;
+  line-height: 1.8;
+  font-size: 15px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 12px;
+}
+
+.post-actions {
+  display: flex;
+  gap: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+
+  .action-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #666;
+    cursor: pointer;
+    transition: color 0.3s;
+
+    &:hover {
+      color: #667eea;
+    }
+
+    &.favorited {
+      color: #f5a623;
+    }
+  }
+}
+
+.comment-item {
+  .comment-target {
+    margin-top: 12px;
+    padding: 12px;
+    background: #fff;
+    border-radius: 8px;
+    border-left: 3px solid #667eea;
+    font-size: 14px;
+
+    .target-label {
+      color: #999;
+    }
+
+    .target-content {
+      color: #666;
+      margin-right: 10px;
+    }
+
+    .view-link {
+      font-size: 13px;
+    }
+  }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+}
+</style>

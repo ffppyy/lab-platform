@@ -129,8 +129,19 @@ const fetchPosts = async () => {
       pageNum: pageNum.value,
       pageSize: pageSize.value
     })
-    posts.value = res.data.records
-    total.value = res.data.total
+    console.log('匿名树洞响应：', res)
+    if (res && res.data) {
+      posts.value = res.data.records || []
+      total.value = res.data.total || 0
+    } else {
+      posts.value = []
+      total.value = 0
+    }
+  } catch (error) {
+    console.error('获取匿名树洞失败：', error)
+    ElMessage.error('获取帖子列表失败')
+    posts.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }

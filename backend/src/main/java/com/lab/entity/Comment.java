@@ -1,6 +1,7 @@
 package com.lab.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -15,7 +16,7 @@ import java.util.List;
  * @author lab
  */
 @Data
-@TableName("comment")
+@TableName("moment_comment")
 @ApiModel(value = "评论")
 public class Comment implements Serializable {
 
@@ -44,29 +45,35 @@ public class Comment implements Serializable {
     @ApiModelProperty("创建时间")
     private LocalDateTime createdAt;
 
-    @TableField(fill = FieldFill.INSERT_UPDATE)
-    @ApiModelProperty("更新时间")
-    private LocalDateTime updatedAt;
-
     // ========== 以下字段不在数据库中，仅用于展示 ==========
 
     @TableField(exist = false)
     @ApiModelProperty("用户名（关联user表）")
+    @JsonProperty("username")
     private String username;
 
     @TableField(exist = false)
     @ApiModelProperty("真实姓名（关联user表）")
+    @JsonProperty("realName")
     private String realName;
 
     @TableField(exist = false)
     @ApiModelProperty("用户头像（关联user_profile表）")
+    @JsonProperty("avatar")
     private String avatar;
 
     @TableField(exist = false)
     @ApiModelProperty("被回复用户名（关联user表）")
+    @JsonProperty("replyToUsername")
     private String replyToUsername;
 
     @TableField(exist = false)
     @ApiModelProperty("回复列表")
+    @JsonProperty("replyComments")
     private List<Comment> replyComments;
+
+    @TableField(exist = false)
+    @ApiModelProperty("动态内容（关联moment表）")
+    @JsonProperty("momentContent")
+    private String momentContent;
 }

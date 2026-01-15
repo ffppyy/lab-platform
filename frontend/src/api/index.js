@@ -50,7 +50,24 @@ export const docAPI = {
   createDocument: (data) => request.post('/doc/documents', data),
   updateDocument: (id, data) => request.put(`/doc/documents/${id}`, data),
   deleteDocument: (id) => request.delete(`/doc/documents/${id}`),
-  searchDocuments: (params) => request.get('/doc/search', { params })
+  searchDocuments: (params) => request.get('/doc/search', { params }),
+  getUserDocuments: (userId, params) => request.get(`/doc/documents/user/${userId}`, { params }),
+  // 文档版本相关
+  getDocumentVersions: (id) => request.get(`/doc/documents/${id}/versions`),
+  getDocumentVersion: (id, versionNumber) => request.get(`/doc/documents/${id}/versions/${versionNumber}`),
+  // 文档投票相关
+  getUserVote: (documentId) => request.get(`/doc/documents/${documentId}/vote`),
+  vote: (documentId, voteType) => request.post(`/doc/documents/${documentId}/vote`, null, { params: { voteType } }),
+  cancelVote: (documentId) => request.delete(`/doc/documents/${documentId}/vote`),
+  // 文档评论相关
+  getDocComments: (documentId) => request.get(`/doc/documents/${documentId}/comments`),
+  addDocComment: (documentId, data) => request.post(`/doc/documents/${documentId}/comments`, null, { params: data }),
+  deleteDocComment: (documentId, commentId) => request.delete(`/doc/documents/${documentId}/comments/${commentId}`),
+  getUserDocComments: (userId, params) => request.get(`/doc/comments/user/${userId}`, { params }),
+  // 文档收藏相关
+  addDocFavorite: (documentId) => request.post(`/doc/documents/${documentId}/favorite`),
+  removeDocFavorite: (documentId) => request.delete(`/doc/documents/${documentId}/favorite`),
+  getUserDocFavorites: (userId, params) => request.get(`/doc/favorites/user/${userId}`, { params })
 }
 
 // 动态相关
@@ -63,12 +80,21 @@ export const momentAPI = {
   deleteMoment: (id) => request.delete(`/moment/${id}`),
   // 评论相关
   getMomentComments: (momentId) => request.get(`/moment/${momentId}/comments`),
+  getCommentCounts: (momentIds) => request.post('/moment/comments/count', { momentIds }),
   addComment: (momentId, data) => request.post(`/moment/${momentId}/comments`, data),
   deleteComment: (commentId) => request.delete(`/moment/comments/${commentId}`),
+  getUserComments: (userId, params) => request.get(`/moment/comments/user/${userId}`, { params }),
   // 收藏相关
   addFavorite: (momentId) => request.post(`/moment/${momentId}/favorite`),
   removeFavorite: (momentId) => request.delete(`/moment/${momentId}/favorite`),
-  checkFavorited: (momentIds) => request.post('/moment/favorites/check', { momentIds })
+  checkFavorited: (momentIds) => request.post('/moment/favorites/check', { momentIds }),
+  getUserFavorites: (userId, params) => request.get(`/moment/favorites/user/${userId}`, { params }),
+  // 表情反应相关
+  getReactionStats: (momentId) => request.get(`/moment/${momentId}/reactions/stats`),
+  getMyReaction: (momentId) => request.get(`/moment/${momentId}/reactions/my`),
+  toggleReaction: (momentId, reactionType) => request.post(`/moment/${momentId}/reactions`, null, { params: { reactionType } }),
+  removeReaction: (momentId) => request.delete(`/moment/${momentId}/reactions`),
+  getMomentReactions: (momentId) => request.get(`/moment/${momentId}/reactions`)
 }
 
 // 匿名树洞相关

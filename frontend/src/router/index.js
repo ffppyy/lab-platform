@@ -33,6 +33,12 @@ const routes = [
         path: 'user/:id',
         name: 'UserProfile',
         component: () => import('@/views/Space/UserProfile.vue'),
+        meta: { title: '个人名片' }
+      },
+      {
+        path: 'homepage/:id',
+        name: 'UserHomepage',
+        component: () => import('@/views/Space/UserHomepage.vue'),
         meta: { title: '个人主页' }
       },
       {

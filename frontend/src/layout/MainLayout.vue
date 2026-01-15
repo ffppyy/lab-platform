@@ -52,8 +52,9 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="myProfile">我的主页</el-dropdown-item>
-                <el-dropdown-item command="profile">个人信息</el-dropdown-item>
+                <el-dropdown-item command="myHomepage">主页</el-dropdown-item>
+                <el-dropdown-item command="myProfile">名片</el-dropdown-item>
+                <el-dropdown-item command="profile">信息</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -100,8 +101,15 @@ const handleCommand = async (command) => {
     } catch {
       // 取消退出
     }
-  } else if (command === 'myProfile') {
+  } else if (command === 'myHomepage') {
     // 跳转到当前用户的个人主页
+    if (userStore.userInfo?.id) {
+      router.push(`/homepage/${userStore.userInfo.id}`)
+    } else {
+      ElMessage.warning('请先登录')
+    }
+  } else if (command === 'myProfile') {
+    // 跳转到当前用户的个人名片
     if (userStore.userInfo?.id) {
       router.push(`/user/${userStore.userInfo.id}`)
     } else {

@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * @author lab
  */
 @Data
-@TableName("favorite")
+@TableName("moment_favorite")
 @ApiModel(value = "收藏")
 public class Favorite implements Serializable {
 

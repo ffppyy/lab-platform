@@ -28,7 +28,7 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
 
         return lambdaQuery()
                 .eq(AnonymousPost::getStatus, "visible")
-                .eq(type != null, AnonymousPost::getType, type)
+                .eq(type != null && !type.isEmpty(), AnonymousPost::getType, type)
                 .orderBy(isTimeSort, false, AnonymousPost::getCreatedAt)
                 .orderBy(!isTimeSort, false, AnonymousPost::getUpvoteCount)
                 .page(page);

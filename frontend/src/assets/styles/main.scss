@@ -15,8 +15,16 @@ a {
   color: inherit;
 }
 
-ul, li {
-  list-style: none;
+// 只对导航等特定组件移除列表样式，不影响 markdown 内容
+.nav-menu,
+.el-menu,
+.el-dropdown-menu,
+.el-select-dropdown__list,
+.header-right,
+.sidebar {
+  ul, li {
+    list-style: none;
+  }
 }
 
 // 滚动条样式

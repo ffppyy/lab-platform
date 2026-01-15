@@ -139,8 +139,40 @@ public class MomentController {
     @ApiOperation(value = "获取动态的评论列表")
     @GetMapping("/{momentId}/comments")
     public Result<List<Comment>> getMomentComments(@PathVariable Long momentId) {
+        System.out.println("获取动态 " + momentId + " 的评论");
         Map<String, List<Comment>> comments = commentService.getMomentComments(momentId);
-        return Result.success(comments.get("all"));
+        List<Comment> topLevelComments = comments.get("topLevel");
+        System.out.println("查询到 " + (topLevelComments != null ? topLevelComments.size() : 0) + " 条顶级评论");
+        return Result.success(topLevelComments);
+    }
+
+    /**
+     * 批量获取动态的评论数
+     */
+    @ApiOperation(value = "批量获取动态的评论数")
+    @PostMapping("/comments/count")
+    public Result<Map<Long, Integer>> getCommentCounts(@RequestBody Map<String, Object> payload) {
+        @SuppressWarnings("unchecked")
+        List<Object> momentIdsObj = (List<Object>) payload.get("momentIds");
+
+        if (momentIdsObj == null || momentIdsObj.isEmpty()) {
+            return Result.success(new java.util.HashMap<>());
+        }
+
+        // 转换为Long列表
+        List<Long> momentIds = momentIdsObj.stream()
+                .filter(id -> id != null)
+                .map(id -> {
+                    if (id instanceof Number) {
+                        return ((Number) id).longValue();
+                    }
+                    return null;
+                })
+                .filter(id -> id != null)
+                .collect(java.util.stream.Collectors.toList());
+
+        Map<Long, Integer> countMap = commentService.getCommentCountMap(momentIds);
+        return Result.success(countMap);
     }
 
     /**
@@ -226,19 +258,70 @@ public class MomentController {
         String token = authorization.replace("Bearer ", "");
         Long userId = tokenService.getUserIdFromToken(token);
 
-        // 从payload中提取momentIds数组
-        @SuppressWarnings("unchecked")
-        List<Long> momentIds = (List<Long>) payload.get("momentIds");
-
-        if (momentIds == null || momentIds.isEmpty()) {
+        // 从payload中提取momentIds数组（处理Integer/Long类型转换问题）
+        Object momentIdsObj = payload.get("momentIds");
+        if (momentIdsObj == null) {
             return Result.success(new java.util.HashSet<>());
         }
 
-        // 获取所有已收藏的动态ID
-        Set<Long> favoritedIds = momentIds.stream()
+        @SuppressWarnings("unchecked")
+        List<Object> momentIdsRaw = (List<Object>) momentIdsObj;
+
+        if (momentIdsRaw.isEmpty()) {
+            return Result.success(new java.util.HashSet<>());
+        }
+
+        // 转换为Long列表并获取所有已收藏的动态ID
+        Set<Long> favoritedIds = momentIdsRaw.stream()
+                .filter(id -> id != null)
+                .map(id -> {
+                    if (id instanceof Number) {
+                        return ((Number) id).longValue();
+                    }
+                    return null;
+                })
                 .filter(momentId -> momentId != null && favoriteService.isFavorited(userId, momentId))
                 .collect(java.util.stream.Collectors.toSet());
 
         return Result.success(favoritedIds);
+    }
+
+    /**
+     * 获取用户的收藏列表（包含动态详情）
+     */
+    @ApiOperation(value = "获取用户的收藏列表")
+    @GetMapping("/favorites/user/{userId}")
+    public Result<PageResult<Moment>> getUserFavorites(
+            @PathVariable Long userId,
+            @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
+            @ApiParam(value = "页大小") @RequestParam(defaultValue = "20") Integer pageSize) {
+
+        IPage<Moment> page = momentService.getUserFavorites(userId, pageNum, pageSize);
+        return Result.success(PageResult.of(
+                page.getCurrent(),
+                page.getSize(),
+                page.getTotal(),
+                page.getRecords()
+        ));
+    }
+
+    /**
+     * 获取用户的评论列表
+     */
+    @ApiOperation(value = "获取用户的评论列表")
+    @GetMapping("/comments/user/{userId}")
+    public Result<PageResult<Comment>> getUserComments(
+            @PathVariable Long userId,
+            @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
+            @ApiParam(value = "页大小") @RequestParam(defaultValue = "20") Integer pageSize) {
+
+        IPage<Comment> page = commentService.getUserComments(userId, pageNum, pageSize);
+        PageResult<Comment> pageResult = PageResult.of(
+                page.getCurrent(),
+                page.getSize(),
+                page.getTotal(),
+                page.getRecords()
+        );
+        return Result.success(pageResult);
     }
 }
