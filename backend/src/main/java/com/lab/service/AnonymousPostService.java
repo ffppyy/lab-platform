@@ -1,0 +1,73 @@
+package com.lab.service;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.lab.entity.AnonymousPost;
+import com.lab.mapper.AnonymousPostMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/**
+ * 匿名帖子服务
+ *
+ * @author lab
+ */
+@Service
+@RequiredArgsConstructor
+public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, AnonymousPost> {
+
+    /**
+     * 分页查询可见帖子
+     */
+    public IPage<AnonymousPost> getVisiblePosts(String type, String sortBy, Integer pageNum, Integer pageSize) {
+        Page<AnonymousPost> page = new Page<>(pageNum, pageSize);
+
+        // 排序方式
+        boolean isTimeSort = "time".equals(sortBy);
+
+        return lambdaQuery()
+                .eq(AnonymousPost::getStatus, "visible")
+                .eq(type != null, AnonymousPost::getType, type)
+                .orderBy(isTimeSort, false, AnonymousPost::getCreatedAt)
+                .orderBy(!isTimeSort, false, AnonymousPost::getUpvoteCount)
+                .page(page);
+    }
+
+    /**
+     * 投票
+     */
+    public boolean vote(Long postId, Integer voteType) {
+        AnonymousPost post = getById(postId);
+        if (post == null) {
+            return false;
+        }
+
+        if (voteType == 1) {
+            post.setUpvoteCount(post.getUpvoteCount() + 1);
+        } else {
+            post.setDownvoteCount(post.getDownvoteCount() + 1);
+        }
+
+        return updateById(post);
+    }
+
+    /**
+     * 举报
+     */
+    public boolean report(Long postId) {
+        AnonymousPost post = getById(postId);
+        if (post == null) {
+            return false;
+        }
+
+        post.setReportCount(post.getReportCount() + 1);
+
+        // 超过5次举报自动隐藏
+        if (post.getReportCount() >= 5) {
+            post.setStatus("hidden");
+        }
+
+        return updateById(post);
+    }
+}

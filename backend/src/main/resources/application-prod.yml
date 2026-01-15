@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/lab_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root123456
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+server:
+  port: 8080
+
+knife4j:
+  production: true
+
+jwt:
+  secret: ${JWT_SECRET:lab-platform-production-secret-key-change-this}
+  expiration: 604800000
+
+file:
+  upload-path: /app/uploads/
+  access-url: http://localhost:8080/api/file/
+
+logging:
+  level:
+    com.lab: info
+    com.lab.mapper: info
+  file:
+    name: /app/logs/lab-platform.log

@@ -1,0 +1,401 @@
+<template>
+  <div class="publications-page">
+    <div class="header">
+      <h1>论文成果</h1>
+      <el-button type="primary" @click="showAddDialog = true">
+        <el-icon><Plus /></el-icon>
+        添加论文
+      </el-button>
+    </div>
+
+    <div class="content">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane label="网格视图" name="grid">
+          <div v-loading="loading" class="grid-view">
+            <div
+              v-for="pub in publications"
+              :key="pub.id"
+              class="pub-card"
+              @click="viewDetail(pub)"
+            >
+              <div class="pub-type">
+                <el-tag :type="getTypeColor(pub.type)">
+                  {{ getTypeName(pub.type) }}
+                </el-tag>
+              </div>
+              <div class="pub-title">{{ pub.title }}</div>
+              <div class="pub-venue">{{ pub.venue }}</div>
+              <div class="pub-date">
+                <el-icon><Calendar /></el-icon>
+                {{ formatDate(pub.publicationDate) }}
+              </div>
+              <div class="pub-citation">
+                被引: {{ pub.citationCount }}
+              </div>
+            </div>
+          </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="列表视图" name="list">
+          <el-table :data="publications" v-loading="loading" @row-click="row => viewDetail(row)">
+            <el-table-column prop="title" label="标题" />
+            <el-table-column prop="venue" label="期刊/会议" width="200" />
+            <el-table-column prop="publicationDate" label="发表日期" width="120">
+              <template #default="{ row }">
+                {{ formatDate(row.publicationDate) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="type" label="类型" width="100">
+              <template #default="{ row }">
+                <el-tag :type="getTypeColor(row.type)" size="small">
+                  {{ getTypeName(row.type) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="citationCount" label="被引次数" width="100" />
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+
+      <el-pagination
+        v-model:current-page="pageNum"
+        v-model:page-size="pageSize"
+        :total="total"
+        layout="prev, pager, next"
+        @current-change="fetchPublications"
+      />
+    </div>
+
+    <!-- 添加论文对话框 -->
+    <el-dialog v-model="showAddDialog" title="添加论文" width="700px">
+      <el-form :model="form" label-width="100px">
+        <el-form-item label="论文标题" required>
+          <el-input v-model="form.title" placeholder="请输入论文标题" />
+        </el-form-item>
+
+        <el-form-item label="作者">
+          <el-input
+            v-model="form.authors"
+            type="textarea"
+            :rows="2"
+            placeholder='JSON格式，例如：[{"name":"张三","isLabMember":true},{"name":"李四","isLabMember":false}]'
+          />
+        </el-form-item>
+
+        <el-form-item label="摘要">
+          <el-input
+            v-model="form.abstractContent"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入论文摘要"
+          />
+        </el-form-item>
+
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="期刊/会议">
+              <el-input v-model="form.venue" placeholder="例如：Nature, CVPR" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="发表日期">
+              <el-date-picker
+                v-model="form.publicationDate"
+                type="date"
+                placeholder="选择日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="DOI">
+              <el-input v-model="form.doi" placeholder="例如：10.1000/xyz123" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="arXiv ID">
+              <el-input v-model="form.arxivId" placeholder="例如：arXiv:1234.5678" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="类型">
+              <el-select v-model="form.type" placeholder="选择类型" style="width: 100%">
+                <el-option label="期刊" value="journal" />
+                <el-option label="会议" value="conference" />
+                <el-option label="预印本" value="preprint" />
+                <el-option label="其他" value="other" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态">
+              <el-select v-model="form.status" placeholder="选择状态" style="width: 100%">
+                <el-option label="已发表" value="published" />
+                <el-option label="在审" value="in_review" />
+                <el-option label="准备中" value="prepared" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-form-item label="被引次数">
+          <el-input-number v-model="form.citationCount" :min="0" style="width: 100%" />
+        </el-form-item>
+
+        <el-form-item label="关键词">
+          <el-input v-model="form.keywords" placeholder="用逗号分隔，例如：深度学习, 计算机视觉" />
+        </el-form-item>
+
+        <el-form-item label="PDF链接">
+          <el-input v-model="form.pdfUrl" placeholder="https://..." />
+        </el-form-item>
+
+        <el-form-item label="代码链接">
+          <el-input v-model="form.codeUrl" placeholder="GitHub仓库地址" />
+        </el-form-item>
+
+        <el-form-item label="数据集链接">
+          <el-input v-model="form.datasetUrl" placeholder="数据集下载地址" />
+        </el-form-item>
+
+        <el-form-item label="项目主页">
+          <el-input v-model="form.projectUrl" placeholder="项目主页URL" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showAddDialog = false">取消</el-button>
+        <el-button type="primary" @click="handleAdd">添加</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { publicationAPI } from '@/api'
+import { ElMessage } from 'element-plus'
+
+const router = useRouter()
+const publications = ref([])
+const loading = ref(false)
+const activeTab = ref('grid')
+const pageNum = ref(1)
+const pageSize = ref(12)
+const total = ref(0)
+const showAddDialog = ref(false)
+
+const form = ref({
+  title: '',
+  authors: '[{"name":"","isLabMember":true}]',
+  abstractContent: '',
+  venue: '',
+  publicationDate: null,
+  doi: '',
+  arxivId: '',
+  citationCount: 0,
+  pdfUrl: '',
+  codeUrl: '',
+  datasetUrl: '',
+  projectUrl: '',
+  type: 'other',
+  status: 'prepared',
+  keywords: ''
+})
+
+onMounted(() => {
+  fetchPublications()
+})
+
+const fetchPublications = async () => {
+  loading.value = true
+  try {
+    const res = await publicationAPI.getPublications({
+      pageNum: pageNum.value,
+      pageSize: pageSize.value
+    })
+    publications.value = res.data.records
+    total.value = res.data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+const viewDetail = (pub) => {
+  router.push(`/publications/${pub.id}`)
+}
+
+const handleAdd = async () => {
+  if (!form.value.title) {
+    ElMessage.warning('请输入论文标题')
+    return
+  }
+
+  try {
+    // 处理作者JSON
+    let authors = form.value.authors
+    try {
+      const parsed = JSON.parse(authors)
+      if (!Array.isArray(parsed)) {
+        throw new Error('作者格式错误')
+      }
+      authors = JSON.stringify(parsed)
+    } catch {
+      // 如果不是JSON格式，尝试简单处理
+      const names = authors.split(/[,，]/).map(name => name.trim()).filter(name => name)
+      authors = JSON.stringify(names.map(name => ({ name, isLabMember: true })))
+    }
+
+    const data = {
+      ...form.value,
+      authors,
+      publicationDate: form.value.publicationDate ? new Date(form.value.publicationDate).toISOString().split('T')[0] : null
+    }
+
+    await publicationAPI.addPublication(data)
+    ElMessage.success('添加成功')
+    showAddDialog.value = false
+    // 重置表单
+    form.value = {
+      title: '',
+      authors: '[{"name":"","isLabMember":true}]',
+      abstractContent: '',
+      venue: '',
+      publicationDate: null,
+      doi: '',
+      arxivId: '',
+      citationCount: 0,
+      pdfUrl: '',
+      codeUrl: '',
+      datasetUrl: '',
+      projectUrl: '',
+      type: 'other',
+      status: 'prepared',
+      keywords: ''
+    }
+    fetchPublications()
+  } catch (error) {
+    ElMessage.error('添加失败')
+  }
+}
+
+const formatDate = (date) => {
+  return date ? new Date(date).toLocaleDateString('zh-CN') : '-'
+}
+
+const getTypeName = (type) => {
+  const map = {
+    journal: '期刊',
+    conference: '会议',
+    preprint: '预印本',
+    other: '其他'
+  }
+  return map[type] || type
+}
+
+const getTypeColor = (type) => {
+  const map = {
+    journal: 'primary',
+    conference: 'success',
+    preprint: 'warning',
+    other: 'info'
+  }
+  return map[type] || 'info'
+}
+</script>
+
+<style scoped lang="scss">
+.publications-page {
+  padding: 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+
+  h1 {
+    font-size: 28px;
+    color: #333;
+  }
+}
+
+.content {
+  background: #fff;
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.pub-card {
+  padding: 20px;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    transform: translateY(-5px);
+  }
+
+  .pub-type {
+    margin-bottom: 10px;
+  }
+
+  .pub-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pub-venue {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 10px;
+  }
+
+  .pub-date {
+    font-size: 12px;
+    color: #999;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .pub-citation {
+    font-size: 12px;
+    color: #409eff;
+  }
+}
+
+.el-pagination {
+  margin-top: 30px;
+  justify-content: center;
+}
+
+:deep(.el-table__row) {
+  cursor: pointer;
+}
+</style>

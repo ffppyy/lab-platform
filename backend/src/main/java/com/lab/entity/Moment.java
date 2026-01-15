@@ -1,0 +1,67 @@
+package com.lab.entity;
+
+import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 动态实体
+ *
+ * @author lab
+ */
+@Data
+@TableName(value = "moment", autoResultMap = true)
+@ApiModel(value = "动态")
+public class Moment implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @TableId(value = "id", type = IdType.AUTO)
+    @ApiModelProperty("动态ID")
+    private Long id;
+
+    @ApiModelProperty("发布者ID")
+    private Long userId;
+
+    @ApiModelProperty("文字内容")
+    private String content;
+
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    @ApiModelProperty("图片URL数组")
+    private String images;
+
+    @ApiModelProperty("分享链接")
+    private String linkUrl;
+
+    @ApiModelProperty("链接标题")
+    private String linkTitle;
+
+    @ApiModelProperty("链接描述")
+    private String linkDesc;
+
+    @ApiModelProperty("链接预览图")
+    private String linkImage;
+
+    @ApiModelProperty("话题标签")
+    private String topic;
+
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    @ApiModelProperty("@提及的用户ID数组")
+    private String mentions;
+
+    @ApiModelProperty("是否置顶")
+    private Integer isPinned;
+
+    @TableField(fill = FieldFill.INSERT)
+    @ApiModelProperty("创建时间")
+    private LocalDateTime createdAt;
+
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @ApiModelProperty("更新时间")
+    private LocalDateTime updatedAt;
+}
