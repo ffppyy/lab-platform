@@ -1,0 +1,29 @@
+# 通用
+.DS_Store
+.idea/
+*.iml
+*.log
+*.tmp
+*.swp
+
+# 后端
+backend/target/
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+backend/uploads/
+backend/*.pid
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env.local
+frontend/.env.*.local
+
+# 数据库
+database/*.db
+database/*.sqlite
+
+# Docker
+.dockerignore
