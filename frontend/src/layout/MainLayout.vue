@@ -39,29 +39,6 @@
 
     <!-- 主内容区 -->
     <el-container>
-      <!-- 头部 -->
-      <el-header class="header">
-        <div class="header-left">
-          <h2>{{ pageTitle }}</h2>
-        </div>
-        <div class="header-right">
-          <el-dropdown @command="handleCommand">
-            <span class="user-info">
-              <el-avatar :size="32" :src="userInfo?.avatar" />
-              <span class="username">{{ userInfo?.realName || userInfo?.username }}</span>
-            </span>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="myHomepage">主页</el-dropdown-item>
-                <el-dropdown-item command="myProfile">名片</el-dropdown-item>
-                <el-dropdown-item command="profile">信息</el-dropdown-item>
-                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </div>
-      </el-header>
-
       <el-main class="main-content">
         <router-view />
       </el-main>
@@ -71,76 +48,59 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useUserStore } from '@/store/user'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const router = useRouter()
-const userStore = useUserStore()
 
 const activeMenu = computed(() => route.path)
-const userInfo = computed(() => userStore.userInfo)
-
-const pageTitle = computed(() => {
-  return route.meta.title || '实验室协作平台'
-})
-
-const handleCommand = async (command) => {
-  if (command === 'logout') {
-    try {
-      await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      })
-
-      await userStore.logout()
-      ElMessage.success('退出成功')
-      router.push('/login')
-    } catch {
-      // 取消退出
-    }
-  } else if (command === 'myHomepage') {
-    // 跳转到当前用户的个人主页
-    if (userStore.userInfo?.id) {
-      router.push(`/homepage/${userStore.userInfo.id}`)
-    } else {
-      ElMessage.warning('请先登录')
-    }
-  } else if (command === 'myProfile') {
-    // 跳转到当前用户的个人名片
-    if (userStore.userInfo?.id) {
-      router.push(`/user/${userStore.userInfo.id}`)
-    } else {
-      ElMessage.warning('请先登录')
-    }
-  } else if (command === 'profile') {
-    router.push('/profile')
-  }
-}
 </script>
 
 <style scoped lang="scss">
 .main-layout {
   height: 100vh;
+  animation: fadeIn 0.5s ease-out;
 }
 
 .sidebar {
-  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+  background: linear-gradient(180deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
   color: #fff;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+
+  // 添加动态背景效果
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+      radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.1) 0%, transparent 50%);
+    animation: pulse 8s ease-in-out infinite;
+    pointer-events: none;
+  }
 
   .logo {
     padding: 30px 20px;
     text-align: center;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    z-index: 1;
 
     h2 {
-      font-size: 20px;
-      font-weight: 600;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%, #f093fb 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
+      animation: shimmer 3s ease-in-out infinite;
+      background-size: 200% 100%;
     }
   }
 
@@ -148,68 +108,95 @@ const handleCommand = async (command) => {
     border: none;
     background: transparent;
     padding: 20px 0;
+    position: relative;
+    z-index: 1;
 
     :deep(.el-menu-item) {
       color: rgba(255, 255, 255, 0.7);
       margin: 5px 15px;
-      border-radius: 8px;
+      border-radius: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        transform: scaleY(0);
+        transition: transform 0.3s ease;
+      }
+
+      .el-icon {
+        transition: transform 0.3s ease;
+      }
 
       &:hover {
         background: rgba(255, 255, 255, 0.1);
         color: #fff;
+        transform: translateX(5px);
+
+        .el-icon {
+          transform: scale(1.2);
+        }
+
+        &::before {
+          transform: scaleY(1);
+        }
       }
 
       &.is-active {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         color: #fff;
-      }
-    }
-  }
-}
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        transform: translateX(5px);
 
-.header {
-  background: #fff;
-  border-bottom: 1px solid #e8e8e8;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 30px;
-
-  .header-left {
-    h2 {
-      font-size: 18px;
-      font-weight: 600;
-      color: #333;
-      margin: 0;
-    }
-  }
-
-  .header-right {
-    .user-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      padding: 8px 12px;
-      border-radius: 8px;
-      transition: background 0.3s;
-
-      &:hover {
-        background: #f5f7fa;
+        &::before {
+          transform: scaleY(1);
+        }
       }
 
-      .username {
-        font-size: 14px;
-        color: #333;
+      span {
         font-weight: 500;
+        letter-spacing: 0.5px;
       }
     }
   }
 }
 
 .main-content {
-  background: #f5f7fa;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
   padding: 0;
   overflow-y: auto;
+  position: relative;
+
+  // 添加装饰性背景
+  &::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  &::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(118, 75, 162, 0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
 }
 </style>

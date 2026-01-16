@@ -1,58 +1,59 @@
 <template>
   <div class="planet-detail">
-    <div class="header" :style="{ background: group.color || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }">
-      <el-button @click="$router.back()" circle>
-        <el-icon><ArrowLeft /></el-icon>
-      </el-button>
-      <h1>{{ group.name }}</h1>
-      <div class="member-count">{{ members.length }} 位成员</div>
-    </div>
-
     <div class="content">
-      <!-- 导师信息卡 + 学生卫星环 -->
-      <el-card class="orbit-system-card" shadow="hover">
-        <div class="orbit-container">
-          <!-- 中央导师头像 -->
-          <div class="mentor-center">
-            <el-avatar :size="120" :src="mentorAvatar" class="mentor-avatar">
-              {{ group.mentorName ? group.mentorName.charAt(0) : '?' }}
-            </el-avatar>
-            <div class="mentor-name">{{ group.mentorName || '导师' }}</div>
+      <!-- 团队基本信息 -->
+      <el-card class="team-info-card" shadow="hover">
+        <div class="team-header">
+          <div class="header-left">
+            <el-button @click="$router.back()" circle class="back-button-inline">
+              <el-icon><ArrowLeft /></el-icon>
+            </el-button>
+            <h1 class="team-name">{{ group.name }}</h1>
           </div>
-
-          <!-- 学生卫星轨道 -->
-          <div v-if="members.length > 0" class="satellite-orbit">
-            <div
-              v-for="(student, index) in members"
-              :key="student.userId"
-              class="satellite"
-              :style="getSatelliteStyle(index)"
-              @click="goToUser(student.userId)"
-            >
-              <el-tooltip :content="`${student.realName || student.username} - 活跃度: ${student.activityScore || 0}`" placement="top">
-                <el-avatar
-                  :size="getSatelliteSize(student.activityScore)"
-                  :src="student.avatar || defaultAvatar"
-                  class="satellite-avatar"
-                >
-                  {{ student.realName ? student.realName.charAt(0) : '?' }}
-                </el-avatar>
-              </el-tooltip>
-            </div>
+          <div class="team-meta">
+            <el-tag size="large" type="success">{{ members.length }} 位成员</el-tag>
           </div>
+        </div>
+        <div v-if="group.description" class="team-description">
+          <div class="description-label">团队简介</div>
+          <div class="description-content">{{ group.description }}</div>
+        </div>
+        <div v-if="group.researchDirection" class="team-direction">
+          <el-icon><Compass /></el-icon>
+          <span>{{ group.researchDirection }}</span>
+        </div>
+      </el-card>
 
-          <!-- 团队信息 -->
-          <div class="team-info">
-            <div class="team-name">{{ group.name }}</div>
-            <div v-if="group.description" class="team-description">{{ group.description }}</div>
-            <div v-if="group.researchDirection" class="team-direction">
-              <el-tag type="success" size="large">{{ group.researchDirection }}</el-tag>
+      <!-- 团队成果 -->
+      <el-card class="team-achievements-card" shadow="hover">
+        <template #header>
+          <div class="card-header">
+            <span>团队成果</span>
+            <el-tag size="small">{{ publications.length }} 篇论文</el-tag>
+          </div>
+        </template>
+
+        <el-empty v-if="publications.length === 0" description="暂无团队成果" />
+
+        <div v-else class="publications-list">
+          <div
+            v-for="pub in publications"
+            :key="pub.id"
+            class="publication-item"
+          >
+            <div class="pub-title">{{ pub.title }}</div>
+            <div class="pub-meta">
+              <span class="pub-venue">{{ pub.venue }}</span>
+              <span class="pub-date">{{ formatDate(pub.publicationDate) }}</span>
             </div>
-            <div class="team-stats">
-              <div class="stat-item">
-                <el-icon class="stat-icon"><User /></el-icon>
-                <span>{{ members.length }} 位成员</span>
-              </div>
+            <div v-if="pub.abstract" class="pub-abstract">{{ pub.abstract }}</div>
+            <div class="pub-tags">
+              <el-tag v-if="pub.type" size="small" :type="getTypeColor(pub.type)">
+                {{ getTypeLabel(pub.type) }}
+              </el-tag>
+              <el-tag v-if="pub.status" size="small" :type="getStatusColor(pub.status)">
+                {{ pub.status }}
+              </el-tag>
             </div>
           </div>
         </div>
@@ -96,9 +97,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { ArrowLeft, Compass, Star } from '@element-plus/icons-vue'
 import { spaceAPI } from '@/api'
 
 const route = useRoute()
@@ -106,37 +108,10 @@ const router = useRouter()
 
 const group = ref({})
 const members = ref([])
+const publications = ref([])
 const loading = ref(false)
 
 const defaultAvatar = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ccircle cx="50" cy="50" r="50" fill="%23667eea"/%3E%3Ctext x="50" y="60" font-size="40" text-anchor="middle" fill="white" font-family="Arial"%3E%3F%3C/text%3E%3C/svg%3E'
-
-const mentorAvatar = computed(() => {
-  // 可以根据导师ID获取真实头像
-  return defaultAvatar
-})
-
-// 计算卫星（学生）位置
-const getSatelliteStyle = (index) => {
-  const total = members.value.length
-  const angle = (index / total) * 2 * Math.PI - Math.PI / 2 // 从顶部开始
-  const radius = 220 // 轨道半径
-
-  return {
-    left: `calc(50% + ${Math.cos(angle) * radius}px)`,
-    top: `calc(50% + ${Math.sin(angle) * radius}px)`,
-    transform: 'translate(-50%, -50%)',
-    animationDelay: `${index * 0.1}s`
-  }
-}
-
-// 根据活跃度计算头像大小
-const getSatelliteSize = (activityScore) => {
-  if (!activityScore) return 50
-  if (activityScore >= 80) return 65
-  if (activityScore >= 60) return 60
-  if (activityScore >= 40) return 55
-  return 50
-}
 
 const loadGroupDetail = async () => {
   loading.value = true
@@ -167,6 +142,57 @@ const loadMembers = async () => {
   }
 }
 
+const loadPublications = async () => {
+  try {
+    const groupId = route.params.id
+    // TODO: 需要后端提供获取团队成果的 API
+    // const res = await spaceAPI.getGroupPublications(groupId)
+    // if (res.code === 200) {
+    //   publications.value = res.data
+    // }
+
+    // 临时模拟数据
+    publications.value = []
+  } catch (error) {
+    console.error('获取团队成果失败', error)
+  }
+}
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' })
+}
+
+const getTypeLabel = (type) => {
+  const typeMap = {
+    'journal': '期刊',
+    'conference': '会议',
+    'preprint': '预印本',
+    'other': '其他'
+  }
+  return typeMap[type] || type
+}
+
+const getTypeColor = (type) => {
+  const colorMap = {
+    'journal': 'success',
+    'conference': 'primary',
+    'preprint': 'info',
+    'other': 'info'
+  }
+  return colorMap[type] || 'info'
+}
+
+const getStatusColor = (status) => {
+  const colorMap = {
+    'published': 'success',
+    'in_review': 'warning',
+    'prepared': 'info'
+  }
+  return colorMap[status] || 'info'
+}
+
 const goToUser = (userId) => {
   router.push(`/user/${userId}`)
 }
@@ -174,7 +200,8 @@ const goToUser = (userId) => {
 onMounted(async () => {
   await Promise.all([
     loadGroupDetail(),
-    loadMembers()
+    loadMembers(),
+    loadPublications()
   ])
 })
 </script>
@@ -183,200 +210,177 @@ onMounted(async () => {
 .planet-detail {
   min-height: 100vh;
   background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
-}
-
-.header {
-  padding: 30px;
-  color: white;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-
-  h1 {
-    font-size: 32px;
-    font-weight: 700;
-    margin: 0;
-    flex: 1;
-  }
-
-  .member-count {
-    font-size: 14px;
-    opacity: 0.9;
-  }
+  position: relative;
 }
 
 .content {
   padding: 30px;
+  padding-top: 60px;
   max-width: 1200px;
   margin: 0 auto;
 }
 
-.orbit-system-card {
-  margin-bottom: 30px;
+// 团队信息卡片
+.team-info-card {
+  margin-bottom: 20px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
 
   :deep(.el-card__body) {
-    padding: 60px 20px;
+    background: transparent;
+  }
+
+  .team-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .back-button-inline {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: white;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: scale(1.1);
+      }
+    }
+
+    .team-name {
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      margin: 0;
+    }
+
+    .team-meta {
+      display: flex;
+      gap: 10px;
+    }
+  }
+
+  .team-description {
+    margin-bottom: 20px;
+
+    .description-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .description-content {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.9);
+      line-height: 1.8;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border-left: 3px solid #667eea;
+    }
+  }
+
+  .team-direction {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+
+    .el-icon {
+      font-size: 18px;
+      color: #667eea;
+    }
+  }
+}
+
+// 团队成果卡片
+.team-achievements-card {
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  :deep(.el-card__body) {
     background: transparent;
   }
 
   :deep(.el-card__header) {
     background: transparent;
-    border-bottom: none;
-  }
-}
-
-.orbit-container {
-  position: relative;
-  width: 100%;
-  height: 600px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mentor-center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  z-index: 10;
-
-  .mentor-avatar {
-    border: 5px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  .mentor-name {
-    margin-top: 15px;
-    font-size: 20px;
-    font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     color: white;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  }
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
-  }
-  50% {
-    transform: scale(1.05);
-    box-shadow: 0 0 40px rgba(102, 126, 234, 0.8);
-  }
-}
-
-.satellite-orbit {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 440px;
-  height: 440px;
-  border: 2px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  animation: rotate 60s linear infinite;
-}
-
-@keyframes rotate {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-.satellite {
-  position: absolute;
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 8px;
-    height: 8px;
-    background: rgba(255, 255, 255, 0.5);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
   }
 
-  .satellite-avatar {
-    border: 3px solid rgba(255, 255, 255, 0.5);
-    box-shadow: 0 0 15px rgba(102, 126, 234, 0.4);
-    animation: counter-rotate 60s linear infinite;
-    position: relative;
-    z-index: 1;
-  }
-
-  &:hover {
-    transform: translate(-50%, -50%) scale(1.2) !important;
-    z-index: 100;
-
-    .satellite-avatar {
-      box-shadow: 0 0 25px rgba(102, 126, 234, 0.8);
-    }
-  }
-}
-
-@keyframes counter-rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-.team-info {
-  position: absolute;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-  color: white;
-  width: 100%;
-  max-width: 500px;
-
-  .team-name {
-    font-size: 24px;
-    font-weight: 700;
-    margin-bottom: 10px;
-  }
-
-  .team-description {
-    font-size: 14px;
-    opacity: 0.9;
-    margin-bottom: 15px;
-    line-height: 1.6;
-  }
-
-  .team-direction {
-    margin-bottom: 15px;
-  }
-
-  .team-stats {
+  .publications-list {
     display: flex;
-    justify-content: center;
-    gap: 20px;
+    flex-direction: column;
+    gap: 15px;
+  }
 
-    .stat-item {
+  .publication-item {
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .pub-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: white;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .pub-meta {
       display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 14px;
-      opacity: 0.9;
+      gap: 15px;
+      margin-bottom: 10px;
+      font-size: 13px;
 
-      .stat-icon {
-        font-size: 18px;
+      .pub-venue {
+        color: #667eea;
+        font-weight: 500;
       }
+
+      .pub-date {
+        color: rgba(255, 255, 255, 0.6);
+      }
+    }
+
+    .pub-abstract {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.6;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pub-tags {
+      display: flex;
+      gap: 8px;
     }
   }
 }
@@ -394,6 +398,14 @@ onMounted(async () => {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     color: white;
   }
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .members-grid {

@@ -312,90 +312,198 @@ const getTypeColor = (type) => {
 
 <style scoped lang="scss">
 .publications-page {
-  padding: 30px;
-  max-width: 1200px;
+  padding: 35px;
+  max-width: 1300px;
   margin: 0 auto;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 35px;
+  padding: 30px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h1 {
-    font-size: 28px;
-    color: #333;
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .el-button {
+    padding: 14px 28px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    letter-spacing: 0.5px;
+    border: none;
+    position: relative;
+    z-index: 1;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    &:active {
+      transform: translateY(-1px);
+    }
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  border-radius: 20px;
+  padding: 35px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  animation: slideInRight 0.6s ease-out;
 }
 
 .grid-view {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 25px;
 }
 
 .pub-card {
-  padding: 20px;
-  border: 1px solid #eee;
-  border-radius: 12px;
-  transition: all 0.3s ease;
+  padding: 25px;
+  border: 2px solid #e8e8e8;
+  border-radius: 16px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    transform: scaleX(0);
+    transition: transform 0.4s ease;
+  }
 
   &:hover {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(102, 126, 234, 0.2);
+    transform: translateY(-6px);
+    border-color: transparent;
+
+    &::before {
+      transform: scaleX(1);
+    }
   }
 
   .pub-type {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+
+    .el-tag {
+      padding: 8px 16px;
+      font-weight: 700;
+      border-radius: 20px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
   }
 
   .pub-title {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 700;
     color: #333;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    line-height: 1.6;
+    letter-spacing: 0.3px;
   }
 
   .pub-venue {
     font-size: 14px;
     color: #666;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    font-weight: 500;
   }
 
   .pub-date {
-    font-size: 12px;
+    font-size: 13px;
     color: #999;
     display: flex;
     align-items: center;
-    gap: 5px;
-    margin-bottom: 5px;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-weight: 500;
   }
 
   .pub-citation {
-    font-size: 12px;
-    color: #409eff;
+    font-size: 13px;
+    color: #667eea;
+    font-weight: 700;
   }
 }
 
 .el-pagination {
-  margin-top: 30px;
+  margin-top: 35px;
   justify-content: center;
+  padding: 20px;
+
+  :deep(.el-pager li),
+  :deep(.btn-prev),
+  :deep(.btn-next) {
+    border-radius: 10px;
+    font-weight: 700;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0 4px;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    &.is-active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+  }
 }
 
 :deep(.el-table__row) {
   cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.03) 0%, rgba(118, 75, 162, 0.03) 100%);
+  }
 }
 </style>

@@ -234,122 +234,235 @@ const formatTime = (time) => {
 
 <style scoped lang="scss">
 .birthday-page {
-  padding: 30px;
-  max-width: 900px;
+  padding: 35px;
+  max-width: 950px;
   margin: 0 auto;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .header {
-  margin-bottom: 30px;
+  margin-bottom: 35px;
+  padding: 30px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h1 {
-    font-size: 28px;
-    color: #333;
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 1px;
+    margin: 0;
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  border-radius: 20px;
+  padding: 35px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  animation: slideInRight 0.6s ease-out;
 }
 
 .today-section, .settings-section, .history-section {
-  margin-bottom: 40px;
+  margin-bottom: 45px;
 
   &:last-child {
     margin-bottom: 0;
   }
 
   h2 {
-    font-size: 20px;
-    color: #333;
-    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 25px;
+    letter-spacing: 1px;
   }
 }
 
 .today-section {
   .birthday-cards {
     display: flex;
-    gap: 20px;
+    gap: 25px;
     justify-content: center;
     flex-wrap: wrap;
   }
 
   .birthday-card {
     text-align: center;
-    padding: 30px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 16px;
+    padding: 40px 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    border-radius: 20px;
     color: #fff;
-    min-width: 200px;
+    min-width: 220px;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    &:hover {
+      transform: translateY(-8px) scale(1.05);
+      box-shadow: 0 12px 35px rgba(102, 126, 234, 0.5);
+
+      &::before {
+        opacity: 1;
+      }
+    }
 
     .name {
-      font-size: 18px;
-      font-weight: 600;
-      margin: 15px 0;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 18px 0;
+      letter-spacing: 1px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar {
+      font-size: 60px;
+      position: relative;
+      z-index: 1;
     }
   }
 
   .no-birthday {
     text-align: center;
-    padding: 40px;
+    padding: 50px;
     color: #999;
 
     .icon {
-      font-size: 64px;
-      margin-bottom: 10px;
+      font-size: 72px;
+      margin-bottom: 15px;
+      opacity: 0.5;
     }
 
     p {
-      font-size: 16px;
+      font-size: 17px;
+      font-weight: 500;
     }
   }
 }
 
 .settings-section {
-  padding: 20px;
-  background: #fafafa;
-  border-radius: 8px;
+  padding: 25px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%);
+  border-radius: 16px;
+  border: 2px solid #e8e8e8;
+  transition: all 0.3s ease;
+
+  &:hover {
+    border-color: rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+  }
 }
 
 .wish-list {
   .wish-item {
-    padding: 20px;
-    border-bottom: 1px solid #eee;
+    padding: 25px;
+    border-bottom: 2px solid #f0f0f0;
+    transition: all 0.3s ease;
 
     &:last-child {
       border-bottom: none;
     }
 
+    &:hover {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
+      border-radius: 12px;
+      padding-left: 30px;
+      padding-right: 30px;
+      margin-left: -5px;
+      margin-right: -5px;
+    }
+
     .wish-header {
       display: flex;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 15px;
+      margin-bottom: 15px;
+
+      .el-avatar {
+        border: 3px solid #f0f0f0;
+        transition: all 0.3s ease;
+
+        &:hover {
+          border-color: #667eea;
+          transform: scale(1.05);
+        }
+      }
 
       .wish-info {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
 
         .wish-sender {
-          font-weight: 600;
+          font-weight: 700;
           color: #333;
-          font-size: 14px;
+          font-size: 15px;
+          letter-spacing: 0.5px;
         }
 
         .wish-time {
-          font-size: 12px;
+          font-size: 13px;
           color: #999;
+          font-weight: 500;
         }
       }
     }
 
     .wish-content {
-      padding-left: 52px;
+      padding-left: 57px;
       color: #666;
-      line-height: 1.6;
+      line-height: 1.8;
+      font-size: 15px;
+      font-weight: 500;
+    }
+  }
+}
+
+:deep(.el-button) {
+  &.el-button--primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
     }
   }
 }

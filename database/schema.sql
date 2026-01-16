@@ -70,6 +70,7 @@ CREATE TABLE `user_profile` (
     `research_direction` VARCHAR(200) COMMENT '研究方向',
     `avatar` VARCHAR(500) COMMENT '头像URL',
     `bio` TEXT COMMENT '个人简介',
+    `motto` VARCHAR(200) COMMENT '个人语录',
     `skills` VARCHAR(500) COMMENT '技能标签（JSON数组）',
     `activity_score` INT DEFAULT 0 COMMENT '活跃度分数',
     `entry_date` DATE COMMENT '入学日期',

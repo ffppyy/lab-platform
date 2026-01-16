@@ -43,6 +43,9 @@ public class UserProfile implements Serializable {
     @ApiModelProperty("个人简介")
     private String bio;
 
+    @ApiModelProperty("个人语录")
+    private String motto;
+
     @ApiModelProperty("技能标签（JSON数组）")
     private String skills;
 

@@ -602,127 +602,234 @@ const toggleFavorite = async (momentId) => {
 
 <style scoped lang="scss">
 .timeline-page {
-  padding: 30px;
-  max-width: 800px;
+  padding: 35px;
+  max-width: 850px;
   margin: 0 auto;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 35px;
+  padding: 30px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+
+  // 添加装饰性背景
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h1 {
-    font-size: 28px;
-    color: #333;
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .el-button {
+    padding: 14px 28px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    letter-spacing: 0.5px;
+    border: none;
+    position: relative;
+    z-index: 1;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    &:active {
+      transform: translateY(-1px);
+    }
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  border-radius: 20px;
+  padding: 35px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  animation: slideInRight 0.6s ease-out;
 }
 
 .moments {
   .moment-card {
-    padding: 20px 0;
-    border-bottom: 1px solid #eee;
+    padding: 25px 0;
+    border-bottom: 2px solid #f0f0f0;
+    transition: all 0.3s ease;
 
     &:last-child {
       border-bottom: none;
+    }
+
+    &:hover {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
+      border-radius: 12px;
+      padding-left: 15px;
+      padding-right: 15px;
     }
   }
 
   .moment-header {
     display: flex;
-    gap: 15px;
-    margin-bottom: 15px;
+    gap: 18px;
+    margin-bottom: 18px;
+
+    .el-avatar {
+      border: 3px solid #f0f0f0;
+      transition: all 0.3s ease;
+
+      &:hover {
+        border-color: #667eea;
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      }
+    }
 
     .user-info {
       .username {
-        font-weight: 600;
+        font-weight: 700;
         color: #333;
+        font-size: 16px;
+        letter-spacing: 0.5px;
       }
 
       .time {
-        font-size: 12px;
+        font-size: 13px;
         color: #999;
-        margin-top: 5px;
+        margin-top: 6px;
+        font-weight: 500;
       }
     }
   }
 
   .moment-content {
     color: #333;
-    line-height: 1.6;
-    margin-bottom: 15px;
+    line-height: 1.8;
+    margin-bottom: 18px;
+    font-size: 15px;
+    letter-spacing: 0.3px;
   }
 
   .moment-images {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-bottom: 15px;
+    gap: 12px;
+    margin-bottom: 18px;
 
     img {
       width: 100%;
-      height: 150px;
+      height: 180px;
       object-fit: cover;
-      border-radius: 8px;
+      border-radius: 12px;
       cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+      &:hover {
+        transform: scale(1.05);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+      }
     }
   }
 
   .moment-topic {
-    margin-bottom: 15px;
+    margin-bottom: 18px;
+
+    .el-tag {
+      padding: 8px 16px;
+      font-weight: 600;
+      border-radius: 20px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
   }
 
   .moment-reactions {
-    margin: 15px 0;
-    padding: 10px 0;
-    border-top: 1px solid #f0f0f0;
-    border-bottom: 1px solid #f0f0f0;
+    margin: 18px 0;
+    padding: 12px 0;
+    border-top: 2px solid #f5f5f5;
+    border-bottom: 2px solid #f5f5f5;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
+    border-radius: 12px;
+    padding: 12px 18px;
 
     .reactions-bar {
       display: flex;
-      gap: 15px;
+      gap: 18px;
+      flex-wrap: wrap;
 
       .reaction-item {
         display: flex;
         align-items: center;
-        gap: 5px;
-        padding: 6px 12px;
-        border-radius: 20px;
-        background: #f5f7fa;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 25px;
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
         cursor: pointer;
-        transition: all 0.3s ease;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         border: 2px solid transparent;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 
         &:hover {
-          background: #e6f7ff;
-          transform: scale(1.05);
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          transform: translateY(-2px) scale(1.05);
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+
+          .emoji, .count {
+            color: #fff;
+          }
         }
 
         &.active {
-          background: #e6f7ff;
-          border-color: #1890ff;
-          box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3);
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-color: #667eea;
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+          transform: scale(1.05);
+
+          .emoji, .count {
+            color: #fff;
+          }
         }
 
         .emoji {
-          font-size: 20px;
+          font-size: 22px;
           line-height: 1;
+          transition: color 0.3s ease;
         }
 
         .count {
           font-size: 14px;
-          font-weight: 600;
+          font-weight: 700;
           color: #666;
           min-width: 20px;
           text-align: center;
+          transition: color 0.3s ease;
         }
       }
     }
@@ -730,117 +837,162 @@ const toggleFavorite = async (momentId) => {
 
   .moment-actions {
     display: flex;
-    gap: 30px;
+    gap: 35px;
     color: #999;
 
     span {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 8px;
       cursor: pointer;
-      transition: color 0.3s ease;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 8px 12px;
+      border-radius: 8px;
 
       &:hover {
-        color: #409eff;
+        color: #667eea;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+        transform: translateY(-2px);
       }
 
       &.favorited {
         color: #f56c6c;
+
+        &:hover {
+          color: #f56c6c;
+          background: linear-gradient(135deg, rgba(245, 108, 108, 0.1) 0%, rgba(245, 108, 108, 0.05) 100%);
+        }
+      }
+
+      .el-icon {
+        font-size: 18px;
       }
     }
   }
 
   .comments-section {
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid #eee;
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 2px solid #f0f0f0;
 
     .comments-list {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
 
       .comment-item {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-bottom: 15px;
-        padding: 12px;
-        background: #f5f7fa;
-        border-radius: 8px;
+        gap: 10px;
+        margin-bottom: 18px;
+        padding: 16px;
+        background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%);
+        border-radius: 12px;
         position: relative;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+
+        &:hover {
+          border-color: rgba(102, 126, 234, 0.2);
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+        }
 
         .comment-header {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 12px;
+
+          .el-avatar {
+            border: 2px solid #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          }
 
           .comment-user {
-            font-weight: 600;
+            font-weight: 700;
             color: #333;
             font-size: 14px;
+            letter-spacing: 0.5px;
           }
 
           .comment-time {
             font-size: 12px;
             color: #999;
             margin-left: auto;
+            font-weight: 500;
           }
         }
 
         .comment-content {
           color: #666;
           font-size: 14px;
-          line-height: 1.5;
-          padding-left: 42px;
+          line-height: 1.7;
+          padding-left: 48px;
+          font-weight: 500;
         }
 
         .comment-actions {
           display: flex;
           align-items: center;
-          gap: 15px;
-          padding-left: 42px;
+          gap: 18px;
+          padding-left: 48px;
 
           .reply-btn {
             display: flex;
             align-items: center;
-            gap: 4px;
-            font-size: 12px;
+            gap: 5px;
+            font-size: 13px;
             color: #999;
             cursor: pointer;
-            transition: color 0.3s ease;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 6px;
 
             &:hover {
-              color: #409eff;
+              color: #667eea;
+              background: rgba(102, 126, 234, 0.1);
             }
           }
 
           .delete-icon {
             cursor: pointer;
             color: #999;
-            font-size: 16px;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            padding: 6px;
 
             &:hover {
               color: #f56c6c;
+              transform: scale(1.1);
             }
           }
         }
 
         .reply-input {
-          margin-top: 10px;
-          margin-left: 42px;
+          margin-top: 12px;
+          margin-left: 48px;
         }
 
         .replies-list {
-          margin-top: 12px;
-          margin-left: 42px;
-          padding-left: 15px;
-          border-left: 2px solid #e4e7ed;
+          margin-top: 15px;
+          margin-left: 48px;
+          padding-left: 20px;
+          border-left: 3px solid;
+          border-image: linear-gradient(180deg, #667eea 0%, #764ba2 100%) 1;
 
           .reply-item {
-            padding: 10px;
-            margin-bottom: 8px;
-            background: #fafafa;
-            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 10px;
             position: relative;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+
+            &:hover {
+              border-color: rgba(102, 126, 234, 0.15);
+              box-shadow: 0 3px 12px rgba(102, 126, 234, 0.1);
+            }
 
             &:last-child {
               margin-bottom: 0;
@@ -849,15 +1001,22 @@ const toggleFavorite = async (momentId) => {
             .reply-header {
               display: flex;
               align-items: center;
-              gap: 8px;
-              margin-bottom: 6px;
+              gap: 10px;
+              margin-bottom: 8px;
+
+              .el-avatar {
+                border: 2px solid #fff;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+              }
 
               .reply-user {
-                font-weight: 600;
+                font-weight: 700;
                 color: #333;
                 font-size: 13px;
+                letter-spacing: 0.5px;
 
                 .reply-to {
+                  font-weight: 500;
                   font-size: 12px;
                   color: #999;
                 }
@@ -873,44 +1032,51 @@ const toggleFavorite = async (momentId) => {
             .reply-content {
               color: #666;
               font-size: 13px;
-              line-height: 1.5;
-              padding-left: 32px;
+              line-height: 1.7;
+              padding-left: 38px;
+              font-weight: 500;
             }
 
             .reply-actions {
               display: flex;
               align-items: center;
-              gap: 12px;
-              padding-left: 32px;
-              margin-top: 6px;
+              gap: 15px;
+              padding-left: 38px;
+              margin-top: 8px;
 
               .reply-btn {
                 display: flex;
                 align-items: center;
                 gap: 4px;
-                font-size: 11px;
+                font-size: 12px;
                 color: #999;
                 cursor: pointer;
-                transition: color 0.3s ease;
+                transition: all 0.3s ease;
+                font-weight: 600;
+                padding: 5px 10px;
+                border-radius: 6px;
 
                 &:hover {
-                  color: #409eff;
+                  color: #667eea;
+                  background: rgba(102, 126, 234, 0.1);
                 }
               }
 
               .delete-icon {
                 cursor: pointer;
                 color: #999;
-                font-size: 14px;
+                font-size: 16px;
+                transition: all 0.3s ease;
 
                 &:hover {
                   color: #f56c6c;
+                  transform: scale(1.1);
                 }
               }
             }
 
             .reply-input {
-              margin-top: 8px;
+              margin-top: 10px;
             }
           }
         }
@@ -918,13 +1084,33 @@ const toggleFavorite = async (momentId) => {
     }
 
     .comment-input {
-      margin-top: 15px;
+      margin-top: 18px;
     }
   }
 }
 
 .el-pagination {
-  margin-top: 30px;
+  margin-top: 35px;
   justify-content: center;
+  padding: 20px;
+
+  :deep(.el-pager li),
+  :deep(.btn-prev),
+  :deep(.btn-next) {
+    border-radius: 10px;
+    font-weight: 700;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0 4px;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    &.is-active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+  }
 }
 </style>

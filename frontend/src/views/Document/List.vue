@@ -802,7 +802,8 @@ const formatDate = (date) => {
   max-width: 1400px;
   margin: 0 auto;
   min-height: calc(100vh - 100px);
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+  background: transparent;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .header {
@@ -810,81 +811,121 @@ const formatDate = (date) => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 40px;
-  padding: 30px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 35px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+
+  // 添加装饰性背景
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h1 {
-    font-size: 32px;
-    font-weight: 700;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
     margin: 0;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 1px;
+    animation: shimmer 4s ease-in-out infinite;
+    background-size: 200% 100%;
   }
 
   .actions {
     display: flex;
     gap: 15px;
     align-items: center;
+    position: relative;
+    z-index: 1;
 
     .el-input {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      border-radius: 8px;
-      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 2px solid transparent;
 
       &:hover {
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.2);
+        transform: translateY(-2px);
       }
 
       &:focus-within {
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        border-color: rgba(102, 126, 234, 0.3);
       }
     }
 
     .el-button {
-      padding: 12px 24px;
-      font-weight: 600;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-      transition: all 0.3s ease;
+      padding: 14px 28px;
+      font-weight: 700;
+      font-size: 15px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      letter-spacing: 0.5px;
+      border: none;
 
       &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+      }
+
+      &:active {
+        transform: translateY(-1px);
       }
     }
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 16px;
-  padding: 40px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  border-radius: 20px;
+  padding: 45px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  animation: slideInRight 0.6s ease-out;
 }
 
 .categories {
-  margin-bottom: 30px;
-  padding-bottom: 25px;
-  border-bottom: 2px solid #f0f0f0;
+  margin-bottom: 35px;
+  padding-bottom: 30px;
+  border-bottom: 2px solid rgba(240, 240, 240, 0.8);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 
   .el-tag {
-    padding: 8px 16px;
+    padding: 10px 20px;
     font-size: 14px;
-    font-weight: 500;
-    border-radius: 20px;
-    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 25px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
+    letter-spacing: 0.5px;
+    border: 2px solid transparent;
 
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    &.el-tag--primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
     }
   }
 }
@@ -894,17 +935,36 @@ const formatDate = (date) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 24px;
-    margin-bottom: 16px;
-    background: #fff;
-    border: 1px solid #e8e8e8;
-    border-radius: 12px;
-    transition: all 0.3s ease;
+    padding: 28px;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+    border: 2px solid #e8e8e8;
+    border-radius: 16px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+
+    // 添加装饰性渐变边框
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+      transform: scaleY(0);
+      transition: transform 0.4s ease;
+    }
 
     &:hover {
-      border-color: #667eea;
-      box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
-      transform: translateY(-2px);
+      border-color: transparent;
+      box-shadow: 0 12px 35px rgba(102, 126, 234, 0.2);
+      transform: translateY(-4px) translateX(5px);
+
+      &::before {
+        transform: scaleY(1);
+      }
     }
 
     &:last-child {
@@ -917,37 +977,41 @@ const formatDate = (date) => {
     cursor: pointer;
 
     .doc-title {
-      font-size: 20px;
-      font-weight: 600;
+      font-size: 22px;
+      font-weight: 700;
       color: #333;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
-      transition: color 0.3s ease;
+      transition: all 0.3s ease;
+      letter-spacing: 0.5px;
 
       &:hover {
         color: #667eea;
+        transform: translateX(5px);
       }
     }
 
     .doc-meta {
       display: flex;
-      gap: 24px;
+      gap: 30px;
       color: #999;
       font-size: 14px;
 
       span {
         display: flex;
         align-items: center;
-        gap: 6px;
-        transition: color 0.3s ease;
+        gap: 8px;
+        transition: all 0.3s ease;
+        font-weight: 500;
 
         &:hover {
           color: #667eea;
+          transform: scale(1.05);
         }
 
         .el-icon {
-          font-size: 16px;
+          font-size: 18px;
         }
       }
     }
@@ -955,18 +1019,35 @@ const formatDate = (date) => {
 }
 
 .markdown-toolbar {
-  margin-bottom: 20px;
-  padding: 18px 24px;
+  margin-bottom: 25px;
+  padding: 20px 28px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
+  border-radius: 16px;
   width: 100%;
-  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  position: relative;
+  overflow: hidden;
+
+  // 添加动态装饰效果
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   .toolbar-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 10px;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
 
     &:last-child {
       margin-bottom: 0;
@@ -976,43 +1057,54 @@ const formatDate = (date) => {
       display: inline-flex;
 
       .el-button {
-        min-width: 70px;
+        min-width: 75px;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: #fff;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.2);
+          border-color: rgba(255, 255, 255, 0.5);
+        }
       }
     }
   }
 
   .shortcut-hint {
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 15px;
+    padding-top: 15px;
     border-top: 1px solid rgba(255, 255, 255, 0.3);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 15px;
+    gap: 18px;
     color: rgba(255, 255, 255, 0.95);
     font-size: 13px;
+    position: relative;
+    z-index: 1;
 
     .hint-text {
-      font-weight: 600;
+      font-weight: 700;
       color: #fff;
+      letter-spacing: 0.5px;
     }
 
     .hint-item {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
 
       kbd {
         background: rgba(255, 255, 255, 0.2);
         border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 3px;
-        padding: 2px 6px;
+        border-radius: 4px;
+        padding: 3px 7px;
         font-size: 11px;
         font-family: 'Courier New', monospace;
         font-weight: 600;
         color: #fff;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
       }
     }
   }
@@ -1020,36 +1112,42 @@ const formatDate = (date) => {
 
 .markdown-editor-container {
   display: flex;
-  gap: 24px;
+  gap: 28px;
   height: calc(100vh - 450px);
   min-height: 650px;
-  border: 1px solid #e8e8e8;
-  border-radius: 16px;
+  border: 2px solid #e8e8e8;
+  border-radius: 20px;
   overflow: hidden;
   width: 100%;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
   background: #fafbfc;
 
   .editor-pane {
     flex: 0 0 55%;
     display: flex;
     flex-direction: column;
-    border: 1px solid #e8e8e8;
-    border-radius: 12px;
+    border: 2px solid #e8e8e8;
+    border-radius: 16px;
     overflow: hidden;
     min-width: 0;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.3s ease;
+
+    &:hover {
+      box-shadow: 0 6px 25px rgba(0, 0, 0, 0.1);
+    }
 
     .pane-header {
-      padding: 14px 20px;
+      padding: 16px 24px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       border-bottom: none;
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 700;
+      font-size: 16px;
       color: #fff;
       flex-shrink: 0;
-      letter-spacing: 0.5px;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
     }
 
     :deep(.el-textarea) {
@@ -1064,8 +1162,9 @@ const formatDate = (date) => {
         font-size: 14px;
         line-height: 1.8;
         resize: none;
-        padding: 20px;
+        padding: 24px;
         background: #fafbfc;
+        transition: background 0.3s ease;
 
         &:focus {
           background: #fff;
@@ -1078,27 +1177,33 @@ const formatDate = (date) => {
     flex: 1;
     display: flex;
     flex-direction: column;
-    border: 1px solid #e8e8e8;
-    border-radius: 12px;
+    border: 2px solid #e8e8e8;
+    border-radius: 16px;
     overflow: hidden;
     min-width: 0;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.3s ease;
+
+    &:hover {
+      box-shadow: 0 6px 25px rgba(0, 0, 0, 0.1);
+    }
 
     .pane-header {
-      padding: 14px 20px;
+      padding: 16px 24px;
       background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
       border-bottom: none;
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 700;
+      font-size: 16px;
       color: #fff;
       flex-shrink: 0;
-      letter-spacing: 0.5px;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 10px rgba(240, 147, 251, 0.3);
     }
 
     .preview-content {
       flex: 1;
-      padding: 24px;
+      padding: 28px;
       overflow-y: auto;
       background: #fff;
     }
@@ -1106,19 +1211,21 @@ const formatDate = (date) => {
 }
 
 .markdown-tips {
-  margin-top: 20px;
+  margin-top: 25px;
 
   .syntax-help {
-    padding: 20px;
+    padding: 25px;
     background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-radius: 12px;
-    border: 1px solid #e8e8e8;
+    border-radius: 16px;
+    border: 2px solid #e8e8e8;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
 
     h4 {
-      margin-top: 20px;
-      margin-bottom: 12px;
+      margin-top: 24px;
+      margin-bottom: 14px;
       color: #333;
-      font-size: 15px;
+      font-size: 16px;
+      font-weight: 700;
 
       &:first-child {
         margin-top: 0;
@@ -1126,19 +1233,21 @@ const formatDate = (date) => {
     }
 
     ul {
-      margin: 8px 0;
-      padding-left: 20px;
+      margin: 10px 0;
+      padding-left: 24px;
 
       li {
-        margin: 5px 0;
+        margin: 6px 0;
         color: #555;
         font-size: 14px;
+        line-height: 1.8;
 
         code {
           background: #e8e8e8;
-          padding: 2px 6px;
-          border-radius: 3px;
+          padding: 3px 8px;
+          border-radius: 4px;
           font-family: 'Courier New', monospace;
+          font-weight: 600;
         }
       }
     }
@@ -1146,19 +1255,20 @@ const formatDate = (date) => {
     pre {
       background: #282c34;
       color: #abb2bf;
-      padding: 15px;
-      border-radius: 6px;
+      padding: 18px;
+      border-radius: 8px;
       overflow-x: auto;
-      margin: 10px 0;
+      margin: 12px 0;
       font-size: 13px;
-      line-height: 1.6;
+      line-height: 1.7;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
     }
   }
 }
 
 .markdown-body {
   color: #333;
-  line-height: 1.8;
+  line-height: 1.9;
   font-size: 15px;
 
   /* 标题 */
@@ -1168,92 +1278,112 @@ const formatDate = (date) => {
   :deep(h4),
   :deep(h5),
   :deep(h6) {
-    margin-top: 24px;
-    margin-bottom: 16px;
-    font-weight: 600;
-    line-height: 1.25;
+    margin-top: 28px;
+    margin-bottom: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.5px;
   }
 
   :deep(h1) {
-    font-size: 2em;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 10px;
+    font-size: 2.2em;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 12px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
   :deep(h2) {
-    font-size: 1.5em;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 8px;
+    font-size: 1.7em;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
   }
 
   :deep(h3) {
-    font-size: 1.25em;
+    font-size: 1.35em;
   }
 
   /* 段落 */
   :deep(p) {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
+    line-height: 1.9;
   }
 
   /* 代码 */
   :deep(code) {
-    background: #f5f5f5;
-    padding: 2px 6px;
-    border-radius: 4px;
+    background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+    padding: 3px 8px;
+    border-radius: 6px;
     font-size: 0.9em;
-    font-family: 'Courier New', monospace;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    border: 1px solid #e8e8e8;
   }
 
   :deep(pre) {
     background: #282c34;
     color: #abb2bf;
-    padding: 16px;
-    border-radius: 8px;
+    padding: 20px;
+    border-radius: 12px;
     overflow-x: auto;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 
     code {
       background: transparent;
       padding: 0;
       color: inherit;
+      border: none;
     }
   }
 
   /* 引用 */
   :deep(blockquote) {
-    margin: 16px 0;
-    padding: 0 16px;
+    margin: 20px 0;
+    padding: 16px 20px;
     color: #666;
-    border-left: 4px solid #ddd;
+    border-left: 4px solid #667eea;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    border-radius: 0 8px 8px 0;
 
     p {
       margin: 0;
+      line-height: 1.8;
     }
   }
 
   /* 列表 */
   :deep(ul),
   :deep(ol) {
-    margin-bottom: 16px;
-    padding-left: 2em;
+    margin-bottom: 20px;
+    padding-left: 2.5em;
   }
 
   :deep(li) {
-    margin: 4px 0;
+    margin: 6px 0;
+    line-height: 1.8;
   }
 
   /* 任务列表 */
   :deep(input[type="checkbox"]) {
-    margin-right: 8px;
+    margin-right: 10px;
+    accent-color: #667eea;
+    width: 18px;
+    height: 18px;
   }
 
   /* 链接 */
   :deep(a) {
-    color: #409eff;
+    color: #667eea;
     text-decoration: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border-bottom: 1px solid transparent;
 
     &:hover {
-      text-decoration: underline;
+      color: #764ba2;
+      border-bottom-color: #764ba2;
     }
   }
 
@@ -1261,25 +1391,34 @@ const formatDate = (date) => {
   :deep(table) {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
     font-size: 14px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    overflow: hidden;
   }
 
   :deep(th),
   :deep(td) {
-    border: 1px solid #ddd;
-    padding: 8px 12px;
+    border: 1px solid #e8e8e8;
+    padding: 12px 16px;
     text-align: left;
   }
 
   :deep(th) {
-    background: #f5f7fa;
-    font-weight: 600;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.5px;
   }
 
   :deep(tr) {
     &:nth-child(even) {
       background: #f9f9f9;
+    }
+
+    &:hover {
+      background: rgba(102, 126, 234, 0.05);
     }
   }
 
@@ -1287,18 +1426,22 @@ const formatDate = (date) => {
   :deep(hr) {
     border: none;
     border-top: 2px solid #eee;
-    margin: 24px 0;
+    margin: 30px 0;
+    background: linear-gradient(90deg, transparent 0%, #667eea 50%, transparent 100%);
+    height: 2px;
   }
 
   /* 删除线 */
   :deep(del) {
     color: #999;
+    background: linear-gradient(transparent 50%, rgba(255, 0, 0, 0.1) 50%);
   }
 
   /* 标记 */
   :deep(mark) {
-    background: #fff8c5;
-    padding: 2px 4px;
+    background: linear-gradient(135deg, #fff8c5 0%, #ffeaa7 100%);
+    padding: 3px 6px;
+    border-radius: 4px;
   }
 
   /* 上标下标 */
@@ -1320,36 +1463,39 @@ const formatDate = (date) => {
 
   /* 脚注 */
   :deep(.footnote-ref) {
-    color: #409eff;
+    color: #667eea;
     font-size: 0.8em;
     vertical-align: super;
+    font-weight: 700;
   }
 
   /* 定义列表 */
   :deep(dl) {
-    margin-bottom: 16px;
+    margin-bottom: 20px;
   }
 
   :deep(dt) {
-    font-weight: 600;
-    margin-top: 10px;
+    font-weight: 700;
+    margin-top: 12px;
+    color: #333;
   }
 
   :deep(dd) {
-    margin-left: 20px;
+    margin-left: 24px;
     color: #666;
+    line-height: 1.8;
   }
 }
 
 :deep(.edit-dialog) {
   .el-dialog__body {
-    padding-top: 20px;
-    padding-bottom: 30px;
+    padding-top: 24px;
+    padding-bottom: 35px;
   }
 
   .el-form {
     .el-form-item {
-      margin-bottom: 22px;
+      margin-bottom: 26px;
     }
 
     .el-form-item__content {
@@ -1359,58 +1505,62 @@ const formatDate = (date) => {
 }
 
 .el-pagination {
-  margin-top: 40px;
+  margin-top: 45px;
   justify-content: center;
-  padding: 20px;
+  padding: 25px;
 
   :deep(.el-pager li),
   :deep(.btn-prev),
   :deep(.btn-next) {
-    border-radius: 8px;
-    font-weight: 600;
-    transition: all 0.3s ease;
+    border-radius: 10px;
+    font-weight: 700;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0 4px;
 
     &:hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
 
     &.is-active {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
     }
   }
 }
 
 /* 快捷键样式 */
 :deep(kbd) {
-  background: #f5f5f5;
+  background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
   border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 2px 8px;
+  border-radius: 6px;
+  padding: 3px 10px;
   font-size: 12px;
   font-family: 'Courier New', monospace;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
-  margin: 0 2px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 0 #fff;
+  margin: 0 3px;
   display: inline-block;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .shortcut-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 10px 0;
+  margin: 12px 0;
   font-size: 14px;
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 
   td {
-    padding: 10px 16px;
+    padding: 14px 20px;
     border-bottom: 1px solid #eee;
+    transition: background 0.3s ease;
 
     &:first-child {
       width: 60%;
       white-space: nowrap;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     &:last-child {
@@ -1423,7 +1573,7 @@ const formatDate = (date) => {
   }
 
   tr:hover td {
-    background: #f8f9fa;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
   }
 }
 </style>

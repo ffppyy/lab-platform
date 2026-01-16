@@ -41,6 +41,13 @@ public class SpaceController {
     @GetMapping("/galaxy")
     public Result<List<MentorGroup>> getGalaxy() {
         List<MentorGroup> groups = mentorGroupService.list();
+
+        // 为每个组计算成员数量
+        groups.forEach(group -> {
+            List<UserProfile> members = mentorGroupService.getGroupMembers(group.getId());
+            group.setStudentCount(members.size());
+        });
+
         return Result.success(groups);
     }
 

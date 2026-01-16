@@ -126,9 +126,13 @@ public class AuthController {
         data.put("lastLoginIp", userInfo.getLastLoginIp());
         data.put("createdAt", userInfo.getCreatedAt());
 
-        // 添加头像字段
+        // 添加 UserProfile 相关字段
         if (userProfile != null) {
             data.put("avatar", userProfile.getAvatar());
+            data.put("groupId", userProfile.getGroupId());
+            data.put("bio", userProfile.getBio());
+            data.put("motto", userProfile.getMotto());
+            data.put("researchDirection", userProfile.getResearchDirection());
         }
 
         return Result.success(data);
@@ -165,19 +169,51 @@ public class AuthController {
             return Result.error("更新失败");
         }
 
-        // 如果有头像，更新到 UserProfile 表
-        if (params.containsKey("avatar")) {
-            String avatarUrl = (String) params.get("avatar");
-            UserProfile userProfile = userProfileService.getByUserId(userId);
-            if (userProfile != null) {
-                userProfile.setAvatar(avatarUrl);
-                userProfileService.updateById(userProfile);
-            } else {
+        // 更新 UserProfile 表中的字段（avatar, groupId, bio, motto, researchDirection等）
+        UserProfile userProfile = userProfileService.getByUserId(userId);
+        boolean needsUpdate = false;
+
+        // 检查是否需要更新UserProfile相关字段
+        if (params.containsKey("avatar") || params.containsKey("groupId") ||
+            params.containsKey("bio") || params.containsKey("motto") ||
+            params.containsKey("researchDirection")) {
+
+            if (userProfile == null) {
                 // 如果 userProfile 不存在，创建一个
                 userProfile = new UserProfile();
                 userProfile.setUserId(userId);
-                userProfile.setAvatar(avatarUrl);
-                userProfileService.save(userProfile);
+            }
+
+            if (params.containsKey("avatar")) {
+                userProfile.setAvatar((String) params.get("avatar"));
+                needsUpdate = true;
+            }
+            if (params.containsKey("groupId")) {
+                Object groupIdObj = params.get("groupId");
+                if (groupIdObj != null) {
+                    userProfile.setGroupId(((Number) groupIdObj).longValue());
+                    needsUpdate = true;
+                }
+            }
+            if (params.containsKey("bio")) {
+                userProfile.setBio((String) params.get("bio"));
+                needsUpdate = true;
+            }
+            if (params.containsKey("motto")) {
+                userProfile.setMotto((String) params.get("motto"));
+                needsUpdate = true;
+            }
+            if (params.containsKey("researchDirection")) {
+                userProfile.setResearchDirection((String) params.get("researchDirection"));
+                needsUpdate = true;
+            }
+
+            if (needsUpdate) {
+                if (userProfile.getId() != null) {
+                    userProfileService.updateById(userProfile);
+                } else {
+                    userProfileService.save(userProfile);
+                }
             }
         }
 

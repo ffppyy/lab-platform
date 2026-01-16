@@ -429,88 +429,197 @@ const getTypeColor = (type) => {
 
 <style scoped lang="scss">
 .treehole-page {
-  padding: 30px;
-  max-width: 900px;
+  padding: 35px;
+  max-width: 950px;
   margin: 0 auto;
+  animation: fadeIn 0.6s ease-out;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
+  margin-bottom: 35px;
+  padding: 30px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h1 {
-    font-size: 28px;
-    color: #333;
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .el-button {
+    padding: 14px 28px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    letter-spacing: 0.5px;
+    border: none;
+    position: relative;
+    z-index: 1;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    &:active {
+      transform: translateY(-1px);
+    }
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  border-radius: 20px;
+  padding: 35px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  animation: slideInRight 0.6s ease-out;
 }
 
 .filter-bar {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 30px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #eee;
+  margin-bottom: 35px;
+  padding-bottom: 25px;
+  border-bottom: 2px solid rgba(240, 240, 240, 0.8);
+  flex-wrap: wrap;
+  gap: 15px;
+
+  .el-radio-group {
+    :deep(.el-radio-button) {
+      .el-radio-button__inner {
+        padding: 10px 20px;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 2px solid #e8e8e8;
+        transition: all 0.3s ease;
+
+        &:hover {
+          color: #667eea;
+          border-color: #667eea;
+        }
+      }
+
+      &.is-active {
+        .el-radio-button__inner {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-color: #667eea;
+          color: #fff;
+          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+      }
+    }
+  }
 }
 
 .posts {
   .post-card {
-    padding: 20px;
-    border-bottom: 1px solid #eee;
+    padding: 25px;
+    border-bottom: 2px solid #f0f0f0;
+    transition: all 0.3s ease;
 
     &:last-child {
       border-bottom: none;
     }
+
+    &:hover {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
+      border-radius: 12px;
+      padding-left: 30px;
+      padding-right: 30px;
+      margin-left: -5px;
+      margin-right: -5px;
+    }
   }
 
   .post-type {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+
+    .el-tag {
+      padding: 8px 16px;
+      font-weight: 700;
+      border-radius: 20px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
   }
 
   .post-content {
     color: #333;
-    line-height: 1.8;
-    margin-bottom: 15px;
+    line-height: 1.9;
+    margin-bottom: 18px;
     white-space: pre-wrap;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+    font-weight: 500;
   }
 
   .post-actions {
     display: flex;
-    gap: 30px;
+    gap: 35px;
     color: #999;
 
     span {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 8px;
       cursor: pointer;
-      transition: color 0.3s ease;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 8px;
 
       &:hover {
-        color: #409eff;
+        color: #667eea;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+        transform: translateY(-2px);
+      }
+
+      .el-icon {
+        font-size: 18px;
       }
     }
   }
 
   .comments-section {
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid #f0f0f0;
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 2px solid #f0f0f0;
 
     .comments-container {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
     }
 
     .comment-thread {
-      margin-bottom: 20px;
+      margin-bottom: 25px;
 
       &:last-child {
         margin-bottom: 0;
@@ -518,34 +627,46 @@ const getTypeColor = (type) => {
     }
 
     .comment-item {
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 10px;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+
+      &:hover {
+        border-color: rgba(102, 126, 234, 0.15);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+      }
 
       &.top-level {
-        background: #f8f9fa;
+        background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%);
       }
 
       &.reply {
-        background: #fafafa;
-        margin-left: 40px;
-        border-left: 2px solid #e0e0e0;
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        margin-left: 45px;
+        border-left: 3px solid;
+        border-image: linear-gradient(180deg, #667eea 0%, #764ba2 100%) 1;
       }
 
       .comment-header {
         display: flex;
         align-items: center;
-        gap: 10px;
-        margin-bottom: 8px;
+        gap: 12px;
+        margin-bottom: 10px;
         flex-wrap: wrap;
 
         .comment-nickname {
-          font-weight: 600;
-          color: #667eea;
+          font-weight: 700;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
           font-size: 14px;
+          letter-spacing: 0.5px;
 
           .reply-to {
-            font-weight: normal;
+            font-weight: 500;
             color: #999;
             font-size: 13px;
           }
@@ -555,80 +676,117 @@ const getTypeColor = (type) => {
           font-size: 12px;
           color: #999;
           margin-left: auto;
+          font-weight: 500;
         }
       }
 
       .comment-content {
         color: #333;
-        line-height: 1.6;
+        line-height: 1.7;
         font-size: 14px;
         white-space: pre-wrap;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
+        font-weight: 500;
       }
 
       .comment-actions {
         .reply-btn {
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 5px;
           font-size: 13px;
           color: #666;
           cursor: pointer;
-          transition: color 0.3s;
+          transition: all 0.3s ease;
+          font-weight: 600;
+          padding: 6px 12px;
+          border-radius: 6px;
 
           &:hover {
             color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
           }
         }
       }
     }
 
     .replies-list {
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .reply-input-area {
-      margin-top: 10px;
-      padding: 12px;
-      background: #f5f7fa;
-      border-radius: 8px;
+      margin-top: 12px;
+      padding: 16px;
+      background: linear-gradient(135deg, #f5f7fa 0%, #f0f2f5 100%);
+      border-radius: 12px;
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+
+      &:hover {
+        border-color: rgba(102, 126, 234, 0.2);
+      }
 
       .reply-to-hint {
         display: flex;
         justify-content: space-between;
         font-size: 13px;
         color: #667eea;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
+        font-weight: 600;
 
         .cancel-reply {
           cursor: pointer;
-          font-weight: 600;
+          font-weight: 700;
+          padding: 4px 8px;
+          border-radius: 4px;
+          transition: all 0.3s ease;
 
           &:hover {
             color: #f5222d;
+            background: rgba(245, 34, 45, 0.1);
           }
         }
       }
 
       .reply-textarea {
-        margin-bottom: 10px;
+        margin-bottom: 12px;
       }
 
       .reply-actions-row {
         display: flex;
-        gap: 10px;
+        gap: 12px;
         align-items: center;
       }
     }
 
     .main-comment-input {
-      margin-top: 15px;
+      margin-top: 18px;
     }
   }
 }
 
 .el-pagination {
-  margin-top: 30px;
+  margin-top: 35px;
   justify-content: center;
+  padding: 20px;
+
+  :deep(.el-pager li),
+  :deep(.btn-prev),
+  :deep(.btn-next) {
+    border-radius: 10px;
+    font-weight: 700;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0 4px;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    &.is-active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+  }
 }
 </style>

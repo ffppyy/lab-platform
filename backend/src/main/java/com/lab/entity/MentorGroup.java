@@ -39,6 +39,10 @@ public class MentorGroup implements Serializable {
     @ApiModelProperty("排序")
     private Integer sortOrder;
 
+    @TableField(exist = false)
+    @ApiModelProperty("学生数量（非数据库字段，用于展示）")
+    private Integer studentCount;
+
     @TableField(fill = FieldFill.INSERT)
     @ApiModelProperty("创建时间")
     private LocalDateTime createdAt;
