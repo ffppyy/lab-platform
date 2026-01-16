@@ -35,6 +35,42 @@
           <span>生日祝福</span>
         </el-menu-item>
       </el-menu>
+
+      <!-- 用户信息区域 -->
+      <div class="user-section">
+        <el-dropdown @command="handleCommand" placement="right">
+          <div class="user-info">
+            <el-avatar :size="40" :src="userInfo?.avatar" class="user-avatar">
+              {{ userInfo?.realName ? userInfo.realName.charAt(0) : '?' }}
+            </el-avatar>
+            <div class="user-details">
+              <div class="user-name">{{ userInfo?.realName || userInfo?.username }}</div>
+              <div class="user-role">个人中心</div>
+            </div>
+            <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="myHomepage">
+                <el-icon><HomeFilled /></el-icon>
+                <span>主页</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="myProfile">
+                <el-icon><User /></el-icon>
+                <span>名片</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="profile">
+                <el-icon><Setting /></el-icon>
+                <span>信息</span>
+              </el-dropdown-item>
+              <el-dropdown-item command="logout" divided>
+                <el-icon><SwitchButton /></el-icon>
+                <span>退出登录</span>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
     </el-aside>
 
     <!-- 主内容区 -->
@@ -48,11 +84,57 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useUserStore } from '@/store/user'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  HomeFilled,
+  User,
+  Setting,
+  SwitchButton,
+  ArrowDown
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 
 const activeMenu = computed(() => route.path)
+const userInfo = computed(() => userStore.userInfo)
+
+const handleCommand = async (command) => {
+  if (command === 'logout') {
+    try {
+      await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+
+      await userStore.logout()
+      ElMessage.success('退出成功')
+      router.push('/login')
+    } catch {
+      // 取消退出
+    }
+  } else if (command === 'myHomepage') {
+    // 跳转到当前用户的个人主页
+    if (userStore.userInfo?.id) {
+      router.push(`/homepage/${userStore.userInfo.id}`)
+    } else {
+      ElMessage.warning('请先登录')
+    }
+  } else if (command === 'myProfile') {
+    // 跳转到当前用户的个人名片
+    if (userStore.userInfo?.id) {
+      router.push(`/user/${userStore.userInfo.id}`)
+    } else {
+      ElMessage.warning('请先登录')
+    }
+  } else if (command === 'profile') {
+    router.push('/profile')
+  }
+}
 </script>
 
 <style scoped lang="scss">
@@ -166,6 +248,71 @@ const activeMenu = computed(() => route.path)
       }
     }
   }
+
+  // 用户信息区域
+  .user-section {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    padding: 0 15px;
+    z-index: 1;
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.12);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .user-avatar {
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        flex-shrink: 0;
+      }
+
+      .user-details {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .user-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: white;
+        margin-bottom: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .user-role {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      .dropdown-icon {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 14px;
+        flex-shrink: 0;
+        transition: transform 0.3s ease;
+      }
+
+      &:hover .dropdown-icon {
+        transform: rotate(180deg);
+      }
+    }
+  }
 }
 
 .main-content {
@@ -197,6 +344,47 @@ const activeMenu = computed(() => route.path)
     background: radial-gradient(circle, rgba(118, 75, 162, 0.03) 0%, transparent 70%);
     pointer-events: none;
     z-index: 0;
+  }
+}
+
+// 用户下拉菜单样式
+:deep(.el-dropdown-menu) {
+  background: rgba(30, 30, 50, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+
+  .el-dropdown-menu__item {
+    color: rgba(255, 255, 255, 0.8);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+
+    .el-icon {
+      font-size: 16px;
+      color: #667eea;
+    }
+
+    span {
+      font-size: 14px;
+    }
+
+    &:hover {
+      background: rgba(102, 126, 234, 0.2);
+      color: #fff;
+
+      .el-icon {
+        color: #764ba2;
+      }
+    }
+  }
+
+  .el-dropdown-menu__item--divided {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    margin-top: 4px;
+    padding-top: 12px;
   }
 }
 </style>

@@ -45,15 +45,19 @@
           class="planet"
           :class="`planet-${group.id}`"
           :style="{
-            background: group.color,
+            background: group.image
+              ? `url(${group.image}) center/cover no-repeat, ${group.color}`
+              : group.color,
             width: `${getPlanetSize(group)}px`,
             height: `${getPlanetSize(group)}px`
           }"
           @click="handlePlanetClick(group.id, $event)"
           @dblclick="handlePlanetDbClick(group.id, $event)"
+          @mouseenter="handlePlanetMouseEnter(group, $event)"
+          @mouseleave="handlePlanetMouseLeave"
         >
-          <div class="planet-name">{{ group.name }}</div>
-          <div class="planet-size">{{ group.studentCount || 0 }}人</div>
+          <!-- 图片遮罩层，提高文字可读性 -->
+          <div v-if="group.image" class="planet-image-overlay"></div>
         </div>
 
         <!-- 成员小球轨道系统 -->
@@ -122,8 +126,26 @@
           <div class="bio-label">个人简介</div>
           <div class="bio-content">{{ hoveredMember.bio }}</div>
         </div>
+
+        <!-- 名场面/语录 -->
+        <div v-if="getUserQuotes(hoveredMember.userId).length > 0" class="quotes-section">
+          <div class="quotes-label">💬 名场面/语录</div>
+          <div class="quotes-list">
+            <div
+              v-for="quote in getUserQuotes(hoveredMember.userId).slice(0, 2)"
+              :key="quote.id"
+              class="quote-item"
+            >
+              "{{ quote.content }}"
+            </div>
+            <div v-if="getUserQuotes(hoveredMember.userId).length > 2" class="quotes-more">
+              还有 {{ getUserQuotes(hoveredMember.userId).length - 2 }} 条...
+            </div>
+          </div>
+        </div>
+
         <div v-if="hoveredMember.motto" class="motto-section">
-          <div class="motto-label">💡 个人语录</div>
+          <div class="motto-label">💡 座右铭</div>
           <div class="motto-content">"{{ hoveredMember.motto }}"</div>
         </div>
       </div>
@@ -141,6 +163,37 @@
         </el-button>
       </div>
     </div>
+
+    <!-- 星球信息悬浮框 -->
+    <div
+      v-if="hoveredPlanet"
+      class="planet-tooltip"
+      :style="planetTooltipPosition"
+      @mouseenter="handlePlanetTooltipEnter"
+      @mouseleave="handlePlanetTooltipLeave"
+    >
+      <div class="planet-tooltip-header">
+        <div
+          class="planet-tooltip-icon"
+          :style="{
+            background: hoveredPlanet.image
+              ? `url(${hoveredPlanet.image}) center/cover no-repeat`
+              : hoveredPlanet.color
+          }"
+        >
+          <span v-if="!hoveredPlanet.image">{{ hoveredPlanet.name.charAt(0) }}</span>
+        </div>
+        <div class="planet-tooltip-info">
+          <div class="planet-tooltip-name">{{ hoveredPlanet.name }}</div>
+          <div class="planet-tooltip-count">{{ hoveredPlanet.studentCount || 0 }} 位成员</div>
+        </div>
+      </div>
+      <div class="planet-tooltip-body">
+        <div v-if="hoveredPlanet.description" class="planet-tooltip-description">
+          {{ hoveredPlanet.description }}
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -156,10 +209,13 @@ const groups = ref([])
 const allMembers = ref([])
 const planetsRef = ref()
 const hoveredMember = ref(null)
+const hoveredPlanet = ref(null)
 const tooltipPosition = ref({ top: '0px', left: '0px' })
+const planetTooltipPosition = ref({ top: '0px', left: '0px' })
 const isPaused = ref({})
 const zoomLevel = ref(0.5) // 初始缩放为 0.5
 const pausedOrbit = ref(null) // 记录暂停的轨道元素
+const memberQuotes = ref({}) // 缓存成员的语录数据
 
 // 画布拖拽相关
 const isDragging = ref(false)
@@ -171,11 +227,21 @@ const viewportRef = ref()
 // 星球点击相关
 const planetClickTimeout = ref(null)
 const isPlanetClicked = ref(false)
+const tooltipHideTimeout = ref(null) // 悬浮框隐藏延迟定时器
 
 onMounted(async () => {
   // 获取团队数据
   const res = await spaceAPI.getGalaxy()
   groups.value = res.data
+
+  // 调试：打印每个团队的数据，检查image字段
+  console.log('🌌 团队数据：', groups.value.map(g => ({
+    id: g.id,
+    name: g.name,
+    color: g.color,
+    image: g.image,
+    hasImage: !!g.image
+  })))
 
   // 获取所有成员数据
   await fetchAllMembers()
@@ -202,6 +268,30 @@ const fetchAllMembers = async () => {
   } catch (error) {
     console.error('获取成员数据失败:', error)
   }
+}
+
+// 获取用户语录
+const fetchUserQuotes = async (userId) => {
+  // 如果已经缓存，直接返回
+  if (memberQuotes.value[userId]) {
+    return memberQuotes.value[userId]
+  }
+
+  try {
+    const res = await spaceAPI.getUserQuotes(userId)
+    if (res.code === 200) {
+      memberQuotes.value[userId] = res.data || []
+      return memberQuotes.value[userId]
+    }
+  } catch (error) {
+    console.error('获取用户语录失败:', error)
+  }
+  return []
+}
+
+// 获取用户的语录（从缓存中）
+const getUserQuotes = (userId) => {
+  return memberQuotes.value[userId] || []
 }
 
 const getGroupMembers = (groupId) => {
@@ -258,6 +348,9 @@ const handleMouseEnter = (memberId, event) => {
   if (memberData) {
     hoveredMember.value = memberData
     isPaused.value[memberId] = true
+
+    // 获取用户的语录
+    fetchUserQuotes(memberId)
 
     // 暂停该小球所在轨道的动画
     const satelliteElement = event.target.closest('.member-satellite')
@@ -337,34 +430,95 @@ const handleMouseEnter = (memberId, event) => {
 }
 
 const handleMouseLeave = (memberId, event) => {
-  // 鼠标离开小球，隐藏悬浮框并恢复动画
-  hoveredMember.value = null
-  isPaused.value[memberId] = false
-
-  // 恢复动画
-  const satelliteElement = event.target.closest('.member-satellite')
-  if (satelliteElement) {
-    satelliteElement.style.animationPlayState = 'running'
-
-    // 恢复轨道旋转
-    const orbit = satelliteElement.closest('.satellite-orbit')
-    if (orbit) {
-      orbit.style.animationPlayState = 'running'
-      // 重新启动GSAP动画
-      gsap.to(orbit, {
-        rotation: 360,
-        duration: 60,
-        repeat: -1,
-        ease: 'none'
-      })
-    }
-
-    // 恢复头像反向旋转
-    const avatar = satelliteElement.querySelector('.member-avatar')
-    if (avatar) {
-      avatar.style.animationPlayState = 'running'
-    }
+  // 鼠标离开小球，延迟隐藏悬浮框（给用户时间移动到悬浮框上）
+  // 清除之前的定时器
+  if (tooltipHideTimeout.value) {
+    clearTimeout(tooltipHideTimeout.value)
   }
+
+  // 设置150ms延迟后隐藏悬浮框
+  tooltipHideTimeout.value = setTimeout(() => {
+    hoveredMember.value = null
+    isPaused.value[memberId] = false
+
+    // 恢复动画
+    const satelliteElement = event.target.closest('.member-satellite')
+    if (satelliteElement) {
+      satelliteElement.style.animationPlayState = 'running'
+
+      // 恢复轨道旋转
+      const orbit = satelliteElement.closest('.satellite-orbit')
+      if (orbit) {
+        orbit.style.animationPlayState = 'running'
+        // 重新启动GSAP动画
+        gsap.to(orbit, {
+          rotation: 360,
+          duration: 60,
+          repeat: -1,
+          ease: 'none'
+        })
+      }
+
+      // 恢复头像反向旋转
+      const avatar = satelliteElement.querySelector('.member-avatar')
+      if (avatar) {
+        avatar.style.animationPlayState = 'running'
+      }
+    }
+  }, 150) // 150ms延迟，给用户足够的时间移动到悬浮框
+}
+
+// 星球悬浮框事件处理
+const handlePlanetMouseEnter = (group, event) => {
+  hoveredPlanet.value = group
+
+  // 计算悬浮框位置
+  const planetElement = event.target
+  const planetRect = planetElement.getBoundingClientRect()
+
+  const margin = 15
+  const tooltipWidth = 280
+  const tooltipHeight = 120
+
+  // 默认显示在星球右侧
+  let left = planetRect.right + margin
+  let top = planetRect.top + planetRect.height / 2 - tooltipHeight / 2
+
+  // 如果右侧空间不够，显示在左侧
+  if (left + tooltipWidth > window.innerWidth - margin) {
+    left = planetRect.left - tooltipWidth - margin
+  }
+
+  // 如果顶部空间不够，向下调整
+  if (top < margin) {
+    top = margin
+  }
+
+  // 如果底部空间不够，向上调整
+  if (top + tooltipHeight > window.innerHeight - margin) {
+    top = window.innerHeight - tooltipHeight - margin
+  }
+
+  planetTooltipPosition.value = {
+    top: `${top}px`,
+    left: `${left}px`
+  }
+}
+
+const handlePlanetMouseLeave = () => {
+  // 延迟隐藏，让用户有时间移动到悬浮框上
+  setTimeout(() => {
+    hoveredPlanet.value = null
+  }, 150)
+}
+
+const handlePlanetTooltipEnter = () => {
+  // 鼠标进入悬浮框，取消隐藏
+}
+
+const handlePlanetTooltipLeave = () => {
+  // 鼠标离开悬浮框，立即隐藏
+  hoveredPlanet.value = null
 }
 
 // 单击星球 - 移动视图到该星球
@@ -458,9 +612,13 @@ const goToUser = (userId) => {
   router.push(`/user/${userId}`)
 }
 
-// 悬浮框鼠标进入 - 保持显示，不执行任何操作
+// 悬浮框鼠标进入 - 取消隐藏定时器，保持悬浮框显示
 const handleTooltipEnter = () => {
-  // 鼠标进入悬浮框，保持当前状态
+  // 取消隐藏定时器
+  if (tooltipHideTimeout.value) {
+    clearTimeout(tooltipHideTimeout.value)
+    tooltipHideTimeout.value = null
+  }
 }
 
 // 悬浮框鼠标离开 - 恢复动画并隐藏
@@ -500,8 +658,8 @@ const handleTooltipLeave = () => {
 // 计算星球大小（基于成员数量）
 const getPlanetSize = (group) => {
   const memberCount = group.studentCount || 0
-  // 基础大小 160px，每增加 1 个成员增加 15px，最大 450px
-  const size = Math.min(160 + memberCount * 15, 450)
+  // 基础大小 50px，每增加 1 个成员增加 20px，最大 600px
+  const size = Math.min(50 + memberCount * 20, 600)
   return size
 }
 
@@ -518,8 +676,8 @@ const getOrbitSize = (group) => {
 // 计算成员小球大小（基于活跃度）
 const getMemberSize = (member) => {
   const activityScore = member.activityScore || 0
-  // 基础大小 30px，每 5 点活跃度增加 1px，最大 80px
-  const size = Math.min(30 + Math.floor(activityScore / 5), 80)
+  // 基础大小 30px，每 15 点活跃度增加 1px，最大 200px
+  const size = Math.min(30 + Math.floor(activityScore / 15), 200)
   console.log(`${member.realName || member.username}: 活跃度=${activityScore}, 大小=${size}px`)
   return size
 }
@@ -754,6 +912,18 @@ const resetView = () => {
   }
 }
 
+.planet-image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .planet-name {
   font-size: 18px;
   font-weight: 700;
@@ -964,7 +1134,8 @@ const resetView = () => {
   }
 
   .bio-section,
-  .motto-section {
+  .motto-section,
+  .quotes-section {
     margin-bottom: 15px;
 
     &:last-child {
@@ -973,7 +1144,8 @@ const resetView = () => {
   }
 
   .bio-label,
-  .motto-label {
+  .motto-label,
+  .quotes-label {
     font-size: 12px;
     font-weight: 700;
     color: rgba(255, 255, 255, 0.6);
@@ -989,6 +1161,31 @@ const resetView = () => {
     padding: 12px;
     background: rgba(255, 255, 255, 0.05);
     border-radius: 8px;
+  }
+
+  .quotes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .quote-item {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.6;
+    padding: 10px 12px;
+    background: rgba(102, 126, 234, 0.08);
+    border-radius: 6px;
+    border-left: 3px solid #667eea;
+    font-style: italic;
+  }
+
+  .quotes-more {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+    padding: 4px;
+    font-style: italic;
   }
 
   .motto-content {
@@ -1037,6 +1234,93 @@ const resetView = () => {
       box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
     }
   }
+}
+
+// 星球悬浮框
+.planet-tooltip {
+  position: fixed;
+  width: 280px;
+  background: linear-gradient(135deg, rgba(30, 30, 50, 0.98) 0%, rgba(40, 40, 70, 0.98) 100%);
+  backdrop-filter: blur(20px);
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(102, 126, 234, 0.3);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  z-index: 10000;
+  animation: tooltipFadeIn 0.3s ease-out;
+  overflow: hidden;
+  pointer-events: auto;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  }
+}
+
+.planet-tooltip-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.planet-tooltip-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  flex-shrink: 0;
+  background-color: #667eea;
+
+  span {
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.planet-tooltip-info {
+  flex: 1;
+}
+
+.planet-tooltip-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 5px;
+  letter-spacing: 0.5px;
+}
+
+.planet-tooltip-count {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+.planet-tooltip-body {
+  padding: 20px;
+}
+
+.planet-tooltip-description {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.6;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  border-left: 3px solid #667eea;
 }
 
 // 缩放控制

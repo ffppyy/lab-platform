@@ -33,6 +33,9 @@ public class MentorGroup implements Serializable {
     @ApiModelProperty("主题色")
     private String color;
 
+    @ApiModelProperty("团队/星系图片URL")
+    private String image;
+
     @ApiModelProperty("团队描述")
     private String description;
 

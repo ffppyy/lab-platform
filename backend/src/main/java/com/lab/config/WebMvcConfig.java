@@ -35,6 +35,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/file/**")
                 .addResourceLocations("file:./uploads/");
 
+        // 图片资源映射
+        registry.addResourceHandler("/images/**")
+                .addResourceLocations("classpath:/static/images/");
+
         // Swagger文档资源
         registry.addResourceHandler("/doc.html")
                 .addResourceLocations("classpath:/META-INF/resources/");

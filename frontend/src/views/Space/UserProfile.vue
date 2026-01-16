@@ -96,10 +96,148 @@
                 <span class="quote-date">{{ formatDateTime(quote.createdAt) }}</span>
                 <span v-if="quote.isAnonymous" class="anonymous-badge">匿名</span>
               </div>
-              <div v-if="isCurrentUser || quote.createdBy === currentUserId" class="quote-actions">
-                <el-button type="text" size="small" @click="hideQuote(quote.id)">
-                  {{ quote.isHidden ? '取消隐藏' : '隐藏' }}
-                </el-button>
+
+              <!-- 评论按钮 -->
+              <div class="quote-actions">
+                <span class="comment-toggle" @click="toggleQuoteComments(quote.id)">
+                  <el-icon><ChatDotRound /></el-icon>
+                  {{ getQuoteCommentCount(quote.id) }} 评论
+                </span>
+              </div>
+
+              <!-- 评论区 -->
+              <div v-if="expandedQuoteComments.has(quote.id)" class="quote-comments-section">
+                <div v-loading="quoteCommentLoading" class="comments-list">
+                  <div
+                    v-for="comment in getQuoteComments(quote.id)"
+                    :key="comment.id"
+                    class="comment-item"
+                  >
+                    <div class="comment-header">
+                      <el-avatar :size="32" :src="comment.avatar" :style="!comment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''">
+                        {{ !comment.avatar ? '匿' : '' }}
+                      </el-avatar>
+                      <span class="comment-user">{{ comment.realName || comment.username }}</span>
+                      <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
+                    </div>
+                    <div class="comment-content">{{ comment.content }}</div>
+                    <div class="comment-actions">
+                      <span
+                        class="reply-btn"
+                        @click="toggleQuoteReplyInput(quote.id, comment.id)"
+                      >
+                        <el-icon><ChatDotRound /></el-icon>
+                        回复
+                      </span>
+                      <el-icon
+                        v-if="canDeleteQuoteComment(comment)"
+                        class="delete-icon"
+                        @click="handleDeleteQuoteComment(comment.id, quote.id)"
+                      >
+                        <Delete />
+                      </el-icon>
+                    </div>
+
+                    <!-- 回复输入框 -->
+                    <div
+                      v-if="showQuoteReplyInput[`${quote.id}-${comment.id}`]"
+                      class="reply-input"
+                    >
+                      <el-input
+                        v-model="quoteReplyInputs[`${quote.id}-${comment.id}`]"
+                        :placeholder="`回复 ${comment.realName || comment.username}...`"
+                        @keyup.enter="handleAddQuoteReply(quote.id, comment.id, comment.userId)"
+                      >
+                        <template #append>
+                          <el-button @click="handleAddQuoteReply(quote.id, comment.id, comment.userId)">发送</el-button>
+                        </template>
+                      </el-input>
+                      <div class="reply-anonymous-option">
+                        <el-checkbox v-model="quoteReplyAnonymousInputs[`${quote.id}-${comment.id}`]">
+                          匿名回复
+                        </el-checkbox>
+                      </div>
+                    </div>
+
+                    <!-- 显示回复列表 -->
+                    <div v-if="comment.replyComments && comment.replyComments.length > 0" class="replies-list">
+                      <div
+                        v-for="reply in comment.replyComments"
+                        :key="reply.id"
+                        class="reply-item"
+                      >
+                        <div class="reply-header">
+                          <el-avatar :size="24" :src="reply.avatar" :style="!reply.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''">
+                            {{ !reply.avatar ? '匿' : '' }}
+                          </el-avatar>
+                          <span class="reply-user">
+                            {{ reply.realName || reply.username }}
+                            <span v-if="reply.replyToUsername" class="reply-to">
+                              回复 {{ reply.replyToUsername }}
+                            </span>
+                          </span>
+                          <span class="reply-time">{{ formatTime(reply.createdAt) }}</span>
+                        </div>
+                        <div class="reply-content">{{ reply.content }}</div>
+                        <div class="reply-actions">
+                          <span
+                            class="reply-btn"
+                            @click="toggleQuoteReplyInput(quote.id, reply.id)"
+                          >
+                            <el-icon><ChatDotRound /></el-icon>
+                            回复
+                          </span>
+                          <el-icon
+                            v-if="canDeleteQuoteComment(reply)"
+                            class="delete-icon"
+                            @click="handleDeleteQuoteComment(reply.id, quote.id)"
+                          >
+                            <Delete />
+                          </el-icon>
+                        </div>
+
+                        <!-- 回复的回复输入框 -->
+                        <div
+                          v-if="showQuoteReplyInput[`${quote.id}-${reply.id}`]"
+                          class="reply-input"
+                        >
+                          <el-input
+                            v-model="quoteReplyInputs[`${quote.id}-${reply.id}`]"
+                            :placeholder="`回复 ${reply.realName || reply.username}...`"
+                            @keyup.enter="handleAddQuoteReply(quote.id, reply.id, reply.userId)"
+                          >
+                            <template #append>
+                              <el-button @click="handleAddQuoteReply(quote.id, reply.id, reply.userId)">发送</el-button>
+                            </template>
+                          </el-input>
+                          <div class="reply-anonymous-option">
+                            <el-checkbox v-model="quoteReplyAnonymousInputs[`${quote.id}-${reply.id}`]">
+                              匿名回复
+                            </el-checkbox>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 主评论输入框 -->
+                <div class="comment-input">
+                  <el-input
+                    v-model="quoteCommentInputs[quote.id]"
+                    placeholder="写下你的评论..."
+                    @keyup.enter="handleAddQuoteComment(quote.id)"
+                  >
+                    <template #append>
+                      <el-button @click="handleAddQuoteComment(quote.id)">发送</el-button>
+                    </template>
+                  </el-input>
+                  <div class="comment-anonymous-option">
+                    <el-checkbox v-model="quoteAnonymousInputs[quote.id]">
+                      匿名评论
+                    </el-checkbox>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -199,9 +337,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Camera } from '@element-plus/icons-vue'
+import { Camera, Delete, ChatDotRound, Warning } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { spaceAPI, authAPI } from '@/api'
+import { generateAnonymousToken, saveAnonymousToken, getAnonymousToken } from '@/utils/anonymousToken'
 
 const route = useRoute()
 const router = useRouter()
@@ -217,6 +356,17 @@ const timeline = ref([])
 const quotes = ref([])
 const activeTab = ref('timeline')
 const saving = ref(false)
+
+// 语录评论相关
+const quoteCommentsMap = ref({})
+const quoteCommentCountsMap = ref({})
+const expandedQuoteComments = ref(new Set())
+const quoteCommentInputs = ref({})
+const quoteReplyInputs = ref({})
+const showQuoteReplyInput = ref({})
+const quoteCommentLoading = ref(false)
+const quoteAnonymousInputs = ref({}) // 主评论匿名选项
+const quoteReplyAnonymousInputs = ref({}) // 回复匿名选项
 
 // 对话框控制
 const showTimelineDialog = ref(false)
@@ -401,13 +551,25 @@ const saveQuote = async () => {
 
   saving.value = true
   try {
+    // 如果是匿名发布，生成匿名令牌
+    let anonymousToken = null
+    if (quoteForm.value.isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
     const data = {
       content: quoteForm.value.content,
       isAnonymous: quoteForm.value.isAnonymous ? 1 : 0,
-      createdBy: quoteForm.value.isAnonymous ? null : currentUserId.value
+      anonymousToken: anonymousToken
     }
 
     const res = await spaceAPI.addUserQuote(userId.value, data)
+
+    // 保存匿名令牌
+    if (quoteForm.value.isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('quote', res.data.id, anonymousToken)
+    }
+
     if (res.code === 200) {
       ElMessage.success('发布成功')
       showQuoteDialog.value = false
@@ -421,19 +583,6 @@ const saveQuote = async () => {
   }
 }
 
-// 隐藏语录
-const hideQuote = async (id) => {
-  try {
-    const res = await spaceAPI.hideUserQuote(userId.value, id)
-    if (res.code === 200) {
-      ElMessage.success('操作成功')
-      await loadQuotes()
-    }
-  } catch (error) {
-    ElMessage.error('操作失败')
-  }
-}
-
 // 保存个人资料
 const saveProfile = async () => {
   saving.value = true
@@ -444,9 +593,21 @@ const saveProfile = async () => {
       .map(s => s.trim())
       .filter(s => s)
 
+    // 格式化日期为 YYYY-MM-DD
+    const formatDateForAPI = (date) => {
+      if (!date) return null
+      const d = new Date(date)
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
     const data = {
       ...editForm.value,
-      skills: JSON.stringify(skillsArray)
+      skills: JSON.stringify(skillsArray),
+      entryDate: formatDateForAPI(editForm.value.entryDate),
+      graduationDate: formatDateForAPI(editForm.value.graduationDate)
     }
 
     const res = await authAPI.updateUserInfo(data)
@@ -520,6 +681,222 @@ const uploadAvatar = async (file) => {
   }
 }
 
+// 格式化时间
+const formatTime = (time) => {
+  const date = new Date(time)
+  const now = new Date()
+  const diff = Math.floor((now - date) / 1000)
+
+  if (diff < 60) return '刚刚'
+  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`
+  return date.toLocaleDateString('zh-CN')
+}
+
+// 获取所有语录的评论数
+const fetchAllQuoteCommentCounts = async () => {
+  if (quotes.value.length === 0) return
+  const quoteIds = quotes.value.map(q => q.id)
+  try {
+    const res = await spaceAPI.getQuoteCommentCounts(quoteIds)
+    quoteCommentCountsMap.value = res.data || {}
+  } catch (error) {
+    console.error('获取语录评论数失败', error)
+  }
+}
+
+// 切换评论显示
+const toggleQuoteComments = async (quoteId) => {
+  if (expandedQuoteComments.value.has(quoteId)) {
+    expandedQuoteComments.value.delete(quoteId)
+  } else {
+    expandedQuoteComments.value.add(quoteId)
+    await fetchQuoteComments(quoteId)
+  }
+}
+
+// 获取语录评论
+const fetchQuoteComments = async (quoteId) => {
+  quoteCommentLoading.value = true
+  try {
+    const res = await spaceAPI.getQuoteComments(quoteId)
+    quoteCommentsMap.value[quoteId] = res.data || []
+  } catch (error) {
+    console.error('获取评论失败:', error)
+    ElMessage.error('获取评论失败')
+  } finally {
+    quoteCommentLoading.value = false
+  }
+}
+
+// 获取语录评论列表
+const getQuoteComments = (quoteId) => {
+  return quoteCommentsMap.value[quoteId] || []
+}
+
+// 获取语录评论数
+const getQuoteCommentCount = (quoteId) => {
+  return quoteCommentCountsMap.value[quoteId] || 0
+}
+
+// 添加语录评论
+const handleAddQuoteComment = async (quoteId) => {
+  const content = quoteCommentInputs.value[quoteId]
+  if (!content || !content.trim()) {
+    ElMessage.warning('请输入评论内容')
+    return
+  }
+
+  try {
+    const isAnonymous = quoteAnonymousInputs.value[quoteId] ? 1 : 0
+
+    // 如果是匿名评论，生成匿名令牌
+    let anonymousToken = null
+    if (isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
+    const res = await spaceAPI.addQuoteComment(userId.value, quoteId, {
+      content: content.trim(),
+      isAnonymous: isAnonymous,
+      anonymousToken: anonymousToken
+    })
+
+    // 保存匿名令牌
+    if (isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('quoteComment', res.data.id, anonymousToken)
+    }
+
+    ElMessage.success('评论成功')
+    quoteCommentInputs.value[quoteId] = ''
+    await fetchQuoteComments(quoteId)
+    if (quoteCommentCountsMap.value[quoteId] !== undefined) {
+      quoteCommentCountsMap.value[quoteId]++
+    }
+  } catch (error) {
+    ElMessage.error('评论失败')
+  }
+}
+
+// 切换回复输入框
+const toggleQuoteReplyInput = (quoteId, commentId) => {
+  const key = `${quoteId}-${commentId}`
+  if (showQuoteReplyInput.value[key]) {
+    showQuoteReplyInput.value[key] = false
+    quoteReplyInputs.value[key] = ''
+  } else {
+    showQuoteReplyInput.value[key] = true
+  }
+}
+
+// 添加回复
+const handleAddQuoteReply = async (quoteId, parentId, replyToUserId) => {
+  const key = `${quoteId}-${parentId}`
+  const content = quoteReplyInputs.value[key]
+  if (!content || !content.trim()) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+
+  try {
+    const isAnonymous = quoteReplyAnonymousInputs.value[key] ? 1 : 0
+
+    // 如果是匿名回复，生成匿名令牌
+    let anonymousToken = null
+    if (isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
+    const res = await spaceAPI.addQuoteComment(userId.value, quoteId, {
+      content: content.trim(),
+      parentId: parentId,
+      replyToUserId: replyToUserId,
+      isAnonymous: isAnonymous,
+      anonymousToken: anonymousToken
+    })
+
+    // 保存匿名令牌
+    if (isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('quoteComment', res.data.id, anonymousToken)
+    }
+
+    ElMessage.success('回复成功')
+    showQuoteReplyInput.value[key] = false
+    quoteReplyInputs.value[key] = ''
+    await fetchQuoteComments(quoteId)
+    if (quoteCommentCountsMap.value[quoteId] !== undefined) {
+      quoteCommentCountsMap.value[quoteId]++
+    }
+  } catch (error) {
+    ElMessage.error('回复失败')
+  }
+}
+
+// 判断是否可以删除评论
+const canDeleteQuoteComment = (comment) => {
+  // 非匿名评论：检查是否是作者
+  if (!comment.isAnonymous || comment.isAnonymous !== 1) {
+    return comment.userId === currentUserId.value
+  }
+  // 匿名评论：检查是否有匿名令牌
+  const token = getAnonymousToken('quoteComment', comment.id)
+  return token !== null
+}
+
+// 删除评论
+const handleDeleteQuoteComment = async (commentId, quoteId) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这条评论吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+
+    // 查找评论以检查是否是匿名的
+    let comment = null
+    const comments = quoteCommentsMap.value[quoteId] || []
+    for (const c of comments) {
+      if (c.id === commentId) {
+        comment = c
+        break
+      }
+      // 也检查回复列表
+      if (c.replyComments) {
+        for (const r of c.replyComments) {
+          if (r.id === commentId) {
+            comment = r
+            break
+          }
+        }
+      }
+      if (comment) break
+    }
+
+    // 获取匿名令牌
+    const anonymousToken = comment && comment.isAnonymous === 1
+      ? getAnonymousToken('quoteComment', commentId)
+      : null
+
+    const res = await spaceAPI.deleteQuoteComment(commentId, anonymousToken)
+    ElMessage.success('删除成功')
+
+    // 使用后端返回的删除数量来更新评论数
+    const deletedCount = res.data?.deletedCount || 1
+
+    // 重新获取评论列表
+    await fetchQuoteComments(quoteId)
+
+    // 更新评论数
+    if (quoteCommentCountsMap.value[quoteId] !== undefined) {
+      quoteCommentCountsMap.value[quoteId] -= deletedCount
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+    }
+  }
+}
+
 // 跳转到个人主页
 const goToHomepage = () => {
   router.push({ name: 'UserHomepage', params: { id: userId.value } })
@@ -532,6 +909,7 @@ onMounted(async () => {
     loadQuotes()
   ])
   initEditForm()
+  await fetchAllQuoteCommentCounts()
 })
 </script>
 
@@ -675,6 +1053,217 @@ onMounted(async () => {
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid #e0e0e0;
+      display: flex;
+      gap: 15px;
+
+      .comment-toggle {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        color: #999;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 6px;
+
+        &:hover {
+          color: #667eea;
+          background: rgba(102, 126, 234, 0.1);
+        }
+      }
+    }
+  }
+}
+
+.quote-comments-section {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 2px solid #e0e0e0;
+
+  .comments-list {
+    margin-bottom: 15px;
+
+    .comment-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 15px;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+
+      .comment-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .comment-user {
+          font-weight: 600;
+          color: #333;
+          font-size: 13px;
+        }
+
+        .comment-time {
+          font-size: 11px;
+          color: #999;
+          margin-left: auto;
+        }
+      }
+
+      .comment-content {
+        color: #666;
+        font-size: 13px;
+        padding-left: 42px;
+        line-height: 1.6;
+      }
+
+      .comment-actions {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding-left: 42px;
+
+        .reply-btn {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 12px;
+          color: #999;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          padding: 4px 8px;
+          border-radius: 4px;
+
+          &:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+          }
+        }
+
+        .delete-icon {
+          cursor: pointer;
+          color: #999;
+          font-size: 16px;
+          transition: all 0.3s ease;
+
+          &:hover {
+            color: #f56c6c;
+            transform: scale(1.1);
+          }
+        }
+      }
+
+      .reply-input {
+        margin-left: 42px;
+        margin-top: 8px;
+      }
+
+      .replies-list {
+        margin-left: 42px;
+        padding-left: 15px;
+        border-left: 2px solid #667eea;
+        margin-top: 10px;
+
+        .reply-item {
+          padding: 10px;
+          margin-bottom: 8px;
+          background: #fff;
+          border-radius: 6px;
+
+          &:last-child {
+            margin-bottom: 0;
+          }
+
+          .reply-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+
+            .reply-user {
+              font-weight: 600;
+              color: #333;
+              font-size: 12px;
+
+              .reply-to {
+                font-weight: 400;
+                font-size: 11px;
+                color: #999;
+              }
+            }
+
+            .reply-time {
+              font-size: 10px;
+              color: #999;
+              margin-left: auto;
+            }
+          }
+
+          .reply-content {
+            color: #666;
+            font-size: 12px;
+            padding-left: 32px;
+            line-height: 1.5;
+          }
+
+          .reply-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-left: 32px;
+            margin-top: 6px;
+
+            .reply-btn {
+              display: flex;
+              align-items: center;
+              gap: 3px;
+              font-size: 11px;
+              color: #999;
+              cursor: pointer;
+              padding: 3px 6px;
+              border-radius: 4px;
+
+              &:hover {
+                color: #667eea;
+                background: rgba(102, 126, 234, 0.1);
+              }
+            }
+
+            .delete-icon {
+              cursor: pointer;
+              color: #999;
+              font-size: 14px;
+
+              &:hover {
+                color: #f56c6c;
+                transform: scale(1.1);
+              }
+            }
+          }
+
+          .reply-input {
+            margin-top: 8px;
+          }
+        }
+      }
+    }
+  }
+
+  .comment-input {
+    margin-top: 12px;
+  }
+
+  .comment-anonymous-option,
+  .reply-anonymous-option {
+    margin-top: 8px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #666;
+
+    :deep(.el-checkbox__label) {
+      color: #666;
     }
   }
 }

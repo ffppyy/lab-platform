@@ -2,10 +2,13 @@ package com.lab.controller;
 
 import com.lab.common.Result;
 import com.lab.entity.MentorGroup;
+import com.lab.entity.QuoteComment;
 import com.lab.entity.UserProfile;
 import com.lab.entity.UserQuote;
 import com.lab.entity.UserTimeline;
 import com.lab.service.MentorGroupService;
+import com.lab.service.QuoteCommentService;
+import com.lab.service.TokenService;
 import com.lab.service.UserProfileService;
 import com.lab.service.UserQuoteService;
 import com.lab.service.UserTimelineService;
@@ -15,7 +18,10 @@ import io.swagger.annotations.ApiParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 星际空间控制器
@@ -33,6 +39,8 @@ public class SpaceController {
     private final UserProfileService userProfileService;
     private final UserQuoteService userQuoteService;
     private final UserTimelineService userTimelineService;
+    private final QuoteCommentService quoteCommentService;
+    private final TokenService tokenService;
 
     /**
      * 获取星系总览
@@ -86,10 +94,8 @@ public class SpaceController {
      */
     @ApiOperation(value = "获取用户语录列表")
     @GetMapping("/user/{userId}/quotes")
-    public Result<List<UserQuote>> getUserQuotes(
-            @PathVariable Long userId,
-            @ApiParam("是否包含隐藏内容") @RequestParam(defaultValue = "false") Boolean includeHidden) {
-        List<UserQuote> quotes = userQuoteService.getUserQuotes(userId, includeHidden);
+    public Result<List<UserQuote>> getUserQuotes(@PathVariable Long userId) {
+        List<UserQuote> quotes = userQuoteService.getUserQuotes(userId);
         return Result.success(quotes);
     }
 
@@ -99,24 +105,32 @@ public class SpaceController {
     @ApiOperation(value = "添加用户语录")
     @PostMapping("/user/{userId}/quotes")
     public Result<UserQuote> addUserQuote(
+            @RequestHeader("Authorization") String authorization,
             @PathVariable Long userId,
             @RequestBody UserQuote userQuote) {
+        // 从token中解析当前用户ID
+        String token = authorization.replace("Bearer ", "");
+        Long currentUserId = tokenService.getUserIdFromToken(token);
+
+        // 处理匿名发布
+        if (userQuote.getIsAnonymous() != null && userQuote.getIsAnonymous() == 1) {
+            // 如果是匿名发布，created_by 设为 0，并生成匿名令牌
+            userQuote.setCreatedBy(0L);
+
+            // 如果前端没有提供令牌，生成一个新的
+            if (userQuote.getAnonymousToken() == null || userQuote.getAnonymousToken().isEmpty()) {
+                userQuote.setAnonymousToken(java.util.UUID.randomUUID().toString());
+            }
+        } else {
+            // 非匿名发布，设置真实创建者ID
+            userQuote.setCreatedBy(currentUserId);
+            userQuote.setAnonymousToken(null);
+        }
+
         // 设置所属用户
         userQuote.setUserId(userId);
         UserQuote created = userQuoteService.createUserQuote(userQuote);
         return Result.success("添加成功", created);
-    }
-
-    /**
-     * 隐藏用户语录
-     */
-    @ApiOperation(value = "隐藏用户语录")
-    @PutMapping("/user/{userId}/quotes/{quoteId}/hide")
-    public Result<Void> hideUserQuote(
-            @PathVariable Long userId,
-            @PathVariable Long quoteId) {
-        boolean success = userQuoteService.hideUserQuote(userId, quoteId);
-        return success ? Result.success("隐藏成功", null) : Result.error("隐藏失败，语录不存在或无权限");
     }
 
     /**
@@ -167,5 +181,128 @@ public class SpaceController {
             @PathVariable Long timelineId) {
         boolean success = userTimelineService.deleteUserTimeline(userId, timelineId);
         return success ? Result.success("删除成功", null) : Result.error("删除失败，无权限");
+    }
+
+    // ==================== 语录评论相关接口 ====================
+
+    /**
+     * 获取语录的评论列表
+     */
+    @ApiOperation(value = "获取语录的评论列表")
+    @GetMapping("/user/{userId}/quotes/{quoteId}/comments")
+    public Result<List<QuoteComment>> getQuoteComments(@PathVariable Long quoteId) {
+        Map<String, List<QuoteComment>> comments = quoteCommentService.getQuoteComments(quoteId);
+        return Result.success(comments.get("topLevel"));
+    }
+
+    /**
+     * 批量获取语录的评论数
+     */
+    @ApiOperation(value = "批量获取语录的评论数")
+    @PostMapping("/quotes/comments/count")
+    public Result<Map<Long, Integer>> getQuoteCommentCounts(@RequestBody Map<String, Object> payload) {
+        @SuppressWarnings("unchecked")
+        List<Object> quoteIdsObj = (List<Object>) payload.get("quoteIds");
+
+        if (quoteIdsObj == null || quoteIdsObj.isEmpty()) {
+            return Result.success(new HashMap<>());
+        }
+
+        // 转换为Long列表
+        List<Long> quoteIds = quoteIdsObj.stream()
+                .filter(id -> id != null)
+                .map(id -> {
+                    if (id instanceof Number) {
+                        return ((Number) id).longValue();
+                    }
+                    return null;
+                })
+                .filter(id -> id != null)
+                .collect(Collectors.toList());
+
+        Map<Long, Integer> countMap = quoteCommentService.getCommentCountMap(quoteIds);
+        return Result.success(countMap);
+    }
+
+    /**
+     * 添加语录评论
+     */
+    @ApiOperation(value = "添加语录评论")
+    @PostMapping("/user/{userId}/quotes/{quoteId}/comments")
+    public Result<QuoteComment> addQuoteComment(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long quoteId,
+            @PathVariable Long userId,
+            @RequestBody QuoteComment comment) {
+        // 从token中解析用户ID
+        String token = authorization.replace("Bearer ", "");
+        Long currentUserId = tokenService.getUserIdFromToken(token);
+
+        // 处理匿名评论
+        if (comment.getIsAnonymous() != null && comment.getIsAnonymous() == 1) {
+            // 如果是匿名评论，user_id 设为 0，并生成匿名令牌
+            comment.setUserId(0L);
+
+            // 如果前端没有提供令牌，生成一个新的
+            if (comment.getAnonymousToken() == null || comment.getAnonymousToken().isEmpty()) {
+                comment.setAnonymousToken(java.util.UUID.randomUUID().toString());
+            }
+        } else {
+            // 非匿名评论，设置真实用户ID
+            comment.setUserId(currentUserId);
+            comment.setAnonymousToken(null);
+        }
+
+        // 设置评论信息
+        comment.setQuoteId(quoteId);
+
+        QuoteComment savedComment = quoteCommentService.createComment(comment);
+        return Result.success("评论成功", savedComment);
+    }
+
+    /**
+     * 删除语录评论
+     */
+    @ApiOperation(value = "删除语录评论")
+    @DeleteMapping("/quotes/comments/{commentId}")
+    public Result<Map<String, Object>> deleteQuoteComment(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long commentId,
+            @RequestHeader(value = "X-Anonymous-Token", required = false) String anonymousToken) {
+        // 获取评论信息
+        QuoteComment comment = quoteCommentService.getById(commentId);
+        if (comment == null) {
+            return Result.error("评论不存在");
+        }
+
+        // 判断是否是匿名评论
+        if (comment.getIsAnonymous() != null && comment.getIsAnonymous() == 1) {
+            // 匿名评论：验证匿名令牌
+            if (anonymousToken == null || !anonymousToken.equals(comment.getAnonymousToken())) {
+                return Result.error("无权删除此评论");
+            }
+
+            // 直接删除（跳过 Service 层的权限验证）
+            boolean success = quoteCommentService.removeById(commentId);
+            if (success) {
+                Map<String, Object> data = new HashMap<>();
+                data.put("deletedCount", 1);
+                return Result.success("删除成功", data);
+            }
+            return Result.error("删除失败");
+        } else {
+            // 非匿名评论：使用原有的权限验证逻辑
+            String token = authorization.replace("Bearer ", "");
+            Long userId = tokenService.getUserIdFromToken(token);
+
+            int deletedCount = quoteCommentService.deleteComment(commentId, userId);
+            if (deletedCount > 0) {
+                Map<String, Object> data = new HashMap<>();
+                data.put("deletedCount", deletedCount);
+                return Result.success("删除成功", data);
+            } else {
+                return Result.error("删除失败");
+            }
+        }
     }
 }

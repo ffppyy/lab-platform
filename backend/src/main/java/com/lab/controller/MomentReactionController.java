@@ -1,8 +1,11 @@
 package com.lab.controller;
 
 import com.lab.common.Result;
+import com.lab.entity.Moment;
 import com.lab.entity.MomentReaction;
+import com.lab.service.ActivityScoreService;
 import com.lab.service.MomentReactionService;
+import com.lab.service.MomentService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -27,6 +30,8 @@ public class MomentReactionController {
 
     private final MomentReactionService momentReactionService;
     private final TokenService tokenService;
+    private final ActivityScoreService activityScoreService;
+    private final MomentService momentService;
 
     /**
      * 获取动态的表情反应统计
@@ -68,7 +73,20 @@ public class MomentReactionController {
         Long userId = tokenService.getUserIdFromToken(token);
 
         boolean success = momentReactionService.toggleReaction(momentId, userId, reactionType);
-        return success ? Result.success("操作成功") : Result.error("操作失败");
+        if (success) {
+            // 点赞成功后，更新活跃度
+            // 1. 更新点赞者的活跃度（+1分，发出点赞）
+            activityScoreService.calculateAndUpdateActivityScore(userId);
+
+            // 2. 更新动态作者的活跃度（+2分，收到点赞）
+            Moment moment = momentService.getById(momentId);
+            if (moment != null && moment.getUserId() != null) {
+                activityScoreService.calculateAndUpdateActivityScore(moment.getUserId());
+            }
+
+            return Result.success("操作成功");
+        }
+        return Result.error("操作失败");
     }
 
     /**
@@ -83,7 +101,20 @@ public class MomentReactionController {
         Long userId = tokenService.getUserIdFromToken(token);
 
         boolean success = momentReactionService.removeReaction(momentId, userId);
-        return success ? Result.success("移除成功") : Result.error("移除失败");
+        if (success) {
+            // 取消点赞后，更新活跃度
+            // 1. 更新取消点赞者的活跃度
+            activityScoreService.calculateAndUpdateActivityScore(userId);
+
+            // 2. 更新动态作者的活跃度
+            Moment moment = momentService.getById(momentId);
+            if (moment != null && moment.getUserId() != null) {
+                activityScoreService.calculateAndUpdateActivityScore(moment.getUserId());
+            }
+
+            return Result.success("移除成功");
+        }
+        return Result.error("移除失败");
     }
 
     /**

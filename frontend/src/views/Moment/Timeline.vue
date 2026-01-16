@@ -2,10 +2,23 @@
   <div class="timeline-page">
     <div class="header">
       <h1>动态墙</h1>
-      <el-button type="primary" @click="showPublishDialog = true">
-        <el-icon><Plus /></el-icon>
-        发布动态
-      </el-button>
+      <div class="header-actions">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索动态..."
+          style="width: 300px"
+          @keyup.enter="handleSearch"
+          clearable
+        >
+          <template #suffix>
+            <el-icon @click="handleSearch"><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button type="primary" @click="showPublishDialog = true">
+          <el-icon><Plus /></el-icon>
+          发布动态
+        </el-button>
+      </div>
     </div>
 
     <div class="content">
@@ -16,7 +29,13 @@
           class="moment-card"
         >
           <div class="moment-header">
-            <el-avatar :size="50" :src="moment.avatar" />
+            <el-avatar
+              :size="50"
+              :src="moment.avatar"
+              :style="!moment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+            >
+              {{ !moment.avatar ? '匿' : '' }}
+            </el-avatar>
             <div class="user-info">
               <div class="username">{{ moment.realName || moment.username || '未知用户' }}</div>
               <div class="time">{{ formatTime(moment.createdAt) }}</div>
@@ -68,6 +87,15 @@
               <el-icon><Star /></el-icon>
               {{ isFavorited(moment.id) ? '已收藏' : '收藏' }}
             </span>
+            <!-- 删除按钮 - 只对作者可见 -->
+            <span
+              v-if="canDeleteMoment(moment)"
+              class="delete-action"
+              @click="handleDeleteMoment(moment.id)"
+            >
+              <el-icon><Delete /></el-icon>
+              删除
+            </span>
           </div>
 
           <!-- 评论区 -->
@@ -79,7 +107,13 @@
                 class="comment-item"
               >
                 <div class="comment-header">
-                  <el-avatar :size="32" :src="comment.avatar" />
+                  <el-avatar
+                    :size="32"
+                    :src="comment.avatar"
+                    :style="!comment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+                  >
+                    {{ !comment.avatar ? '匿' : '' }}
+                  </el-avatar>
                   <span class="comment-user">{{ comment.realName || comment.username }}</span>
                   <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
                 </div>
@@ -93,7 +127,6 @@
                     回复
                   </span>
                   <el-icon
-                    v-if="canDeleteComment(comment)"
                     class="delete-icon"
                     @click="handleDeleteComment(comment.id)"
                   >
@@ -115,6 +148,9 @@
                       <el-button @click="handleAddReply(moment.id, comment.id, comment.userId)">发送</el-button>
                     </template>
                   </el-input>
+                  <div class="reply-anonymous-option">
+                    <el-checkbox v-model="replyAnonymousInputs[`${moment.id}-${comment.id}`]">匿名回复</el-checkbox>
+                  </div>
                 </div>
 
                 <!-- 显示回复列表 -->
@@ -125,7 +161,13 @@
                     class="reply-item"
                   >
                     <div class="reply-header">
-                      <el-avatar :size="24" :src="reply.avatar" />
+                      <el-avatar
+                        :size="24"
+                        :src="reply.avatar"
+                        :style="!reply.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+                      >
+                        {{ !reply.avatar ? '匿' : '' }}
+                      </el-avatar>
                       <span class="reply-user">
                         {{ reply.realName || reply.username }}
                         <span v-if="reply.replyToUsername" class="reply-to">
@@ -144,7 +186,6 @@
                         回复
                       </span>
                       <el-icon
-                        v-if="canDeleteComment(reply)"
                         class="delete-icon"
                         @click="handleDeleteComment(reply.id)"
                       >
@@ -166,6 +207,9 @@
                           <el-button @click="handleAddReply(moment.id, reply.id, reply.userId)">发送</el-button>
                         </template>
                       </el-input>
+                      <div class="reply-anonymous-option">
+                        <el-checkbox v-model="replyAnonymousInputs[`${moment.id}-${reply.id}`]">匿名回复</el-checkbox>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -183,6 +227,9 @@
                   <el-button @click="handleAddComment(moment.id)">发送</el-button>
                 </template>
               </el-input>
+              <div class="anonymous-option">
+                <el-checkbox v-model="anonymousInputs[moment.id]">匿名评论</el-checkbox>
+              </div>
             </div>
           </div>
         </div>
@@ -208,13 +255,40 @@
             placeholder="分享你的想法..."
           />
         </el-form-item>
+
+        <!-- 图片上传 -->
+        <el-form-item label="图片">
+          <el-upload
+            ref="uploadRef"
+            :auto-upload="false"
+            :on-change="handleImageChange"
+            :on-remove="handleImageRemove"
+            :limit="9"
+            list-type="picture-card"
+            :file-list="imageFileList"
+            accept="image/*"
+          >
+            <el-icon><Plus /></el-icon>
+          </el-upload>
+          <div class="image-upload-tip">
+            最多上传9张图片，支持jpg、png、gif格式
+          </div>
+        </el-form-item>
+
         <el-form-item label="话题">
           <el-input v-model="publishForm.topic" placeholder="#话题" />
         </el-form-item>
+        <el-form-item label="匿名发布">
+          <el-checkbox v-model="publishForm.isAnonymous">匿名发布动态</el-checkbox>
+          <div v-if="publishForm.isAnonymous" class="anonymous-tip">
+            <el-icon><Warning /></el-icon>
+            <span>匿名发布后，只能在本浏览器中删除。换设备或清除浏览器数据后将无法删除。</span>
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showPublishDialog = false">取消</el-button>
-        <el-button type="primary" @click="handlePublish">发布</el-button>
+        <el-button @click="cancelPublish">取消</el-button>
+        <el-button type="primary" @click="handlePublish" :loading="publishing">发布</el-button>
       </template>
     </el-dialog>
   </div>
@@ -222,10 +296,11 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { momentAPI } from '@/api'
+import { momentAPI, fileAPI } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, Plus, ChatDotRound, Star } from '@element-plus/icons-vue'
+import { Delete, Plus, ChatDotRound, Star, Warning, Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
+import { generateAnonymousToken, saveAnonymousToken, getAnonymousToken } from '@/utils/anonymousToken'
 
 const userStore = useUserStore()
 
@@ -246,6 +321,8 @@ const expandedComments = ref(new Set())
 const commentInputs = ref({})
 const replyInputs = ref({})
 const showReplyInput = ref({})
+const anonymousInputs = ref({})
+const replyAnonymousInputs = ref({})
 const reactionStatsMap = ref({})
 const myReactionsMap = ref({})
 const loading = ref(false)
@@ -253,11 +330,18 @@ const commentLoading = ref(false)
 const pageNum = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
+const searchKeyword = ref('')
 const showPublishDialog = ref(false)
+const publishing = ref(false)
+const uploadRef = ref(null)
+const imageFileList = ref([]) // 存储上传的文件对象
+const uploadingImages = ref(false) // 是否正在上传图片
 
 const publishForm = ref({
   content: '',
-  topic: ''
+  topic: '',
+  isAnonymous: false,
+  images: [] // 存储图片URL数组
 })
 
 onMounted(async () => {
@@ -272,6 +356,7 @@ const fetchMoments = async () => {
   loading.value = true
   try {
     const res = await momentAPI.getTimeline({
+      keyword: searchKeyword.value,
       pageNum: pageNum.value,
       pageSize: pageSize.value
     })
@@ -284,6 +369,11 @@ const fetchMoments = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const handleSearch = async () => {
+  pageNum.value = 1
+  await fetchMoments()
 }
 
 const checkAllFavorited = async () => {
@@ -354,7 +444,6 @@ const isReactionActive = (momentId, reactionType) => {
 const handleReaction = async (momentId, reactionType) => {
   try {
     await momentAPI.toggleReaction(momentId, reactionType)
-    ElMessage.success('操作成功')
 
     // 更新我的反应
     const myReaction = myReactionsMap.value[momentId]
@@ -362,7 +451,8 @@ const handleReaction = async (momentId, reactionType) => {
       // 取消反应
       myReactionsMap.value[momentId] = null
       if (reactionStatsMap.value[momentId]) {
-        reactionStatsMap.value[momentId][reactionType]--
+        const currentCount = reactionStatsMap.value[momentId][reactionType] || 0
+        reactionStatsMap.value[momentId][reactionType] = Math.max(0, currentCount - 1)
       }
     } else if (myReaction) {
       // 更换反应
@@ -373,9 +463,11 @@ const handleReaction = async (momentId, reactionType) => {
         reactionType
       }
       if (reactionStatsMap.value[momentId]) {
-        reactionStatsMap.value[momentId][oldType]--
-        reactionStatsMap.value[momentId][reactionType] =
-          (reactionStatsMap.value[momentId][reactionType] || 0) + 1
+        const oldCount = reactionStatsMap.value[momentId][oldType] || 0
+        reactionStatsMap.value[momentId][oldType] = Math.max(0, oldCount - 1)
+
+        const newCount = reactionStatsMap.value[momentId][reactionType] || 0
+        reactionStatsMap.value[momentId][reactionType] = newCount + 1
       }
     } else {
       // 添加反应
@@ -385,13 +477,64 @@ const handleReaction = async (momentId, reactionType) => {
         reactionType
       }
       if (reactionStatsMap.value[momentId]) {
-        reactionStatsMap.value[momentId][reactionType] =
-          (reactionStatsMap.value[momentId][reactionType] || 0) + 1
+        const currentCount = reactionStatsMap.value[momentId][reactionType] || 0
+        reactionStatsMap.value[momentId][reactionType] = currentCount + 1
       }
     }
   } catch (error) {
     ElMessage.error('操作失败')
   }
+}
+
+// 图片上传相关方法
+const handleImageChange = async (file, fileList) => {
+  // 验证文件类型
+  const isImage = file.raw.type.startsWith('image/')
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件！')
+    return false
+  }
+
+  // 验证文件大小（10MB）
+  const isLt10M = file.size / 1024 / 1024 < 10
+  if (!isLt10M) {
+    ElMessage.error('图片大小不能超过 10MB！')
+    return false
+  }
+
+  // 上传图片
+  try {
+    uploadingImages.value = true
+    const res = await fileAPI.uploadImage(file.raw)
+    if (res.code === 200 && res.data) {
+      // 将图片URL添加到表单
+      publishForm.value.images.push(res.data.url)
+      ElMessage.success('图片上传成功')
+    }
+  } catch (error) {
+    ElMessage.error('图片上传失败')
+    // 移除失败的文件
+    const index = imageFileList.value.findIndex(f => f.uid === file.uid)
+    if (index > -1) {
+      imageFileList.value.splice(index, 1)
+    }
+  } finally {
+    uploadingImages.value = false
+  }
+}
+
+const handleImageRemove = (file, fileList) => {
+  // 从表单中移除图片URL
+  const index = publishForm.value.images.findIndex(url => url === file.url)
+  if (index > -1) {
+    publishForm.value.images.splice(index, 1)
+  }
+}
+
+const cancelPublish = () => {
+  showPublishDialog.value = false
+  publishForm.value = { content: '', topic: '', isAnonymous: false, images: [] }
+  imageFileList.value = []
 }
 
 const handlePublish = async () => {
@@ -400,14 +543,43 @@ const handlePublish = async () => {
     return
   }
 
+  if (uploadingImages.value) {
+    ElMessage.warning('图片正在上传中，请稍候...')
+    return
+  }
+
+  publishing.value = true
   try {
-    await momentAPI.publishMoment(publishForm.value)
+    // 如果是匿名发布，生成匿名令牌
+    let anonymousToken = null
+    if (publishForm.value.isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
+    const data = {
+      content: publishForm.value.content,
+      topic: publishForm.value.topic,
+      isAnonymous: publishForm.value.isAnonymous ? 1 : 0,
+      anonymousToken: anonymousToken,
+      images: publishForm.value.images.length > 0 ? JSON.stringify(publishForm.value.images) : null
+    }
+
+    const res = await momentAPI.publishMoment(data)
+
+    // 保存匿名令牌（后端返回的是 moment 对象）
+    if (publishForm.value.isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('moment', res.data.id, anonymousToken)
+    }
+
     ElMessage.success('发布成功')
     showPublishDialog.value = false
-    publishForm.value = { content: '', topic: '' }
+    publishForm.value = { content: '', topic: '', isAnonymous: false, images: [] }
+    imageFileList.value = []
     fetchMoments()
   } catch (error) {
     ElMessage.error('发布失败')
+  } finally {
+    publishing.value = false
   }
 }
 
@@ -485,7 +657,25 @@ const handleAddComment = async (momentId) => {
   }
 
   try {
-    const res = await momentAPI.addComment(momentId, { content: content.trim() })
+    const isAnonymous = anonymousInputs.value[momentId] ? 1 : 0
+
+    // 如果是匿名评论，生成匿名令牌
+    let anonymousToken = null
+    if (isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
+    const res = await momentAPI.addComment(momentId, {
+      content: content.trim(),
+      isAnonymous: isAnonymous,
+      anonymousToken: anonymousToken
+    })
+
+    // 保存匿名令牌
+    if (isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('comment', res.data.id, anonymousToken)
+    }
+
     ElMessage.success('评论成功')
     commentInputs.value[momentId] = ''
 
@@ -522,11 +712,27 @@ const handleAddReply = async (momentId, parentId, replyToUserId) => {
   }
 
   try {
+    const isAnonymous = replyAnonymousInputs.value[key] ? 1 : 0
+
+    // 如果是匿名回复，生成匿名令牌
+    let anonymousToken = null
+    if (isAnonymous) {
+      anonymousToken = generateAnonymousToken()
+    }
+
     const res = await momentAPI.addComment(momentId, {
       content: content.trim(),
       parentId: parentId,
-      replyToUserId: replyToUserId
+      replyToUserId: replyToUserId,
+      isAnonymous: isAnonymous,
+      anonymousToken: anonymousToken
     })
+
+    // 保存匿名令牌
+    if (isAnonymous && res.data && res.data.id) {
+      saveAnonymousToken('comment', res.data.id, anonymousToken)
+    }
+
     ElMessage.success('回复成功')
 
     // 关闭回复输入框
@@ -546,7 +752,13 @@ const handleAddReply = async (momentId, parentId, replyToUserId) => {
 }
 
 const canDeleteComment = (comment) => {
-  return comment.userId === userStore.userInfo?.id
+  // 非匿名评论：检查是否是作者
+  if (!comment.isAnonymous || comment.isAnonymous !== 1) {
+    return comment.userId === userStore.userInfo?.id
+  }
+  // 匿名评论：检查是否有匿名令牌
+  const token = getAnonymousToken('comment', comment.id)
+  return token !== null
 }
 
 const handleDeleteComment = async (commentId) => {
@@ -556,7 +768,23 @@ const handleDeleteComment = async (commentId) => {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    await momentAPI.deleteComment(commentId)
+
+    // 查找评论以检查是否是匿名的
+    let comment = null
+    for (const momentId in commentsMap.value) {
+      const idx = commentsMap.value[momentId].findIndex(c => c.id === commentId)
+      if (idx !== -1) {
+        comment = commentsMap.value[momentId][idx]
+        break
+      }
+    }
+
+    // 获取匿名令牌
+    const anonymousToken = comment && comment.isAnonymous === 1
+      ? getAnonymousToken('comment', commentId)
+      : null
+
+    await momentAPI.deleteComment(commentId, anonymousToken)
     ElMessage.success('删除成功')
 
     // 从本地列表移除，并更新评论数
@@ -596,6 +824,51 @@ const toggleFavorite = async (momentId) => {
     }
   } catch (error) {
     ElMessage.error('操作失败')
+  }
+}
+
+// 判断是否可以删除动态（只有作者可以删除）
+const canDeleteMoment = (moment) => {
+  // 非匿名动态：检查是否是作者
+  if (!moment.isAnonymous || moment.isAnonymous !== 1) {
+    return moment.userId === userStore.userInfo?.id
+  }
+  // 匿名动态：检查是否有匿名令牌
+  const token = getAnonymousToken('moment', moment.id)
+  return token !== null
+}
+
+// 删除动态
+const handleDeleteMoment = async (momentId) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+
+    // 获取动态信息，判断是否是匿名
+    const moment = moments.value.find(m => m.id === momentId)
+    const anonymousToken = moment && moment.isAnonymous === 1
+      ? getAnonymousToken('moment', momentId)
+      : null
+
+    // 调用删除 API，如果是匿名动态则传递匿名令牌
+    await momentAPI.deleteMoment(momentId, anonymousToken)
+    ElMessage.success('删除成功')
+
+    // 从列表中移除已删除的动态
+    const index = moments.value.findIndex(m => m.id === momentId)
+    if (index !== -1) {
+      moments.value.splice(index, 1)
+    }
+
+    // 重新获取动态列表以更新分页
+    await fetchMoments()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+    }
   }
 }
 </script>
@@ -644,6 +917,14 @@ const toggleFavorite = async (momentId) => {
     z-index: 1;
     letter-spacing: 1px;
     margin: 0;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
   }
 
   .el-button {
@@ -866,6 +1147,16 @@ const toggleFavorite = async (momentId) => {
         }
       }
 
+      &.delete-action {
+        color: #f56c6c;
+
+        &:hover {
+          color: #f56c6c;
+          background: linear-gradient(135deg, rgba(245, 108, 108, 0.1) 0%, rgba(245, 108, 108, 0.05) 100%);
+          transform: translateY(-2px);
+        }
+      }
+
       .el-icon {
         font-size: 18px;
       }
@@ -957,9 +1248,8 @@ const toggleFavorite = async (momentId) => {
           .delete-icon {
             cursor: pointer;
             color: #999;
-            font-size: 18px;
+            font-size: 16px;
             transition: all 0.3s ease;
-            padding: 6px;
 
             &:hover {
               color: #f56c6c;
@@ -1065,7 +1355,7 @@ const toggleFavorite = async (momentId) => {
               .delete-icon {
                 cursor: pointer;
                 color: #999;
-                font-size: 16px;
+                font-size: 14px;
                 transition: all 0.3s ease;
 
                 &:hover {
@@ -1085,6 +1375,26 @@ const toggleFavorite = async (momentId) => {
 
     .comment-input {
       margin-top: 18px;
+
+      .anonymous-option {
+        margin-top: 8px;
+        font-size: 13px;
+
+        :deep(.el-checkbox__label) {
+          color: #666;
+        }
+      }
+    }
+
+    .reply-input {
+      .reply-anonymous-option {
+        margin-top: 6px;
+        font-size: 12px;
+
+        :deep(.el-checkbox__label) {
+          color: #999;
+        }
+      }
     }
   }
 }
@@ -1112,5 +1422,35 @@ const toggleFavorite = async (momentId) => {
       box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
     }
   }
+}
+
+.anonymous-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(230, 162, 60, 0.1) 0%, rgba(245, 108, 108, 0.1) 100%);
+  border-left: 4px solid #e6a23c;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #e6a23c;
+  line-height: 1.6;
+
+  .el-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  span {
+    flex: 1;
+  }
+}
+
+.image-upload-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #999;
+  line-height: 1.5;
 }
 </style>

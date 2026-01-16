@@ -4,6 +4,13 @@
       <el-button @click="goToList" :icon="ArrowLeft">返回列表</el-button>
       <h1>{{ document.title }}</h1>
       <div class="header-actions">
+        <el-button
+          @click="toggleFavorite"
+          :type="isFavorited ? 'warning' : 'default'"
+          :icon="isFavorited ? StarFilled : Star"
+        >
+          {{ isFavorited ? '已收藏' : '收藏' }}
+        </el-button>
         <el-button type="primary" @click="editDocument" :icon="Edit">编辑文档</el-button>
         <el-button type="danger" @click="deleteDocument" :icon="Delete">删除文档</el-button>
         <el-button @click="showVersionHistory" :icon="Clock">版本历史</el-button>
@@ -270,12 +277,20 @@
     <!-- 编辑文档对话框 -->
     <el-dialog
       v-model="showEditDialog"
-      title="编辑文档"
-      width="95%"
+      :show-close="false"
       fullscreen
       class="edit-document-dialog"
-      :close-on-click-modal="false"
     >
+      <!-- 自定义头部 -->
+      <template #header>
+        <div class="dialog-header">
+          <el-button @click="showEditDialog = false" circle class="back-btn">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+          <h1 class="dialog-title">编辑文档</h1>
+        </div>
+      </template>
+
       <el-form :model="editingDocument" label-width="100px">
         <el-form-item label="文档标题">
           <el-input v-model="editingDocument.title" placeholder="请输入文档标题" />
@@ -387,7 +402,7 @@ import markdownItDeflist from 'markdown-it-deflist'
 import * as diff from 'diff'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
-import { ArrowLeft, View, Clock, Calendar, Edit, User, DocumentCopy, Delete, Operation } from '@element-plus/icons-vue'
+import { ArrowLeft, View, Clock, Calendar, Edit, User, DocumentCopy, Delete, Operation, Star, StarFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -450,6 +465,7 @@ const renderedEditContent = ref('')
 const saving = ref(false)
 
 const userVote = ref(null)
+const isFavorited = ref(false)
 const comments = ref([])
 const commentContent = ref('')
 const submitting = ref(false)
@@ -535,6 +551,7 @@ onMounted(async () => {
   await loadDocument()
   await loadVersions()
   await loadUserVote()
+  await loadFavoriteStatus()
   await loadComments()
 })
 
@@ -573,6 +590,33 @@ const loadUserVote = async () => {
   } catch (error) {
     // 用户未投票或未登录
     userVote.value = null
+  }
+}
+
+const loadFavoriteStatus = async () => {
+  try {
+    const id = route.params.id
+    const res = await docAPI.checkDocFavorited(id)
+    isFavorited.value = res.code === 200 && res.data === true
+  } catch (error) {
+    isFavorited.value = false
+  }
+}
+
+const toggleFavorite = async () => {
+  try {
+    const id = route.params.id
+    if (isFavorited.value) {
+      await docAPI.removeDocFavorite(id)
+      isFavorited.value = false
+      ElMessage.success('取消收藏成功')
+    } else {
+      await docAPI.addDocFavorite(id)
+      isFavorited.value = true
+      ElMessage.success('收藏成功')
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '操作失败')
   }
 }
 
@@ -1953,7 +1997,7 @@ const formatDateTime = (date) => {
     background: #fafbfc;
 
     .editor-pane {
-      flex: 0 0 55%;
+      flex: 0 0 50%;
       display: flex;
       flex-direction: column;
       border: 1px solid #e8e8e8;
@@ -2025,6 +2069,42 @@ const formatDateTime = (date) => {
         background: #fff;
       }
     }
+  }
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+  .back-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  .dialog-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+  }
+}
+
+:deep(.edit-document-dialog) {
+  .el-dialog__header {
+    padding: 0;
+    margin: 0;
+    background: transparent;
   }
 }
 </style>

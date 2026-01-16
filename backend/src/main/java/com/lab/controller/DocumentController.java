@@ -132,7 +132,24 @@ public class DocumentController {
      */
     @ApiOperation(value = "删除文档")
     @DeleteMapping("/documents/{id}")
-    public Result<String> deleteDocument(@PathVariable Long id) {
+    public Result<String> deleteDocument(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String authorization) {
+        // 从token中解析用户ID
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
+
+        // 获取文档信息
+        Document document = documentService.getById(id);
+        if (document == null) {
+            return Result.error("文档不存在");
+        }
+
+        // 判断是否是文档作者
+        if (!document.getAuthorId().equals(userId)) {
+            return Result.error("无权删除此文档");
+        }
+
         boolean success = documentService.removeById(id);
         return success ? Result.success("删除成功") : Result.error("删除失败");
     }
@@ -232,6 +249,22 @@ public class DocumentController {
 
         boolean success = docFavoriteService.removeFavorite(userId, documentId);
         return success ? Result.success("取消收藏成功") : Result.error("取消收藏失败");
+    }
+
+    /**
+     * 检查文档是否已收藏
+     */
+    @ApiOperation(value = "检查文档是否已收藏")
+    @GetMapping("/documents/{documentId}/favorite")
+    public Result<Boolean> checkFavorite(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long documentId) {
+        // 从token中解析用户ID
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
+
+        boolean favorited = docFavoriteService.isFavorited(userId, documentId);
+        return Result.success(favorited);
     }
 
     /**

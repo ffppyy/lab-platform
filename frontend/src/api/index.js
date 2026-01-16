@@ -19,6 +19,19 @@ export const authAPI = {
   }
 }
 
+// 文件上传相关
+export const fileAPI = {
+  uploadImage: (file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request.post('/file/upload/image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+  }
+}
+
 // 星际空间相关
 export const spaceAPI = {
   getGalaxy: () => request.get('/space/galaxy'),
@@ -26,12 +39,21 @@ export const spaceAPI = {
   getPlanetMembers: (id) => request.get(`/space/planet/${id}/members`),
   getUserProfile: (id) => request.get(`/space/user/${id}`),
   // 用户语录
-  getUserQuotes: (userId, includeHidden = false) =>
-    request.get(`/space/user/${userId}/quotes`, { params: { includeHidden } }),
+  getUserQuotes: (userId) =>
+    request.get(`/space/user/${userId}/quotes`),
   addUserQuote: (userId, data) =>
     request.post(`/space/user/${userId}/quotes`, data),
-  hideUserQuote: (userId, quoteId) =>
-    request.put(`/space/user/${userId}/quotes/${quoteId}/hide`),
+  // 语录评论相关
+  getQuoteComments: (quoteId) =>
+    request.get(`/space/user/-/quotes/${quoteId}/comments`),
+  getQuoteCommentCounts: (quoteIds) =>
+    request.post('/space/quotes/comments/count', { quoteIds }),
+  addQuoteComment: (userId, quoteId, data) =>
+    request.post(`/space/user/${userId}/quotes/${quoteId}/comments`, data),
+  deleteQuoteComment: (commentId, anonymousToken = null) =>
+    request.delete(`/space/quotes/comments/${commentId}`, {
+      headers: anonymousToken ? { 'X-Anonymous-Token': anonymousToken } : {}
+    }),
   // 用户成长轨迹
   getUserTimeline: (userId) =>
     request.get(`/space/user/${userId}/timeline`),
@@ -67,6 +89,7 @@ export const docAPI = {
   // 文档收藏相关
   addDocFavorite: (documentId) => request.post(`/doc/documents/${documentId}/favorite`),
   removeDocFavorite: (documentId) => request.delete(`/doc/documents/${documentId}/favorite`),
+  checkDocFavorited: (documentId) => request.get(`/doc/documents/${documentId}/favorite`),
   getUserDocFavorites: (userId, params) => request.get(`/doc/favorites/user/${userId}`, { params })
 }
 
@@ -77,12 +100,16 @@ export const momentAPI = {
   getTopicMoments: (topic, params) => request.get(`/moment/topic/${topic}`, { params }),
   getMoment: (id) => request.get(`/moment/${id}`),
   publishMoment: (data) => request.post('/moment', data),
-  deleteMoment: (id) => request.delete(`/moment/${id}`),
+  deleteMoment: (id, anonymousToken = null) => request.delete(`/moment/${id}`, {
+    headers: anonymousToken ? { 'X-Anonymous-Token': anonymousToken } : {}
+  }),
   // 评论相关
   getMomentComments: (momentId) => request.get(`/moment/${momentId}/comments`),
   getCommentCounts: (momentIds) => request.post('/moment/comments/count', { momentIds }),
   addComment: (momentId, data) => request.post(`/moment/${momentId}/comments`, data),
-  deleteComment: (commentId) => request.delete(`/moment/comments/${commentId}`),
+  deleteComment: (commentId, anonymousToken = null) => request.delete(`/moment/comments/${commentId}`, {
+    headers: anonymousToken ? { 'X-Anonymous-Token': anonymousToken } : {}
+  }),
   getUserComments: (userId, params) => request.get(`/moment/comments/user/${userId}`, { params }),
   // 收藏相关
   addFavorite: (momentId) => request.post(`/moment/${momentId}/favorite`),
@@ -104,6 +131,11 @@ export const treeHoleAPI = {
   publishPost: (data) => request.post('/treehole/posts', data),
   vote: (id, voteType) => request.post(`/treehole/posts/${id}/vote`, null, { params: { voteType } }),
   report: (id) => request.post(`/treehole/posts/${id}/report`),
+  // 收藏相关
+  addFavorite: (id) => request.post(`/treehole/posts/${id}/favorite`),
+  removeFavorite: (id) => request.delete(`/treehole/posts/${id}/favorite`),
+  checkFavorited: (postIds) => request.post('/treehole/favorites/check', { postIds }),
+  getUserFavorites: (params) => request.get('/treehole/favorites/my', { params }),
   // 评论相关
   getComments: (postId) => request.get(`/treehole/posts/${postId}/comments`),
   addComment: (postId, data) => request.post(`/treehole/posts/${postId}/comments`, data),

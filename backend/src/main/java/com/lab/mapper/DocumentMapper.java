@@ -24,8 +24,9 @@ public interface DocumentMapper extends BaseMapper<Document> {
     @Select("<script>" +
             "SELECT * FROM document " +
             "WHERE is_public = 1 " +
-            "AND <if test='keyword != null and keyword != \"\"'>" +
-            "MATCH(title, content) AGAINST('${keyword}' IN NATURAL LANGUAGE MODE) " +
+            "<if test='keyword != null and keyword != \"\"'>" +
+            "AND (title LIKE CONCAT('%', #{keyword}, '%') " +
+            "OR content LIKE CONCAT('%', #{keyword}, '%')) " +
             "</if>" +
             "ORDER BY is_top DESC, created_at DESC" +
             "</script>")

@@ -129,62 +129,103 @@ public class CommentService extends ServiceImpl<CommentMapper, Comment> {
             return;
         }
 
-        // 收集所有需要查询的用户ID
+        // 收集所有需要查询的用户ID（排除匿名的评论）
         Set<Long> userIds = comments.stream()
+                .filter(c -> c.getIsAnonymous() == null || c.getIsAnonymous() != 1) // 不是匿名的才查询
                 .map(Comment::getUserId)
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
 
-        // 收集被回复的用户ID
+        // 收集被回复的用户ID（只收集非匿名的）
         Set<Long> replyToUserIds = comments.stream()
-                .map(Comment::getReplyToUserId)
+                .filter(c -> c.getParentId() != null && c.getParentId() != 0) // 只处理回复
+                .map(Comment::getParentId)
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
 
-        userIds.addAll(replyToUserIds);
+        // 批量查询父评论的匿名状态
+        final Map<Long, Integer> parentAnonymityMap;
+        if (!replyToUserIds.isEmpty()) {
+            List<Comment> parentComments = getBaseMapper().getCommentsAnonymity(new java.util.ArrayList<>(replyToUserIds));
+            parentAnonymityMap = parentComments.stream()
+                    .collect(Collectors.toMap(Comment::getId, Comment::getIsAnonymous));
+        } else {
+            parentAnonymityMap = new java.util.HashMap<>();
+        }
 
-        if (userIds.isEmpty()) {
-            return;
+        // 只查询非匿名父评论的用户ID
+        for (Comment comment : comments) {
+            if (comment.getParentId() != null && comment.getParentId() != 0) {
+                Integer parentIsAnonymous = parentAnonymityMap.get(comment.getParentId());
+                // 只有当父评论非匿名时，才将被回复用户加入查询列表
+                if (parentIsAnonymous == null || parentIsAnonymous != 1) {
+                    if (comment.getReplyToUserId() != null) {
+                        userIds.add(comment.getReplyToUserId());
+                    }
+                }
+            }
         }
 
         // 批量查询用户信息
-        List<com.lab.entity.User> users = userService.listByIds(userIds);
-        Map<Long, com.lab.entity.User> userMap = users.stream()
-                .collect(Collectors.toMap(com.lab.entity.User::getId, u -> u));
+        final Map<Long, com.lab.entity.User> userMap;
+        final Map<Long, UserProfile> profileMap;
 
-        // 批量查询用户资料信息
-        List<UserProfile> profiles = userProfileService.list(
-                userProfileService.lambdaQuery()
-                        .in(UserProfile::getUserId, userIds)
-                        .getWrapper()
-        );
-        Map<Long, UserProfile> profileMap = profiles.stream()
-                .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
+        if (!userIds.isEmpty()) {
+            List<com.lab.entity.User> users = userService.listByIds(userIds);
+            userMap = users.stream()
+                    .collect(Collectors.toMap(com.lab.entity.User::getId, u -> u));
+
+            // 批量查询用户资料信息
+            List<UserProfile> profiles = userProfileService.list(
+                    userProfileService.lambdaQuery()
+                            .in(UserProfile::getUserId, userIds)
+                            .getWrapper()
+            );
+            profileMap = profiles.stream()
+                    .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
+        } else {
+            userMap = new java.util.HashMap<>();
+            profileMap = new java.util.HashMap<>();
+        }
 
         // 填充信息
         comments.forEach(comment -> {
-            // 填充评论者信息
-            if (comment.getUserId() != null) {
-                com.lab.entity.User user = userMap.get(comment.getUserId());
-                if (user != null) {
-                    comment.setUsername(user.getUsername());
-                    comment.setRealName(user.getRealName());
-                }
+            // 处理匿名评论
+            if (comment.getIsAnonymous() != null && comment.getIsAnonymous() == 1) {
+                comment.setUsername("匿名用户");
+                comment.setRealName("匿名用户");
+                comment.setAvatar(null);
+            } else {
+                // 填充评论者信息
+                if (comment.getUserId() != null) {
+                    com.lab.entity.User user = userMap.get(comment.getUserId());
+                    if (user != null) {
+                        comment.setUsername(user.getUsername());
+                        comment.setRealName(user.getRealName());
+                    }
 
-                UserProfile profile = profileMap.get(comment.getUserId());
-                if (profile != null) {
-                    comment.setAvatar(profile.getAvatar());
+                    UserProfile profile = profileMap.get(comment.getUserId());
+                    if (profile != null) {
+                        comment.setAvatar(profile.getAvatar());
+                    }
                 }
             }
 
-            // 填充被回复用户信息
-            if (comment.getReplyToUserId() != null) {
-                com.lab.entity.User replyToUser = userMap.get(comment.getReplyToUserId());
-                if (replyToUser != null) {
-                    // 优先使用真实姓名，与评论者显示保持一致
-                    comment.setReplyToUsername(replyToUser.getRealName() != null
-                        ? replyToUser.getRealName()
-                        : replyToUser.getUsername());
+            // 填充被回复用户信息（需要检查父评论是否匿名）
+            if (comment.getReplyToUserId() != null && comment.getParentId() != null && comment.getParentId() != 0) {
+                Integer parentIsAnonymous = parentAnonymityMap.get(comment.getParentId());
+                // 如果父评论是匿名的，显示"匿名用户"
+                if (parentIsAnonymous != null && parentIsAnonymous == 1) {
+                    comment.setReplyToUsername("匿名用户");
+                } else {
+                    // 父评论非匿名，显示真实姓名
+                    com.lab.entity.User replyToUser = userMap.get(comment.getReplyToUserId());
+                    if (replyToUser != null) {
+                        // 优先使用真实姓名，与评论者显示保持一致
+                        comment.setReplyToUsername(replyToUser.getRealName() != null
+                            ? replyToUser.getRealName()
+                            : replyToUser.getUsername());
+                    }
                 }
             }
         });

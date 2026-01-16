@@ -69,11 +69,20 @@
     <!-- 创建/编辑文档对话框 -->
     <el-dialog
       v-model="showEditDialog"
-      :title="isEdit ? '编辑文档' : '新建文档'"
-      width="1200px"
+      :show-close="false"
       fullscreen
       class="edit-dialog"
     >
+      <!-- 自定义头部 -->
+      <template #header>
+        <div class="dialog-header">
+          <el-button @click="showEditDialog = false" circle class="back-btn">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+          <h1 class="dialog-title">{{ isEdit ? '编辑文档' : '新建文档' }}</h1>
+        </div>
+      </template>
+
       <el-form :model="documentForm" label-width="100px">
         <el-form-item label="文档标题">
           <el-input v-model="documentForm.title" placeholder="请输入文档标题" />
@@ -256,7 +265,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { docAPI } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, View, Star, ChatDotRound, Clock } from '@element-plus/icons-vue'
+import { Plus, Search, View, Star, ChatDotRound, Clock, ArrowLeft } from '@element-plus/icons-vue'
 import MarkdownIt from 'markdown-it'
 import markdownItTaskLists from 'markdown-it-task-lists'
 import markdownItSub from 'markdown-it-sub'
@@ -1123,7 +1132,7 @@ const formatDate = (date) => {
   background: #fafbfc;
 
   .editor-pane {
-    flex: 0 0 55%;
+    flex: 0 0 50%;
     display: flex;
     flex-direction: column;
     border: 2px solid #e8e8e8;
@@ -1488,6 +1497,12 @@ const formatDate = (date) => {
 }
 
 :deep(.edit-dialog) {
+  .el-dialog__header {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+
   .el-dialog__body {
     padding-top: 24px;
     padding-bottom: 35px;
@@ -1501,6 +1516,34 @@ const formatDate = (date) => {
     .el-form-item__content {
       width: 100%;
     }
+  }
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+  .back-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  .dialog-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    margin: 0;
   }
 }
 

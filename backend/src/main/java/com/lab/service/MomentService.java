@@ -1,5 +1,6 @@
 package com.lab.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -32,12 +33,20 @@ public class MomentService extends ServiceImpl<MomentMapper, Moment> {
     /**
      * 获取时间线
      */
-    public IPage<Moment> getTimeline(Integer pageNum, Integer pageSize) {
+    public IPage<Moment> getTimeline(String keyword, Integer pageNum, Integer pageSize) {
         Page<Moment> page = new Page<>(pageNum, pageSize);
-        IPage<Moment> result = lambdaQuery()
+
+        // 构建查询条件
+        LambdaQueryWrapper<Moment> queryWrapper = new LambdaQueryWrapper<Moment>()
                 .orderByDesc(Moment::getIsPinned)
-                .orderByDesc(Moment::getCreatedAt)
-                .page(page);
+                .orderByDesc(Moment::getCreatedAt);
+
+        // 如果有关键词，添加搜索条件
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            queryWrapper.like(Moment::getContent, keyword.trim());
+        }
+
+        IPage<Moment> result = page(page, queryWrapper);
 
         // 填充用户信息
         enrichMomentsUserInfo(result.getRecords());
@@ -82,42 +91,55 @@ public class MomentService extends ServiceImpl<MomentMapper, Moment> {
             return;
         }
 
-        // 获取所有用户ID
+        // 获取所有用户ID（排除匿名的动态）
         Set<Long> userIds = moments.stream()
+                .filter(m -> m.getIsAnonymous() == null || m.getIsAnonymous() != 1) // 不是匿名的才查询
                 .map(Moment::getUserId)
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
 
-        if (userIds.isEmpty()) {
-            return;
-        }
-
         // 批量查询用户信息
-        List<User> users = userService.listByIds(userIds);
-        Map<Long, User> userMap = users.stream()
-                .collect(Collectors.toMap(User::getId, u -> u));
+        final Map<Long, User> userMap;
+        final Map<Long, UserProfile> profileMap;
 
-        // 批量查询用户资料信息
-        List<UserProfile> profiles = userProfileService.list(
-                userProfileService.lambdaQuery()
-                        .in(UserProfile::getUserId, userIds)
-                        .getWrapper()
-        );
-        Map<Long, UserProfile> profileMap = profiles.stream()
-                .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
+        if (!userIds.isEmpty()) {
+            List<User> users = userService.listByIds(userIds);
+            userMap = users.stream()
+                    .collect(Collectors.toMap(User::getId, u -> u));
+
+            // 批量查询用户资料信息
+            List<UserProfile> profiles = userProfileService.list(
+                    userProfileService.lambdaQuery()
+                            .in(UserProfile::getUserId, userIds)
+                            .getWrapper()
+            );
+            profileMap = profiles.stream()
+                    .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
+        } else {
+            userMap = new java.util.HashMap<>();
+            profileMap = new java.util.HashMap<>();
+        }
 
         // 填充信息
         moments.forEach(moment -> {
-            if (moment.getUserId() != null) {
-                User user = userMap.get(moment.getUserId());
-                if (user != null) {
-                    moment.setUsername(user.getUsername());
-                    moment.setRealName(user.getRealName());
-                }
+            // 处理匿名动态
+            if (moment.getIsAnonymous() != null && moment.getIsAnonymous() == 1) {
+                moment.setUsername("匿名用户");
+                moment.setRealName("匿名用户");
+                moment.setAvatar(null);
+            } else {
+                // 填充发布者信息
+                if (moment.getUserId() != null) {
+                    User user = userMap.get(moment.getUserId());
+                    if (user != null) {
+                        moment.setUsername(user.getUsername());
+                        moment.setRealName(user.getRealName());
+                    }
 
-                UserProfile profile = profileMap.get(moment.getUserId());
-                if (profile != null) {
-                    moment.setAvatar(profile.getAvatar());
+                    UserProfile profile = profileMap.get(moment.getUserId());
+                    if (profile != null) {
+                        moment.setAvatar(profile.getAvatar());
+                    }
                 }
             }
         });

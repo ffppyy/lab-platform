@@ -58,6 +58,12 @@ public class Moment implements Serializable {
     @ApiModelProperty("是否置顶")
     private Integer isPinned;
 
+    @ApiModelProperty("是否匿名：0-否 1-是")
+    private Integer isAnonymous;
+
+    @ApiModelProperty("匿名令牌：用于验证匿名内容的删除权限")
+    private String anonymousToken;
+
     @TableField(fill = FieldFill.INSERT)
     @ApiModelProperty("创建时间")
     private LocalDateTime createdAt;

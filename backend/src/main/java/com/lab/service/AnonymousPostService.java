@@ -1,5 +1,6 @@
 package com.lab.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -20,18 +21,26 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
     /**
      * 分页查询可见帖子
      */
-    public IPage<AnonymousPost> getVisiblePosts(String type, String sortBy, Integer pageNum, Integer pageSize) {
+    public IPage<AnonymousPost> getVisiblePosts(String keyword, String type, String sortBy, Integer pageNum, Integer pageSize) {
         Page<AnonymousPost> page = new Page<>(pageNum, pageSize);
 
         // 排序方式
         boolean isTimeSort = "time".equals(sortBy);
 
-        return lambdaQuery()
+        // 构建查询条件
+        LambdaQueryWrapper<AnonymousPost> queryWrapper = new LambdaQueryWrapper<AnonymousPost>()
                 .eq(AnonymousPost::getStatus, "visible")
-                .eq(type != null && !type.isEmpty(), AnonymousPost::getType, type)
-                .orderBy(isTimeSort, false, AnonymousPost::getCreatedAt)
-                .orderBy(!isTimeSort, false, AnonymousPost::getUpvoteCount)
-                .page(page);
+                .eq(type != null && !type.isEmpty(), AnonymousPost::getType, type);
+
+        // 如果有关键词，添加搜索条件
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            queryWrapper.like(AnonymousPost::getContent, keyword.trim());
+        }
+
+        queryWrapper.orderBy(isTimeSort, false, AnonymousPost::getCreatedAt)
+                .orderBy(!isTimeSort, false, AnonymousPost::getUpvoteCount);
+
+        return page(page, queryWrapper);
     }
 
     /**

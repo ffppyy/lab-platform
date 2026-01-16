@@ -146,7 +146,7 @@
         />
       </el-tab-pane>
 
-      <!-- 收藏（动态收藏 + 文档收藏） -->
+      <!-- 收藏（动态收藏 + 文档收藏 + 匿名树洞收藏） -->
       <el-tab-pane label="收藏" name="favorites">
         <div v-if="loading.favorites" v-loading="loading.favorites" class="loading-container"></div>
         <el-empty v-else-if="allFavorites.length === 0" description="还没有收藏过内容" />
@@ -201,6 +201,38 @@
               </span>
             </div>
           </div>
+          <!-- 匿名树洞收藏 -->
+          <div
+            v-for="item in allFavorites.filter(f => f.type === 'treehole')"
+            :key="`treehole-${item.id}`"
+            class="content-item treehole-item"
+          >
+            <div class="treehole-header">
+              <el-tag :type="getTreeHoleTypeColor(item.type)" size="small">
+                {{ getTreeHoleTypeName(item.type) }}
+              </el-tag>
+              <span class="treehole-time">{{ formatTime(item.createdAt) }}</span>
+            </div>
+            <div class="treehole-content">{{ item.content }}</div>
+            <div class="treehole-stats">
+              <span class="stat-item">
+                <el-icon><Select /></el-icon>
+                {{ item.upvoteCount || 0 }} 赞同
+              </span>
+              <span class="stat-item">
+                <el-icon><CloseBold /></el-icon>
+                {{ item.downvoteCount || 0 }} 反对
+              </span>
+              <span class="stat-item">
+                <el-icon><ChatDotRound /></el-icon>
+                {{ item.commentCount || 0 }} 评论
+              </span>
+              <span class="stat-item favorited">
+                <el-icon><Star /></el-icon>
+                已收藏树洞
+              </span>
+            </div>
+          </div>
         </div>
         <el-pagination
           v-if="favoritesTotal > 0"
@@ -220,9 +252,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, Star, View } from '@element-plus/icons-vue'
+import { ChatDotRound, Star, View, Select, CloseBold } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { spaceAPI, momentAPI, docAPI } from '@/api'
+import { spaceAPI, momentAPI, docAPI, treeHoleAPI } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -305,6 +337,26 @@ const stripMarkdown = (content) => {
 // 跳转到文档详情
 const goToDocument = (documentId) => {
   router.push({ name: 'DocumentDetail', params: { id: documentId } })
+}
+
+// 获取树洞类型名称
+const getTreeHoleTypeName = (type) => {
+  const map = {
+    question: '提问',
+    venting: '吐槽',
+    suggestion: '建议'
+  }
+  return map[type] || type
+}
+
+// 获取树洞类型颜色
+const getTreeHoleTypeColor = (type) => {
+  const map = {
+    question: 'primary',
+    venting: 'warning',
+    suggestion: 'success'
+  }
+  return map[type] || 'info'
 }
 
 // 标签页切换处理
@@ -425,17 +477,19 @@ const loadComments = async () => {
   }
 }
 
-// 加载收藏列表（动态收藏 + 文档收藏）
+// 加载收藏列表（动态收藏 + 文档收藏 + 匿名树洞收藏）
 const loadFavorites = async () => {
   loading.value.favorites = true
   try {
-    const [momentFavRes, docFavRes] = await Promise.all([
+    const [momentFavRes, docFavRes, treeHoleFavRes] = await Promise.all([
       momentAPI.getUserFavorites(userId.value, { pageNum: 1, pageSize: 100 }),
-      docAPI.getUserDocFavorites(userId.value, { pageNum: 1, pageSize: 100 })
+      docAPI.getUserDocFavorites(userId.value, { pageNum: 1, pageSize: 100 }),
+      treeHoleAPI.getUserFavorites({ pageNum: 1, pageSize: 100 }).catch(() => ({ code: 500, data: { records: [] } }))
     ])
 
     let momentFavorites = []
     let docFavorites = []
+    let treeHoleFavorites = []
 
     if (momentFavRes.code === 200) {
       momentFavorites = (momentFavRes.data.records || []).map(item => ({
@@ -451,8 +505,29 @@ const loadFavorites = async () => {
       }))
     }
 
+    if (treeHoleFavRes.code === 200) {
+      // 获取收藏的树洞帖子详情
+      const favoriteIds = (treeHoleFavRes.data || []).map(fav => fav.postId)
+      if (favoriteIds.length > 0) {
+        // 批量获取帖子详情
+        const postDetails = await Promise.all(
+          favoriteIds.map(postId =>
+            treeHoleAPI.getPost(postId).catch(() => null)
+          )
+        )
+
+        treeHoleFavorites = postDetails
+          .filter(post => post !== null && post.code === 200)
+          .map(item => ({
+            ...item.data,
+            type: 'treehole',
+            createdAt: treeHoleFavRes.data.find(fav => fav.postId === item.data.id)?.createdAt || item.data.createdAt
+          }))
+      }
+    }
+
     // 合并并按时间排序
-    allFavorites.value = [...momentFavorites, ...docFavorites].sort((a, b) => {
+    allFavorites.value = [...momentFavorites, ...docFavorites, ...treeHoleFavorites].sort((a, b) => {
       return new Date(b.createdAt) - new Date(a.createdAt)
     })
 
@@ -461,7 +536,7 @@ const loadFavorites = async () => {
     const toIndex = fromIndex + pageSize
     allFavorites.value = allFavorites.value.slice(fromIndex, toIndex)
 
-    favoritesTotal.value = momentFavorites.length + docFavorites.length
+    favoritesTotal.value = momentFavorites.length + docFavorites.length + treeHoleFavorites.length
     stats.value.favoritesCount = favoritesTotal.value
   } catch (error) {
     ElMessage.error('获取收藏列表失败')
@@ -612,6 +687,48 @@ onMounted(async () => {
       gap: 5px;
       font-size: 13px;
       color: #999;
+
+      &.favorited {
+        color: #f5a623;
+      }
+    }
+  }
+}
+
+.treehole-item {
+  .treehole-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .treehole-time {
+    font-size: 13px;
+    color: #999;
+  }
+
+  .treehole-content {
+    color: #333;
+    line-height: 1.8;
+    font-size: 15px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 12px;
+  }
+
+  .treehole-stats {
+    display: flex;
+    gap: 20px;
+    padding-top: 12px;
+    border-top: 1px solid #e0e0e0;
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: #666;
 
       &.favorited {
         color: #f5a623;

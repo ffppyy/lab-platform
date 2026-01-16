@@ -2,10 +2,23 @@
   <div class="treehole-page">
     <div class="header">
       <h1>匿名树洞</h1>
-      <el-button type="primary" @click="showPublishDialog = true">
-        <el-icon><Plus /></el-icon>
-        发布
-      </el-button>
+      <div class="header-actions">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索树洞..."
+          style="width: 300px"
+          @keyup.enter="handleSearch"
+          clearable
+        >
+          <template #suffix>
+            <el-icon @click="handleSearch"><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button type="primary" @click="showPublishDialog = true">
+          <el-icon><Plus /></el-icon>
+          发布
+        </el-button>
+      </div>
     </div>
 
     <div class="content">
@@ -41,11 +54,11 @@
           </div>
 
           <div class="post-actions">
-            <span @click="handleVote(post.id, 1)">
+            <span @click="handleVote(post.id, 1)" :class="{ voted: post.userVoteType === 1 }">
               <el-icon><Select /></el-icon>
               {{ post.upvoteCount }}
             </span>
-            <span @click="handleVote(post.id, 2)">
+            <span @click="handleVote(post.id, 2)" :class="{ voted: post.userVoteType === 2 }">
               <el-icon><CloseBold /></el-icon>
               {{ post.downvoteCount }}
             </span>
@@ -53,9 +66,9 @@
               <el-icon><ChatDotRound /></el-icon>
               {{ post.commentCount }}
             </span>
-            <span @click="handleReport(post.id)">
-              <el-icon><Warning /></el-icon>
-              举报
+            <span @click="handleFavorite(post.id)" :class="{ favorited: post.favorited }">
+              <el-icon><Star /></el-icon>
+              {{ post.favorited ? '已收藏' : '收藏' }}
             </span>
           </div>
 
@@ -192,6 +205,7 @@
 import { ref, onMounted } from 'vue'
 import { treeHoleAPI } from '@/api'
 import { ElMessage } from 'element-plus'
+import { Star, Select, CloseBold, ChatDotRound, Plus, Warning, Search } from '@element-plus/icons-vue'
 
 const posts = ref([])
 const loading = ref(false)
@@ -200,6 +214,7 @@ const sortBy = ref('time')
 const pageNum = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
+const searchKeyword = ref('')
 const showPublishDialog = ref(false)
 
 // 评论相关
@@ -230,6 +245,7 @@ const fetchPosts = async () => {
   loading.value = true
   try {
     const res = await treeHoleAPI.getPosts({
+      keyword: searchKeyword.value,
       type: type.value,
       sortBy: sortBy.value,
       pageNum: pageNum.value,
@@ -252,6 +268,11 @@ const fetchPosts = async () => {
   }
 }
 
+const handleSearch = async () => {
+  pageNum.value = 1
+  await fetchPosts()
+}
+
 const handlePublish = async () => {
   if (!publishForm.value.content) {
     ElMessage.warning('请输入内容')
@@ -270,8 +291,31 @@ const handlePublish = async () => {
 }
 
 const handleVote = async (id, voteType) => {
+  // 检查今日投票次数限制
+  const today = new Date().toDateString()
+  const voteKey = `treehole_votes_${today}`
+  const dailyVotes = JSON.parse(localStorage.getItem(voteKey) || '{}')
+
+  // 检查是否已经对该帖子投过票
+  if (dailyVotes[id]) {
+    ElMessage.warning('您今天已经对该帖子投过票了')
+    return
+  }
+
+  // 检查今日总投票次数（限制10次）
+  const totalVotesToday = Object.keys(dailyVotes).length
+  if (totalVotesToday >= 10) {
+    ElMessage.warning('您今日的投票次数已用完（每日限制10次）')
+    return
+  }
+
   try {
     await treeHoleAPI.vote(id, voteType)
+
+    // 记录投票
+    dailyVotes[id] = voteType
+    localStorage.setItem(voteKey, JSON.stringify(dailyVotes))
+
     ElMessage.success('投票成功')
     fetchPosts()
   } catch (error) {
@@ -279,12 +323,22 @@ const handleVote = async (id, voteType) => {
   }
 }
 
-const handleReport = async (id) => {
+const handleFavorite = async (id) => {
+  const post = posts.value.find(p => p.id === id)
+  if (!post) return
+
   try {
-    await treeHoleAPI.report(id)
-    ElMessage.success('举报成功')
+    if (post.favorited) {
+      await treeHoleAPI.removeFavorite(id)
+      post.favorited = false
+      ElMessage.success('取消收藏成功')
+    } else {
+      await treeHoleAPI.addFavorite(id)
+      post.favorited = true
+      ElMessage.success('收藏成功')
+    }
   } catch (error) {
-    ElMessage.error('举报失败')
+    ElMessage.error('操作失败')
   }
 }
 
@@ -472,6 +526,14 @@ const getTypeColor = (type) => {
     margin: 0;
   }
 
+  .header-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
   .el-button {
     padding: 14px 28px;
     font-weight: 700;
@@ -601,6 +663,16 @@ const getTypeColor = (type) => {
         color: #667eea;
         background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
         transform: translateY(-2px);
+      }
+
+      &.voted {
+        color: #667eea;
+        font-weight: 700;
+      }
+
+      &.favorited {
+        color: #f5a623;
+        font-weight: 700;
       }
 
       .el-icon {

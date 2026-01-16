@@ -176,7 +176,9 @@ public class AuthController {
         // 检查是否需要更新UserProfile相关字段
         if (params.containsKey("avatar") || params.containsKey("groupId") ||
             params.containsKey("bio") || params.containsKey("motto") ||
-            params.containsKey("researchDirection")) {
+            params.containsKey("researchDirection") || params.containsKey("skills") ||
+            params.containsKey("grade") || params.containsKey("entryDate") ||
+            params.containsKey("graduationDate")) {
 
             if (userProfile == null) {
                 // 如果 userProfile 不存在，创建一个
@@ -206,6 +208,28 @@ public class AuthController {
             if (params.containsKey("researchDirection")) {
                 userProfile.setResearchDirection((String) params.get("researchDirection"));
                 needsUpdate = true;
+            }
+            if (params.containsKey("skills")) {
+                userProfile.setSkills((String) params.get("skills"));
+                needsUpdate = true;
+            }
+            if (params.containsKey("grade")) {
+                userProfile.setGrade((String) params.get("grade"));
+                needsUpdate = true;
+            }
+            if (params.containsKey("entryDate")) {
+                Object entryDateObj = params.get("entryDate");
+                if (entryDateObj != null && !entryDateObj.equals("")) {
+                    userProfile.setEntryDate(java.time.LocalDate.parse(entryDateObj.toString()));
+                    needsUpdate = true;
+                }
+            }
+            if (params.containsKey("graduationDate")) {
+                Object graduationDateObj = params.get("graduationDate");
+                if (graduationDateObj != null && !graduationDateObj.equals("")) {
+                    userProfile.setGraduationDate(java.time.LocalDate.parse(graduationDateObj.toString()));
+                    needsUpdate = true;
+                }
             }
 
             if (needsUpdate) {

@@ -33,8 +33,8 @@ public class UserQuote implements Serializable {
     @ApiModelProperty("是否匿名发布：0-否 1-是")
     private Integer isAnonymous;
 
-    @ApiModelProperty("是否被本人隐藏：0-否 1-是")
-    private Integer isHidden;
+    @ApiModelProperty("匿名令牌：用于验证匿名语录的删除权限")
+    private String anonymousToken;
 
     @ApiModelProperty("创建者ID（可匿名）")
     private Long createdBy;

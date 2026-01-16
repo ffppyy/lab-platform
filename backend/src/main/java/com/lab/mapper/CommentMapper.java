@@ -54,4 +54,15 @@ public interface CommentMapper extends BaseMapper<Comment> {
      */
     @Select("SELECT COUNT(*) FROM moment_comment WHERE user_id = #{userId}")
     int countByUserId(@Param("userId") Long userId);
+
+    /**
+     * 批量获取评论的匿名状态（用于判断被回复用户的显示名称）
+     */
+    @Select("<script>" +
+            "SELECT id, is_anonymous FROM moment_comment WHERE id IN " +
+            "<foreach item='id' collection='commentIds' open='(' separator=',' close=')'>" +
+            "#{id}" +
+            "</foreach>" +
+            "</script>")
+    List<Comment> getCommentsAnonymity(@Param("commentIds") List<Long> commentIds);
 }

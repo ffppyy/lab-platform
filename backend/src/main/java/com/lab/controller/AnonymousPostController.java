@@ -3,10 +3,12 @@ package com.lab.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lab.common.PageResult;
 import com.lab.common.Result;
+import com.lab.entity.AnonymousFavorite;
 import com.lab.entity.AnonymousPost;
 import com.lab.entity.AnonymousComment;
 import com.lab.service.AnonymousPostService;
 import com.lab.service.AnonymousCommentService;
+import com.lab.service.AnonymousFavoriteService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import io.swagger.annotations.Api;
@@ -14,6 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 匿名树洞控制器
@@ -29,6 +34,7 @@ public class AnonymousPostController {
 
     private final AnonymousPostService anonymousPostService;
     private final AnonymousCommentService anonymousCommentService;
+    private final AnonymousFavoriteService anonymousFavoriteService;
 
     /**
      * 获取帖子列表
@@ -36,12 +42,13 @@ public class AnonymousPostController {
     @ApiOperation(value = "获取帖子列表")
     @GetMapping("/posts")
     public Result<PageResult<AnonymousPost>> getPosts(
+            @ApiParam(value = "关键词") @RequestParam(required = false) String keyword,
             @ApiParam(value = "类型") @RequestParam(required = false) String type,
             @ApiParam(value = "排序：time-按时间, hot-按热度") @RequestParam(defaultValue = "time") String sortBy,
             @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @ApiParam(value = "页大小") @RequestParam(defaultValue = "20") Integer pageSize) {
 
-        IPage<AnonymousPost> page = anonymousPostService.getVisiblePosts(type, sortBy, pageNum, pageSize);
+        IPage<AnonymousPost> page = anonymousPostService.getVisiblePosts(keyword, type, sortBy, pageNum, pageSize);
         return Result.success(PageResult.of(
                 page.getCurrent(),
                 page.getSize(),
@@ -146,5 +153,63 @@ public class AnonymousPostController {
             anonymousPostService.decrementCommentCount(comment.getPostId());
         }
         return success ? Result.success("删除成功") : Result.error("删除失败");
+    }
+
+    // ==================== 收藏相关接口 ====================
+
+    /**
+     * 添加收藏
+     */
+    @ApiOperation(value = "添加收藏")
+    @PostMapping("/posts/{id}/favorite")
+    public Result<String> addFavorite(@PathVariable Long id) {
+        // TODO: 从当前登录用户获取 userId，暂时使用固定值
+        Long userId = 1L;
+        boolean success = anonymousFavoriteService.addFavorite(userId, id);
+        return success ? Result.success("收藏成功") : Result.error("收藏失败");
+    }
+
+    /**
+     * 取消收藏
+     */
+    @ApiOperation(value = "取消收藏")
+    @DeleteMapping("/posts/{id}/favorite")
+    public Result<String> removeFavorite(@PathVariable Long id) {
+        // TODO: 从当前登录用户获取 userId，暂时使用固定值
+        Long userId = 1L;
+        boolean success = anonymousFavoriteService.removeFavorite(userId, id);
+        return success ? Result.success("取消收藏成功") : Result.error("取消收藏失败");
+    }
+
+    /**
+     * 批量检查收藏状态
+     */
+    @ApiOperation(value = "批量检查收藏状态")
+    @PostMapping("/favorites/check")
+    public Result<Map<Long, Boolean>> checkFavorited(@RequestBody Map<String, List<Long>> request) {
+        // TODO: 从当前登录用户获取 userId，暂时使用固定值
+        Long userId = 1L;
+        List<Long> postIds = request.get("postIds");
+        if (postIds == null || postIds.isEmpty()) {
+            return Result.success(new java.util.HashMap<>());
+        }
+
+        Map<Long, Boolean> resultMap = new java.util.HashMap<>();
+        for (Long postId : postIds) {
+            resultMap.put(postId, anonymousFavoriteService.isFavorited(userId, postId));
+        }
+        return Result.success(resultMap);
+    }
+
+    /**
+     * 获取用户的收藏列表
+     */
+    @ApiOperation(value = "获取用户的收藏列表")
+    @GetMapping("/favorites/my")
+    public Result<List<AnonymousFavorite>> getMyFavorites() {
+        // TODO: 从当前登录用户获取 userId，暂时使用固定值
+        Long userId = 1L;
+        List<AnonymousFavorite> favorites = anonymousFavoriteService.getUserFavorites(userId);
+        return Result.success(favorites);
     }
 }
