@@ -14,9 +14,15 @@
             :key="user.userId"
             class="birthday-card"
           >
-            <el-avatar :size="80" />
-            <div class="name">用户{{ user.userId }}</div>
-            <el-button type="primary" @click="showWishDialog(user)">送祝福</el-button>
+            <el-avatar :size="80" :src="user.avatar" />
+            <div class="name">{{ user.realName || user.username || `用户${user.userId}` }}</div>
+            <el-button
+              type="primary"
+              @click="showWishDialog(user)"
+              :disabled="!userStore.userInfo?.id"
+            >
+              {{ userStore.userInfo?.id ? '送祝福' : '请先登录' }}
+            </el-button>
           </div>
         </div>
       </div>
@@ -34,14 +40,33 @@
         <h2>我的生日设置</h2>
         <el-form :model="birthdayForm" label-width="120px" style="max-width: 500px">
           <el-form-item label="生日日期">
-            <el-date-picker
-              v-model="birthdayDate"
-              type="date"
-              placeholder="选择生日"
-              format="MM-dd"
-              value-format="MM-DD"
-              style="width: 100%"
-            />
+            <div class="birthday-selectors">
+              <el-select
+                v-model="birthdayForm.birthdayMonth"
+                placeholder="月"
+                style="width: 120px"
+              >
+                <el-option
+                  v-for="month in 12"
+                  :key="month"
+                  :label="`${month}月`"
+                  :value="month"
+                />
+              </el-select>
+              <span class="separator">-</span>
+              <el-select
+                v-model="birthdayForm.birthdayDay"
+                placeholder="日"
+                style="width: 120px"
+              >
+                <el-option
+                  v-for="day in daysInMonth"
+                  :key="day"
+                  :label="`${day}日`"
+                  :value="day"
+                />
+              </el-select>
+            </div>
           </el-form-item>
           <el-form-item label="公开生日">
             <el-switch v-model="birthdayForm.isPublic" :active-value="1" :inactive-value="0" />
@@ -94,7 +119,14 @@
       </el-form>
       <template #footer>
         <el-button @click="showDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleSendWish">发送</el-button>
+        <el-button
+          type="primary"
+          @click="handleSendWish"
+          :loading="sending"
+          :disabled="sending"
+        >
+          {{ sending ? '发送中...' : '发送' }}
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -104,6 +136,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { birthdayAPI } from '@/api'
 import { ElMessage } from 'element-plus'
+import { Calendar } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 
 const userStore = useUserStore()
@@ -112,6 +145,7 @@ const wishes = ref([])
 const currentYear = new Date().getFullYear()
 const showDialog = ref(false)
 const currentUser = ref(null)
+const sending = ref(false)
 
 const birthdayForm = ref({
   birthdayMonth: null,
@@ -120,25 +154,12 @@ const birthdayForm = ref({
   acceptWishes: 1
 })
 
-const birthdayDate = computed({
-  get: () => {
-    if (birthdayForm.value.birthdayMonth && birthdayForm.value.birthdayDay) {
-      const month = String(birthdayForm.value.birthdayMonth).padStart(2, '0')
-      const day = String(birthdayForm.value.birthdayDay).padStart(2, '0')
-      return `${month}-${day}`
-    }
-    return null
-  },
-  set: (value) => {
-    if (value) {
-      const [month, day] = value.split('-')
-      birthdayForm.value.birthdayMonth = parseInt(month)
-      birthdayForm.value.birthdayDay = parseInt(day)
-    } else {
-      birthdayForm.value.birthdayMonth = null
-      birthdayForm.value.birthdayDay = null
-    }
-  }
+// 根据选择的月份动态计算该月的天数
+const daysInMonth = computed(() => {
+  if (!birthdayForm.value.birthdayMonth) return 31
+  const month = birthdayForm.value.birthdayMonth
+  const daysPerMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return daysPerMonth[month - 1]
 })
 
 const wishForm = ref({
@@ -167,7 +188,11 @@ const fetchMyBirthday = async () => {
   try {
     const res = await birthdayAPI.getMyBirthday()
     if (res.data) {
-      birthdayForm.value = res.data
+      // 只提取需要的字段，避免覆盖其他字段
+      birthdayForm.value.birthdayMonth = res.data.birthdayMonth
+      birthdayForm.value.birthdayDay = res.data.birthdayDay
+      birthdayForm.value.isPublic = res.data.isPublic ?? 1
+      birthdayForm.value.acceptWishes = res.data.acceptWishes ?? 1
     }
   } catch (error) {
     console.error('获取生日设置失败', error)
@@ -201,6 +226,12 @@ const saveBirthday = async () => {
 }
 
 const showWishDialog = (user) => {
+  // 检查用户是否登录
+  if (!userStore.userInfo?.id) {
+    ElMessage.warning('请先登录后再发送祝福')
+    return
+  }
+
   currentUser.value = user
   showDialog.value = true
 }
@@ -211,6 +242,7 @@ const handleSendWish = async () => {
     return
   }
 
+  sending.value = true
   try {
     const data = {
       content: wishForm.value.content,
@@ -220,8 +252,14 @@ const handleSendWish = async () => {
     ElMessage.success('祝福发送成功')
     showDialog.value = false
     wishForm.value = { content: '', isAnonymous: false }
+    // 刷新祝福列表
+    await fetchMyWishes()
   } catch (error) {
-    ElMessage.error('发送失败')
+    console.error('发送祝福失败:', error)
+    const errorMsg = error.response?.data?.message || error.message || '发送失败'
+    ElMessage.error(errorMsg)
+  } finally {
+    sending.value = false
   }
 }
 
@@ -332,6 +370,8 @@ const formatTime = (time) => {
       background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
       opacity: 0;
       transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 0;
     }
 
     &:hover {
@@ -356,6 +396,13 @@ const formatTime = (time) => {
       font-size: 60px;
       position: relative;
       z-index: 1;
+    }
+
+    // 确保按钮可点击
+    .el-button {
+      position: relative;
+      z-index: 10 !important;
+      pointer-events: auto !important;
     }
   }
 
@@ -387,6 +434,18 @@ const formatTime = (time) => {
   &:hover {
     border-color: rgba(102, 126, 234, 0.3);
     box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+  }
+
+  .birthday-selectors {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .separator {
+      font-size: 18px;
+      font-weight: 600;
+      color: #667eea;
+    }
   }
 }
 

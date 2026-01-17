@@ -7,6 +7,7 @@ import com.lab.entity.UserProfile;
 import com.lab.entity.UserQuote;
 import com.lab.entity.UserTimeline;
 import com.lab.service.MentorGroupService;
+import com.lab.service.NotificationService;
 import com.lab.service.QuoteCommentService;
 import com.lab.service.TokenService;
 import com.lab.service.UserProfileService;
@@ -41,6 +42,7 @@ public class SpaceController {
     private final UserTimelineService userTimelineService;
     private final QuoteCommentService quoteCommentService;
     private final TokenService tokenService;
+    private final NotificationService notificationService;
 
     /**
      * 获取星系总览
@@ -257,7 +259,28 @@ public class SpaceController {
         comment.setQuoteId(quoteId);
 
         QuoteComment savedComment = quoteCommentService.createComment(comment);
-        return Result.success("评论成功", savedComment);
+        if (savedComment != null) {
+            // 如果是非匿名评论且不是自己评论自己的语录，创建通知
+            if ((comment.getIsAnonymous() == null || comment.getIsAnonymous() != 1)
+                && !userId.equals(currentUserId)) {
+                UserQuote quote = userQuoteService.getById(quoteId);
+                if (quote != null) {
+                    String sourceContent = quote.getContent();
+                    if (sourceContent != null && sourceContent.length() > 50) {
+                        sourceContent = sourceContent.substring(0, 50) + "...";
+                    }
+                    notificationService.createReplyNotification(
+                        userId,
+                        currentUserId,
+                        "quote",
+                        quoteId,
+                        sourceContent
+                    );
+                }
+            }
+            return Result.success("评论成功", savedComment);
+        }
+        return Result.error("评论失败");
     }
 
     /**

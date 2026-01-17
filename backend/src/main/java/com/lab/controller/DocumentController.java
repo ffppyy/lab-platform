@@ -10,6 +10,7 @@ import com.lab.service.DocumentService;
 import com.lab.service.DocumentVersionService;
 import com.lab.service.DocCommentService;
 import com.lab.service.DocFavoriteService;
+import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -36,6 +37,7 @@ public class DocumentController {
     private final DocCommentService docCommentService;
     private final DocFavoriteService docFavoriteService;
     private final TokenService tokenService;
+    private final NotificationService notificationService;
 
     /**
      * 分页查询文档
@@ -232,7 +234,27 @@ public class DocumentController {
         Long userId = tokenService.getUserIdFromToken(token);
 
         boolean success = docFavoriteService.addFavorite(userId, documentId);
-        return success ? Result.success("收藏成功") : Result.error("收藏失败");
+        if (success) {
+            // 如果文档作者不是收藏者，创建通知
+            Document document = documentService.getById(documentId);
+            if (document != null && document.getAuthorId() != null && !document.getAuthorId().equals(userId)) {
+                String sourceContent = document.getTitle();
+                if (sourceContent != null && sourceContent.length() > 50) {
+                    sourceContent = sourceContent.substring(0, 50) + "...";
+                }
+
+                // 创建收藏通知（使用回复类型，但内容是"收藏了你的文档"）
+                notificationService.createLikeNotification(
+                    document.getAuthorId(),
+                    userId,
+                    "document",
+                    documentId,
+                    sourceContent
+                );
+            }
+            return Result.success("收藏成功");
+        }
+        return Result.error("收藏失败");
     }
 
     /**

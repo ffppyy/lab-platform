@@ -149,7 +149,15 @@ export const publicationAPI = {
   addPublication: (data) => request.post('/publication', data),
   updatePublication: (id, data) => request.put(`/publication/${id}`, data),
   deletePublication: (id) => request.delete(`/publication/${id}`),
-  getUserPublications: (userId, params) => request.get(`/publication/user/${userId}`, { params })
+  getUserPublications: (userId, params) => request.get(`/publication/user/${userId}`, { params }),
+  fetchByDoi: (data) => request.post('/publication/fetch-doi', data),
+  // 认领相关
+  claimPublication: (id, data) => request.post(`/publication/${id}/claim`, data),
+  cancelClaim: (id, userId) => request.delete(`/publication/${id}/claim`, { params: { userId } }),
+  getPublicationClaims: (id) => request.get(`/publication/${id}/claims`),
+  checkClaimStatus: (id, userId) => request.get(`/publication/${id}/claim-status`, { params: { userId } }),
+  // 团队成果
+  getGroupPublications: (groupId) => request.get(`/publication/group/${groupId}`)
 }
 
 // 生日祝福相关
@@ -159,4 +167,12 @@ export const birthdayAPI = {
   updateMyBirthday: (data) => request.put('/birthday/my', data),
   getUserWishes: (userId, year) => request.get(`/birthday/user/${userId}/wishes`, { params: { year } }),
   sendWish: (userId, data) => request.post(`/birthday/user/${userId}/wishes`, data)
+}
+
+// 消息通知相关
+export const notificationAPI = {
+  getNotifications: () => request.get('/notification/list'),
+  getUnreadCount: () => request.get('/notification/unread-count'),
+  markAsRead: (id) => request.put(`/notification/${id}/read`),
+  markAllAsRead: () => request.put('/notification/read-all')
 }

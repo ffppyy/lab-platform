@@ -9,6 +9,7 @@ import com.lab.service.ActivityScoreService;
 import com.lab.service.CommentService;
 import com.lab.service.FavoriteService;
 import com.lab.service.MomentService;
+import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
@@ -37,6 +38,7 @@ public class MomentController {
     private final CommentService commentService;
     private final FavoriteService favoriteService;
     private final ActivityScoreService activityScoreService;
+    private final NotificationService notificationService;
 
     /**
      * 获取时间线
@@ -275,6 +277,22 @@ public class MomentController {
             Moment moment = momentService.getById(momentId);
             if (moment != null && moment.getUserId() != null && moment.getUserId() != 0L) {
                 activityScoreService.calculateAndUpdateActivityScore(moment.getUserId());
+
+                // 3. 如果是非匿名评论且不是自己评论自己的动态，创建通知
+                if ((comment.getIsAnonymous() == null || comment.getIsAnonymous() != 1)
+                    && !moment.getUserId().equals(userId)) {
+                    String sourceContent = moment.getContent();
+                    if (sourceContent != null && sourceContent.length() > 50) {
+                        sourceContent = sourceContent.substring(0, 50) + "...";
+                    }
+                    notificationService.createReplyNotification(
+                        moment.getUserId(),
+                        userId,
+                        "moment",
+                        momentId,
+                        sourceContent
+                    );
+                }
             }
 
             return Result.success("评论成功", savedComment);

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lab.entity.BirthdayWish;
 import com.lab.entity.User;
 import com.lab.entity.UserBirthday;
+import com.lab.entity.UserProfile;
 import com.lab.mapper.BirthdayWishMapper;
 import com.lab.mapper.UserBirthdayMapper;
 import com.lab.service.UserService;
@@ -29,6 +30,7 @@ public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWis
 
     private final UserBirthdayMapper userBirthdayMapper;
     private final UserService userService;
+    private final UserProfileService userProfileService;
 
     /**
      * 获取今日寿星列表
@@ -39,7 +41,16 @@ public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWis
         birthdays.forEach(birthday -> {
             User user = userService.getById(birthday.getUserId());
             if (user != null) {
-                // 这里可以添加临时字段存储用户信息
+                birthday.setUsername(user.getUsername());
+                birthday.setRealName(user.getRealName());
+
+                // 从UserProfile获取头像
+                LambdaQueryWrapper<UserProfile> wrapper = new LambdaQueryWrapper<>();
+                wrapper.eq(UserProfile::getUserId, user.getId());
+                UserProfile profile = userProfileService.getOne(wrapper);
+                if (profile != null) {
+                    birthday.setAvatar(profile.getAvatar());
+                }
             }
         });
         return birthdays;
@@ -90,6 +101,14 @@ public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWis
                 User sender = userService.getById(wish.getSenderId());
                 if (sender != null) {
                     wish.setSenderName(sender.getRealName() != null ? sender.getRealName() : sender.getUsername());
+
+                    // 从UserProfile获取头像
+                    LambdaQueryWrapper<UserProfile> profileWrapper = new LambdaQueryWrapper<>();
+                    profileWrapper.eq(UserProfile::getUserId, sender.getId());
+                    UserProfile profile = userProfileService.getOne(profileWrapper);
+                    if (profile != null) {
+                        wish.setSenderAvatar(profile.getAvatar());
+                    }
                 }
             }
         });

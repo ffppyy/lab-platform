@@ -242,6 +242,69 @@
             </div>
           </div>
         </el-tab-pane>
+
+        <!-- 论文成果 -->
+        <el-tab-pane label="论文成果" name="publications">
+          <div v-if="loading.publications" v-loading="loading.publications" class="loading-container"></div>
+          <el-empty v-else-if="publications.length === 0" description="还没有发表论文成果" />
+          <div v-else class="publications-list">
+            <div
+              v-for="pub in publications"
+              :key="pub.id"
+              class="publication-item"
+            >
+              <div class="publication-header">
+                <h3 class="publication-title">{{ pub.title }}</h3>
+                <div class="publication-badges">
+                  <el-tag type="info" size="small">第{{ pub.authorOrder || 1 }}作者</el-tag>
+                  <el-tag v-if="pub.isFirstAuthor" type="success" size="small">第一作者</el-tag>
+                  <el-tag v-if="pub.isCorrespondingAuthor" type="warning" size="small">通讯作者</el-tag>
+                </div>
+              </div>
+
+              <div class="publication-meta">
+                <span v-if="pub.authors" class="authors">
+                  {{ formatAuthors(pub.authors) }}
+                </span>
+                <span v-if="pub.venue" class="venue">{{ pub.venue }}</span>
+                <span v-if="pub.publicationDate" class="date">{{ formatDate(pub.publicationDate) }}</span>
+              </div>
+
+              <el-collapse v-if="pub.abstractContent" class="publication-abstract">
+                <el-collapse-item title="摘要" name="abstract">
+                  <p>{{ pub.abstractContent }}</p>
+                </el-collapse-item>
+              </el-collapse>
+
+              <div class="publication-actions">
+                <a v-if="pub.doi" :href="`https://doi.org/${pub.doi}`" target="_blank" class="action-link">
+                  DOI
+                </a>
+                <a v-if="pub.pdfUrl" :href="pub.pdfUrl" target="_blank" class="action-link">
+                  PDF
+                </a>
+                <el-button
+                  v-if="isCurrentUser"
+                  type="danger"
+                  size="small"
+                  @click="handleCancelClaim(pub)"
+                  :loading="canceling"
+                >
+                  取消认领
+                </el-button>
+              </div>
+            </div>
+          </div>
+          <el-pagination
+            v-if="publicationsTotal > 0"
+            v-model:current-page="publicationsPageNum"
+            :page-size="pageSize"
+            :total="publicationsTotal"
+            layout="prev, pager, next"
+            @current-change="loadPublications"
+            class="pagination"
+          />
+        </el-tab-pane>
       </el-tabs>
     </div>
 
@@ -334,12 +397,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Camera, Delete, ChatDotRound, Warning } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { spaceAPI, authAPI } from '@/api'
+import { spaceAPI, authAPI, publicationAPI } from '@/api'
 import { generateAnonymousToken, saveAnonymousToken, getAnonymousToken } from '@/utils/anonymousToken'
 
 const route = useRoute()
@@ -354,8 +417,22 @@ const user = ref({})
 const skills = ref([])
 const timeline = ref([])
 const quotes = ref([])
+const publications = ref([])
 const activeTab = ref('timeline')
 const saving = ref(false)
+const canceling = ref(false)
+
+// 论文分页
+const publicationsPageNum = ref(1)
+const publicationsTotal = ref(0)
+const pageSize = 10
+
+// 加载状态
+const loading = ref({
+  timeline: false,
+  quotes: false,
+  publications: false
+})
 
 // 语录评论相关
 const quoteCommentsMap = ref({})
@@ -411,6 +488,27 @@ const formatDateTime = (dateTimeStr) => {
   return dateTimeStr.replace('T', ' ').substring(0, 16)
 }
 
+// 格式化作者列表
+const formatAuthors = (authorsStr) => {
+  if (!authorsStr) return '未知作者'
+
+  try {
+    const authors = JSON.parse(authorsStr)
+    if (Array.isArray(authors)) {
+      const names = authors.map(a => a.name || a).filter(Boolean)
+      if (names.length <= 3) {
+        return names.join(', ')
+      } else {
+        return names.slice(0, 3).join(', ') + ' 等'
+      }
+    }
+  } catch (e) {
+    return authorsStr
+  }
+
+  return '未知作者'
+}
+
 // 加载用户资料
 const loadUserProfile = async () => {
   try {
@@ -452,6 +550,58 @@ const loadQuotes = async () => {
     }
   } catch (error) {
     ElMessage.error('获取语录失败')
+  }
+}
+
+// 加载论文成果
+const loadPublications = async () => {
+  loading.value.publications = true
+  try {
+    const res = await publicationAPI.getUserPublications(userId.value, {
+      pageNum: publicationsPageNum.value,
+      pageSize: pageSize
+    })
+    if (res.code === 200) {
+      publications.value = res.data.records || []
+      publicationsTotal.value = res.data.total || 0
+    }
+  } catch (error) {
+    ElMessage.error('获取论文成果失败')
+  } finally {
+    loading.value.publications = false
+  }
+}
+
+// 取消认领论文
+const handleCancelClaim = async (pub) => {
+  try {
+    await ElMessageBox.confirm(
+      '确定要取消认领这篇论文吗？这将同时扣除相应的活跃度。',
+      '取消认领确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    canceling.value = true
+    try {
+      const res = await publicationAPI.cancelClaim(pub.id, currentUserId.value)
+      if (res.code === 200) {
+        ElMessage.success('取消认领成功')
+        // 刷新论文列表
+        await loadPublications()
+      } else {
+        ElMessage.error(res.message || '取消认领失败')
+      }
+    } catch (error) {
+      ElMessage.error(error.response?.data?.message || '取消认领失败')
+    } finally {
+      canceling.value = false
+    }
+  } catch {
+    // 用户取消操作
   }
 }
 
@@ -902,6 +1052,13 @@ const goToHomepage = () => {
   router.push({ name: 'UserHomepage', params: { id: userId.value } })
 }
 
+// 监听标签页切换
+watch(activeTab, (newTab) => {
+  if (newTab === 'publications' && publications.value.length === 0) {
+    loadPublications()
+  }
+})
+
 onMounted(async () => {
   await Promise.all([
     loadUserProfile(),
@@ -1329,5 +1486,108 @@ onMounted(async () => {
   span {
     font-size: 12px;
   }
+}
+
+// 论文成果样式
+.publications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  .publication-item {
+    padding: 20px;
+    background: #f9f9f9;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: #f0f0f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .publication-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 10px;
+
+      .publication-title {
+        flex: 1;
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #333;
+        line-height: 1.4;
+      }
+
+      .publication-badges {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+    }
+
+    .publication-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: #666;
+
+      .authors {
+        font-weight: 500;
+      }
+
+      .venue {
+        color: #409eff;
+      }
+
+      .date {
+        color: #999;
+      }
+    }
+
+    .publication-abstract {
+      margin-bottom: 12px;
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #666;
+        text-align: justify;
+      }
+    }
+
+    .publication-actions {
+      display: flex;
+      gap: 15px;
+
+      .action-link {
+        font-size: 14px;
+        color: #409eff;
+        text-decoration: none;
+        transition: all 0.3s ease;
+
+        &:hover {
+          color: #66b1ff;
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+}
+
+.pagination {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.loading-container {
+  min-height: 200px;
 }
 </style>

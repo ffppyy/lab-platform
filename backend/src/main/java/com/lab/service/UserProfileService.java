@@ -34,5 +34,14 @@ public interface UserProfileService extends IService<UserProfile> {
      * @return 是否成功
      */
     boolean updateAvatar(Long userId, String avatarUrl);
+
+    /**
+     * 增加用户活跃度
+     *
+     * @param userId 用户ID
+     * @param points 增加的分数
+     * @return 是否成功
+     */
+    boolean addActivityPoints(Long userId, Integer points);
 }
 

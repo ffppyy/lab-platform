@@ -2,8 +2,10 @@ package com.lab.controller;
 
 import com.lab.common.Result;
 import com.lab.entity.DocComment;
+import com.lab.entity.Document;
 import com.lab.service.DocCommentService;
 import com.lab.service.DocumentService;
+import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -28,6 +30,7 @@ public class DocCommentController {
     private final DocCommentService docCommentService;
     private final DocumentService documentService;
     private final TokenService tokenService;
+    private final NotificationService notificationService;
 
     /**
      * 获取文档的所有评论
@@ -54,12 +57,28 @@ public class DocCommentController {
         Long userId = tokenService.getUserIdFromToken(token);
 
         // 验证文档是否存在
-        if (documentService.getById(documentId) == null) {
+        Document document = documentService.getById(documentId);
+        if (document == null) {
             return Result.notFound("文档不存在");
         }
 
         boolean success = docCommentService.addComment(documentId, userId, content, parentId);
         if (success) {
+            // 如果文档作者不是评论者，创建通知
+            if (document.getAuthorId() != null && !document.getAuthorId().equals(userId)) {
+                String sourceContent = document.getTitle();
+                if (sourceContent != null && sourceContent.length() > 50) {
+                    sourceContent = sourceContent.substring(0, 50) + "...";
+                }
+                notificationService.createReplyNotification(
+                    document.getAuthorId(),
+                    userId,
+                    "document",
+                    documentId,
+                    sourceContent
+                );
+            }
+
             // 返回新添加的评论（包含用户信息）
             List<DocComment> comments = docCommentService.getDocumentComments(documentId);
             return Result.success(comments.get(comments.size() - 1));

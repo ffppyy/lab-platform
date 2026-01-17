@@ -19,6 +19,9 @@
           <span class="stat-item">
             <strong>{{ stats.favoritesCount }}</strong> 收藏
           </span>
+          <span class="stat-item">
+            <strong>{{ stats.publicationsCount || 0 }}</strong> 论文
+          </span>
         </div>
       </div>
     </div>
@@ -252,7 +255,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, Star, View, Select, CloseBold } from '@element-plus/icons-vue'
+import { ChatDotRound, Star, View, Select, CloseBold, User, Calendar, Reading } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { spaceAPI, momentAPI, docAPI, treeHoleAPI } from '@/api'
 
@@ -357,6 +360,12 @@ const getTreeHoleTypeColor = (type) => {
     suggestion: 'success'
   }
   return map[type] || 'info'
+}
+
+// 格式化日期
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-'
+  return dateStr.split('T')[0]
 }
 
 // 标签页切换处理

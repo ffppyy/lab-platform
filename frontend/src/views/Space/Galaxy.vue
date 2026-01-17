@@ -144,6 +144,28 @@
           </div>
         </div>
 
+        <!-- 论文成果 -->
+        <div v-if="getUserPublications(hoveredMember.userId).length > 0" class="publications-section">
+          <div class="publications-label">📚 论文成果</div>
+          <div class="publications-list">
+            <div
+              v-for="pub in getUserPublications(hoveredMember.userId).slice(0, 3)"
+              :key="pub.id"
+              class="publication-item"
+            >
+              <div class="publication-title">{{ pub.title }}</div>
+              <div class="publication-author-order">
+                <el-tag size="small" type="info">第{{ pub.authorOrder || 1 }}作者</el-tag>
+                <el-tag v-if="pub.isFirstAuthor" size="small" type="success">第一作者</el-tag>
+                <el-tag v-if="pub.isCorrespondingAuthor" size="small" type="warning">通讯作者</el-tag>
+              </div>
+            </div>
+            <div v-if="getUserPublications(hoveredMember.userId).length > 3" class="publications-more">
+              还有 {{ getUserPublications(hoveredMember.userId).length - 3 }} 篇...
+            </div>
+          </div>
+        </div>
+
         <div v-if="hoveredMember.motto" class="motto-section">
           <div class="motto-label">💡 座右铭</div>
           <div class="motto-content">"{{ hoveredMember.motto }}"</div>
@@ -201,7 +223,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { gsap } from 'gsap'
-import { spaceAPI } from '@/api'
+import { spaceAPI, publicationAPI } from '@/api'
 import { Compass, Star, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -216,6 +238,7 @@ const isPaused = ref({})
 const zoomLevel = ref(0.5) // 初始缩放为 0.5
 const pausedOrbit = ref(null) // 记录暂停的轨道元素
 const memberQuotes = ref({}) // 缓存成员的语录数据
+const memberPublications = ref({}) // 缓存成员的论文数据
 
 // 画布拖拽相关
 const isDragging = ref(false)
@@ -294,6 +317,33 @@ const getUserQuotes = (userId) => {
   return memberQuotes.value[userId] || []
 }
 
+// 获取用户论文
+const fetchUserPublications = async (userId) => {
+  // 如果已经缓存，直接返回
+  if (memberPublications.value[userId]) {
+    return memberPublications.value[userId]
+  }
+
+  try {
+    const res = await publicationAPI.getUserPublications(userId, {
+      pageNum: 1,
+      pageSize: 5 // 只获取前5篇
+    })
+    if (res.code === 200) {
+      memberPublications.value[userId] = res.data.records || []
+      return memberPublications.value[userId]
+    }
+  } catch (error) {
+    console.error('获取用户论文失败:', error)
+  }
+  return []
+}
+
+// 获取用户的论文（从缓存中）
+const getUserPublications = (userId) => {
+  return memberPublications.value[userId] || []
+}
+
 const getGroupMembers = (groupId) => {
   const groupData = allMembers.value.find(g => g.groupId === groupId)
   return groupData ? groupData.members : []
@@ -351,6 +401,9 @@ const handleMouseEnter = (memberId, event) => {
 
     // 获取用户的语录
     fetchUserQuotes(memberId)
+
+    // 获取用户的论文
+    fetchUserPublications(memberId)
 
     // 暂停该小球所在轨道的动画
     const satelliteElement = event.target.closest('.member-satellite')
@@ -676,8 +729,8 @@ const getOrbitSize = (group) => {
 // 计算成员小球大小（基于活跃度）
 const getMemberSize = (member) => {
   const activityScore = member.activityScore || 0
-  // 基础大小 30px，每 15 点活跃度增加 1px，最大 200px
-  const size = Math.min(30 + Math.floor(activityScore / 15), 200)
+  // 基础大小 30px，每 15 点活跃度增加 1px，最大 300px
+  const size = Math.min(30 + Math.floor(activityScore / 15), 300)
   console.log(`${member.realName || member.username}: 活跃度=${activityScore}, 大小=${size}px`)
   return size
 }
@@ -1135,7 +1188,8 @@ const resetView = () => {
 
   .bio-section,
   .motto-section,
-  .quotes-section {
+  .quotes-section,
+  .publications-section {
     margin-bottom: 15px;
 
     &:last-child {
@@ -1145,7 +1199,8 @@ const resetView = () => {
 
   .bio-label,
   .motto-label,
-  .quotes-label {
+  .quotes-label,
+  .publications-label {
     font-size: 12px;
     font-weight: 700;
     color: rgba(255, 255, 255, 0.6);
@@ -1181,6 +1236,54 @@ const resetView = () => {
   }
 
   .quotes-more {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+    padding: 4px;
+    font-style: italic;
+  }
+
+  .publications-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .publication-item {
+    padding: 10px 12px;
+    background: rgba(102, 126, 234, 0.08);
+    border-radius: 6px;
+    border-left: 3px solid #667eea;
+  }
+
+  .publication-title {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.5;
+    margin-bottom: 8px;
+    font-weight: 500;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .publication-author-order {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+
+    :deep(.el-tag) {
+      height: 20px;
+      line-height: 18px;
+      padding: 0 6px;
+      font-size: 11px;
+      border: none;
+    }
+  }
+
+  .publications-more {
     font-size: 12px;
     color: rgba(255, 255, 255, 0.5);
     text-align: center;

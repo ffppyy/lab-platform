@@ -6,6 +6,7 @@ import com.lab.entity.MomentReaction;
 import com.lab.service.ActivityScoreService;
 import com.lab.service.MomentReactionService;
 import com.lab.service.MomentService;
+import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -32,6 +33,7 @@ public class MomentReactionController {
     private final TokenService tokenService;
     private final ActivityScoreService activityScoreService;
     private final MomentService momentService;
+    private final NotificationService notificationService;
 
     /**
      * 获取动态的表情反应统计
@@ -72,6 +74,9 @@ public class MomentReactionController {
         String token = authorization.replace("Bearer ", "");
         Long userId = tokenService.getUserIdFromToken(token);
 
+        // 检查是否是第一次点赞（用于通知）
+        boolean isFirstReaction = momentReactionService.getUserReaction(momentId, userId) == null;
+
         boolean success = momentReactionService.toggleReaction(momentId, userId, reactionType);
         if (success) {
             // 点赞成功后，更新活跃度
@@ -82,6 +87,21 @@ public class MomentReactionController {
             Moment moment = momentService.getById(momentId);
             if (moment != null && moment.getUserId() != null) {
                 activityScoreService.calculateAndUpdateActivityScore(moment.getUserId());
+
+                // 3. 如果是第一次点赞，创建通知
+                if (isFirstReaction && moment.getUserId() != 0L && !moment.getUserId().equals(userId)) {
+                    String sourceContent = moment.getContent();
+                    if (sourceContent != null && sourceContent.length() > 50) {
+                        sourceContent = sourceContent.substring(0, 50) + "...";
+                    }
+                    notificationService.createLikeNotification(
+                        moment.getUserId(),
+                        userId,
+                        "moment",
+                        momentId,
+                        sourceContent
+                    );
+                }
             }
 
             return Result.success("操作成功");

@@ -1,8 +1,11 @@
 package com.lab.controller;
 
 import com.lab.common.Result;
+import com.lab.entity.Document;
 import com.lab.entity.DocumentVote;
+import com.lab.service.DocumentService;
 import com.lab.service.DocumentVoteService;
+import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -24,6 +27,8 @@ public class DocumentVoteController {
 
     private final DocumentVoteService documentVoteService;
     private final TokenService tokenService;
+    private final DocumentService documentService;
+    private final NotificationService notificationService;
 
     /**
      * 获取用户对文档的投票
@@ -53,7 +58,28 @@ public class DocumentVoteController {
         String token = authorization.replace("Bearer ", "");
         Long userId = tokenService.getUserIdFromToken(token);
 
+        // 检查是否是第一次点赞（用于通知）
+        boolean isFirstVote = documentVoteService.getUserVote(documentId, userId) == null;
+
         boolean success = documentVoteService.vote(documentId, userId, voteType);
+        if (success && isFirstVote && "up".equals(voteType)) {
+            // 如果是第一次点赞，创建通知
+            Document document = documentService.getById(documentId);
+            if (document != null && document.getAuthorId() != null && !document.getAuthorId().equals(userId)) {
+                String sourceContent = document.getTitle();
+                if (sourceContent != null && sourceContent.length() > 50) {
+                    sourceContent = sourceContent.substring(0, 50) + "...";
+                }
+                notificationService.createLikeNotification(
+                    document.getAuthorId(),
+                    userId,
+                    "document",
+                    documentId,
+                    sourceContent
+                );
+            }
+        }
+
         return success ? Result.success("投票成功") : Result.error("投票失败");
     }
 

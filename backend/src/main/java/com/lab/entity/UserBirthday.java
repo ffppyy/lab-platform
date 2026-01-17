@@ -46,4 +46,17 @@ public class UserBirthday implements Serializable {
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @ApiModelProperty("更新时间")
     private LocalDateTime updatedAt;
+
+    // 以下字段不在数据库中，仅用于返回前端时携带用户信息
+    @TableField(exist = false)
+    @ApiModelProperty("用户名")
+    private String username;
+
+    @TableField(exist = false)
+    @ApiModelProperty("真实姓名")
+    private String realName;
+
+    @TableField(exist = false)
+    @ApiModelProperty("用户头像")
+    private String avatar;
 }

@@ -95,4 +95,29 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
             return updateById(profile);
         }
     }
+
+    @Override
+    public boolean addActivityPoints(Long userId, Integer points) {
+        if (points == null || points <= 0) {
+            return false;
+        }
+
+        LambdaQueryWrapper<UserProfile> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserProfile::getUserId, userId);
+        UserProfile profile = getOne(wrapper);
+
+        if (profile == null) {
+            profile = new UserProfile();
+            profile.setUserId(userId);
+            profile.setActivityScore(points);
+            return save(profile);
+        } else {
+            Integer currentScore = profile.getActivityScore();
+            if (currentScore == null) {
+                currentScore = 0;
+            }
+            profile.setActivityScore(currentScore + points);
+            return updateById(profile);
+        }
+    }
 }

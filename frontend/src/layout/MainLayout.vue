@@ -59,6 +59,12 @@
                 <el-icon><User /></el-icon>
                 <span>名片</span>
               </el-dropdown-item>
+              <el-dropdown-item command="notifications">
+                <el-icon><Bell /></el-icon>
+                <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="dropdown-badge">
+                  <span>通知</span>
+                </el-badge>
+              </el-dropdown-item>
               <el-dropdown-item command="profile">
                 <el-icon><Setting /></el-icon>
                 <span>信息</span>
@@ -83,24 +89,55 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
+import { useNotificationStore } from '@/store/notification'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   HomeFilled,
   User,
   Setting,
   SwitchButton,
-  ArrowDown
+  ArrowDown,
+  Bell
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const notificationStore = useNotificationStore()
 
 const activeMenu = computed(() => route.path)
 const userInfo = computed(() => userStore.userInfo)
+const unreadCount = computed(() => notificationStore.unreadCount)
+
+let pollingTimer = null
+
+// 页面可见性变化时刷新（从其他标签页切换回来时立即刷新）
+const handleVisibilityChange = () => {
+  if (!document.hidden) {
+    notificationStore.fetchUnreadCount()
+  }
+}
+
+onMounted(() => {
+  notificationStore.fetchUnreadCount()
+  // 每10秒轮询一次未读数量（从30秒改为10秒，更及时）
+  pollingTimer = setInterval(() => {
+    notificationStore.fetchUnreadCount()
+  }, 10000)
+
+  // 监听页面可见性变化
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+})
+
+onUnmounted(() => {
+  if (pollingTimer) {
+    clearInterval(pollingTimer)
+  }
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+})
 
 const handleCommand = async (command) => {
   if (command === 'logout') {
@@ -131,6 +168,9 @@ const handleCommand = async (command) => {
     } else {
       ElMessage.warning('请先登录')
     }
+  } else if (command === 'notifications') {
+    // 跳转到通知页面
+    router.push('/notifications')
   } else if (command === 'profile') {
     router.push('/profile')
   }
@@ -369,6 +409,24 @@ const handleCommand = async (command) => {
 
     span {
       font-size: 14px;
+    }
+
+    // 下拉菜单中的徽章样式
+    .dropdown-badge {
+      :deep(.el-badge__content) {
+        background-color: #f56c6c;
+        border-color: rgba(30, 30, 50, 0.95);
+        font-size: 11px;
+        height: 16px;
+        line-height: 16px;
+        padding: 0 5px;
+        right: -8px;
+        top: -8px;
+      }
+
+      span {
+        position: relative;
+      }
     }
 
     &:hover {

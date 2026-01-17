@@ -33,11 +33,17 @@
               :size="50"
               :src="moment.avatar"
               :style="!moment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+              :class="{ clickable: moment.isAnonymous !== 1 && moment.userId }"
+              @click="goToUserHomepage(moment)"
             >
               {{ !moment.avatar ? '匿' : '' }}
             </el-avatar>
             <div class="user-info">
-              <div class="username">{{ moment.realName || moment.username || '未知用户' }}</div>
+              <div
+                class="username"
+                :class="{ clickable: moment.isAnonymous !== 1 && moment.userId }"
+                @click="goToUserHomepage(moment)"
+              >{{ moment.realName || moment.username || '未知用户' }}</div>
               <div class="time">{{ formatTime(moment.createdAt) }}</div>
             </div>
           </div>
@@ -296,12 +302,14 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { momentAPI, fileAPI } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Plus, ChatDotRound, Star, Warning, Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { generateAnonymousToken, saveAnonymousToken, getAnonymousToken } from '@/utils/anonymousToken'
 
+const router = useRouter()
 const userStore = useUserStore()
 
 // 表情反应类型配置
@@ -439,6 +447,16 @@ const getReactionCount = (momentId, reactionType) => {
 const isReactionActive = (momentId, reactionType) => {
   const myReaction = myReactionsMap.value[momentId]
   return myReaction && myReaction.reactionType === reactionType
+}
+
+// 点击头像或用户名跳转到个人主页
+const goToUserHomepage = (moment) => {
+  // 如果是匿名动态或没有用户ID，不跳转
+  if (moment.isAnonymous === 1 || !moment.userId) {
+    return
+  }
+  // 跳转到用户个人主页
+  router.push(`/homepage/${moment.userId}`)
 }
 
 const handleReaction = async (momentId, reactionType) => {
@@ -985,6 +1003,10 @@ const handleDeleteMoment = async (momentId) => {
       border: 3px solid #f0f0f0;
       transition: all 0.3s ease;
 
+      &.clickable {
+        cursor: pointer;
+      }
+
       &:hover {
         border-color: #667eea;
         transform: scale(1.05);
@@ -998,6 +1020,16 @@ const handleDeleteMoment = async (momentId) => {
         color: #333;
         font-size: 16px;
         letter-spacing: 0.5px;
+
+        &.clickable {
+          cursor: pointer;
+          transition: all 0.3s ease;
+
+          &:hover {
+            color: #667eea;
+            text-decoration: underline;
+          }
+        }
       }
 
       .time {

@@ -84,6 +84,12 @@ const routes = [
         meta: { title: '生日祝福' }
       },
       {
+        path: 'notifications',
+        name: 'Notifications',
+        component: () => import('@/views/Notification/List.vue'),
+        meta: { title: '消息通知' }
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/Profile.vue'),

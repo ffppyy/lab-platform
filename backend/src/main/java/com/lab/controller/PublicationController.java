@@ -3,13 +3,22 @@ package com.lab.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lab.common.PageResult;
 import com.lab.common.Result;
+import com.lab.dto.UserPublicationDTO;
 import com.lab.entity.Publication;
+import com.lab.entity.UserPublication;
 import com.lab.service.PublicationService;
+import com.lab.service.DoiService;
+import com.lab.service.UserPublicationService;
+import com.lab.service.TopVenueService;
+import com.lab.service.UserProfileService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import io.swagger.annotations.Api;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 论文/成果控制器
@@ -24,6 +33,10 @@ import org.springframework.web.bind.annotation.*;
 public class PublicationController {
 
     private final PublicationService publicationService;
+    private final DoiService doiService;
+    private final UserPublicationService userPublicationService;
+    private final TopVenueService topVenueService;
+    private final UserProfileService userProfileService;
 
     /**
      * 获取论文列表
@@ -59,6 +72,14 @@ public class PublicationController {
     @ApiOperation(value = "添加论文")
     @PostMapping
     public Result<String> addPublication(@RequestBody Publication publication) {
+        // DOI去重检查
+        if (publication.getDoi() != null && !publication.getDoi().trim().isEmpty()) {
+            Publication existingPub = publicationService.getByDoi(publication.getDoi().trim());
+            if (existingPub != null) {
+                return Result.error("该DOI已存在，请勿重复添加");
+            }
+        }
+
         boolean success = publicationService.save(publication);
         return success ? Result.success("添加成功") : Result.error("添加失败");
     }
@@ -89,17 +110,303 @@ public class PublicationController {
      */
     @ApiOperation(value = "获取用户论文")
     @GetMapping("/user/{userId}")
-    public Result<PageResult<Publication>> getUserPublications(
+    public Result<PageResult<UserPublicationDTO>> getUserPublications(
             @PathVariable Long userId,
             @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
             @ApiParam(value = "页大小") @RequestParam(defaultValue = "10") Integer pageSize) {
 
-        IPage<Publication> page = publicationService.getUserPublications(userId, pageNum, pageSize);
+        IPage<UserPublicationDTO> page = publicationService.getUserPublications(userId, pageNum, pageSize);
         return Result.success(PageResult.of(
                 page.getCurrent(),
                 page.getSize(),
                 page.getTotal(),
                 page.getRecords()
         ));
+    }
+
+    /**
+     * 根据DOI自动填充论文信息
+     */
+    @ApiOperation(value = "根据DOI自动填充论文信息")
+    @PostMapping("/fetch-doi")
+    public Result<Map<String, Object>> fetchByDoi(@RequestBody Map<String, String> request) {
+        String doi = request.get("doi");
+        if (doi == null || doi.trim().isEmpty()) {
+            return Result.error("DOI不能为空");
+        }
+
+        try {
+            Map<String, Object> data = doiService.fetchByDoi(doi);
+            return Result.success(data);
+        } catch (Exception e) {
+            return Result.error("解析失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 将论文关联到用户
+     */
+    @ApiOperation(value = "将论文关联到用户")
+    @PostMapping("/link-user")
+    public Result<String> linkToUser(@RequestBody Map<String, Object> request) {
+        Long publicationId = Long.valueOf(request.get("publicationId").toString());
+        Long userId = Long.valueOf(request.get("userId").toString());
+        Integer authorOrder = request.get("authorOrder") != null
+            ? Integer.valueOf(request.get("authorOrder").toString())
+            : 1;
+        Boolean isFirstAuthor = Boolean.valueOf(request.get("isFirstAuthor") != null
+            ? request.get("isFirstAuthor").toString()
+            : "false");
+        Boolean isCorrespondingAuthor = Boolean.valueOf(request.get("isCorrespondingAuthor") != null
+            ? request.get("isCorrespondingAuthor").toString()
+            : "false");
+        String contributionType = request.get("contributionType") != null
+            ? request.get("contributionType").toString()
+            : "author";
+
+        // 检查是否已经关联
+        if (userPublicationService.isUserLinkedToPublication(userId, publicationId)) {
+            return Result.error("该论文已关联到此用户");
+        }
+
+        UserPublication userPublication = new UserPublication();
+        userPublication.setUserId(userId);
+        userPublication.setPublicationId(publicationId);
+        userPublication.setAuthorOrder(authorOrder);
+        userPublication.setIsFirstAuthor(isFirstAuthor);
+        userPublication.setIsCorrespondingAuthor(isCorrespondingAuthor);
+        userPublication.setContributionType(contributionType);
+
+        boolean success = userPublicationService.save(userPublication);
+        return success ? Result.success("关联成功") : Result.error("关联失败");
+    }
+
+    /**
+     * 取消用户与论文的关联
+     */
+    @ApiOperation(value = "取消用户与论文的关联")
+    @DeleteMapping("/unlink-user/{publicationId}/{userId}")
+    public Result<String> unlinkFromUser(
+            @PathVariable Long publicationId,
+            @PathVariable Long userId) {
+
+        boolean success = userPublicationService.lambdaUpdate()
+                .eq(com.lab.entity.UserPublication::getUserId, userId)
+                .eq(com.lab.entity.UserPublication::getPublicationId, publicationId)
+                .remove();
+
+        return success ? Result.success("取消关联成功") : Result.error("取消关联失败");
+    }
+
+    /**
+     * 获取用户的成果统计
+     */
+    @ApiOperation(value = "获取用户的成果统计")
+    @GetMapping("/user-stats/{userId}")
+    public Result<Map<String, Object>> getUserStats(@PathVariable Long userId) {
+        Map<String, Object> stats = new java.util.HashMap<>();
+        stats.put("totalPapers", userPublicationService.getUserPublications(userId).size());
+        stats.put("firstAuthorPapers", userPublicationService.countFirstAuthorPapers(userId));
+        stats.put("correspondingAuthorPapers", userPublicationService.countCorrespondingAuthorPapers(userId));
+        return Result.success(stats);
+    }
+
+    /**
+     * 认领论文
+     */
+    @ApiOperation(value = "认领论文")
+    @PostMapping("/{id}/claim")
+    public Result<String> claimPublication(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> request) {
+
+        Long userId = Long.valueOf(request.get("userId").toString());
+        Integer authorOrder = request.get("authorOrder") != null
+            ? Integer.valueOf(request.get("authorOrder").toString())
+            : 1;
+        Boolean isFirstAuthor = Boolean.valueOf(request.get("isFirstAuthor") != null
+            ? request.get("isFirstAuthor").toString()
+            : "false");
+        Boolean isCorrespondingAuthor = Boolean.valueOf(request.get("isCorrespondingAuthor") != null
+            ? request.get("isCorrespondingAuthor").toString()
+            : "false");
+        String contributionType = request.get("contributionType") != null
+            ? request.get("contributionType").toString()
+            : "author";
+
+        // 检查论文是否存在
+        Publication publication = publicationService.getById(id);
+        if (publication == null) {
+            return Result.error("论文不存在");
+        }
+
+        // 检查是否已经认领
+        if (userPublicationService.isUserLinkedToPublication(userId, id)) {
+            return Result.error("你已经认领了这篇论文");
+        }
+
+        // 验证作者顺序（如果有作者信息）
+        if (publication.getAuthors() != null && !publication.getAuthors().isEmpty()) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                com.fasterxml.jackson.databind.JsonNode authors = mapper.readTree(publication.getAuthors());
+                if (authors.isArray() && authorOrder > authors.size()) {
+                    return Result.error("作者顺序超出论文作者数量");
+                }
+            } catch (Exception e) {
+                // JSON解析失败，不验证作者顺序
+            }
+        }
+
+        UserPublication userPublication = new UserPublication();
+        userPublication.setUserId(userId);
+        userPublication.setPublicationId(id);
+        userPublication.setAuthorOrder(authorOrder);
+        userPublication.setIsFirstAuthor(isFirstAuthor);
+        userPublication.setIsCorrespondingAuthor(isCorrespondingAuthor);
+        userPublication.setContributionType(contributionType);
+
+        boolean success = userPublicationService.save(userPublication);
+        if (!success) {
+            return Result.error("认领失败");
+        }
+
+        // 计算并增加活跃度
+        try {
+            int activityPoints = calculateActivityPoints(publication, authorOrder, isCorrespondingAuthor);
+            if (activityPoints > 0) {
+                userProfileService.addActivityPoints(userId, activityPoints);
+            }
+        } catch (Exception e) {
+            // 活跃度计算失败不影响认领成功
+            System.err.println("活跃度计算失败: " + e.getMessage());
+        }
+
+        return Result.success("认领成功，活跃度+" + calculateActivityPoints(publication, authorOrder, isCorrespondingAuthor));
+    }
+
+    /**
+     * 计算活跃度得分
+     */
+    private int calculateActivityPoints(Publication publication, Integer authorOrder, Boolean isCorrespondingAuthor) {
+        String venue = publication.getVenue();
+        System.out.println("🔍 正在判断期刊: [" + venue + "]");
+
+        // 判断是否是顶刊
+        boolean isTop = topVenueService.isTopVenue(venue);
+        System.out.println("   是否顶刊: " + isTop);
+
+        int baseScore = isTop ? 100 : 50; // 顶刊基础分100，普通期刊50
+
+        // 根据作者顺序和期刊级别计算系数
+        double authorCoefficient = getAuthorCoefficient(authorOrder, isTop);
+
+        // 计算基础得分
+        int points = (int) (baseScore * authorCoefficient);
+
+        // 如果是通讯作者，额外加分
+        if (Boolean.TRUE.equals(isCorrespondingAuthor)) {
+            points += isTop ? 50 : 25;
+        }
+
+        System.out.println("   计算得分: " + points + " (基础:" + baseScore + " × 系数:" + authorCoefficient + ")" + (Boolean.TRUE.equals(isCorrespondingAuthor) ? " + 通讯作者加分" : ""));
+
+        return points;
+    }
+
+    /**
+     * 根据作者顺序和期刊级别获取系数
+     * 顶刊的第1、第2作者获得更高系数
+     */
+    private double getAuthorCoefficient(Integer authorOrder, boolean isTop) {
+        if (authorOrder == null) {
+            return isTop ? 5.0 : 4.0; // 默认第一作者系数
+        }
+
+        if (isTop) {
+            // 顶刊系数 - 第1、第2作者获得大量分数
+            switch (authorOrder) {
+                case 1:
+                    return 5.0;  // 顶刊第1作者：100 × 5.0 = 500分
+                case 2:
+                    return 4.0;  // 顶刊第2作者：100 × 4.0 = 400分
+                default:
+                    return 2.0;  // 顶刊第3+作者：100 × 2.0 = 200分
+            }
+        } else {
+            // 普通期刊系数
+            switch (authorOrder) {
+                case 1:
+                    return 4.0;  // 普通第1作者：50 × 4.0 = 200分
+                case 2:
+                    return 0.8;  // 普通第2作者：50 × 0.8 = 40分
+                case 3:
+                    return 0.6;  // 普通第3作者：50 × 0.6 = 30分
+                default:
+                    return 0.4;  // 普通第4+作者：50 × 0.4 = 20分
+            }
+        }
+    }
+
+    /**
+     * 取消认领论文
+     */
+    @ApiOperation(value = "取消认领论文")
+    @DeleteMapping("/{id}/claim")
+    public Result<String> cancelClaimPublication(
+            @PathVariable Long id,
+            @RequestParam Long userId) {
+
+        // 检查是否已认领
+        if (!userPublicationService.isUserLinkedToPublication(userId, id)) {
+            return Result.error("你还没有认领这篇论文");
+        }
+
+        boolean success = userPublicationService.lambdaUpdate()
+                .eq(UserPublication::getUserId, userId)
+                .eq(UserPublication::getPublicationId, id)
+                .remove();
+
+        return success ? Result.success("取消认领成功") : Result.error("取消认领失败");
+    }
+
+    /**
+     * 获取论文的认领情况
+     */
+    @ApiOperation(value = "获取论文的认领情况")
+    @GetMapping("/{id}/claims")
+    public Result<java.util.List<UserPublication>> getPublicationClaims(@PathVariable Long id) {
+        java.util.List<UserPublication> claims = userPublicationService.lambdaQuery()
+                .eq(UserPublication::getPublicationId, id)
+                .list();
+        return Result.success(claims);
+    }
+
+    /**
+     * 检查用户是否已认领论文
+     */
+    @ApiOperation(value = "检查用户是否已认领论文")
+    @GetMapping("/{id}/claim-status")
+    public Result<Boolean> checkClaimStatus(
+            @PathVariable Long id,
+            @RequestParam Long userId) {
+
+        boolean hasClaimed = userPublicationService.isUserLinkedToPublication(userId, id);
+        return Result.success(hasClaimed);
+    }
+
+    /**
+     * 获取团队的论文成果
+     */
+    @ApiOperation(value = "获取团队的论文成果")
+    @GetMapping("/group/{groupId}")
+    public Result<List<Publication>> getGroupPublications(@PathVariable Long groupId) {
+        try {
+            // 获取团队所有成员的论文
+            List<Publication> publications = publicationService.getGroupPublications(groupId);
+            return Result.success(publications);
+        } catch (Exception e) {
+            return Result.error("获取团队成果失败: " + e.getMessage());
+        }
     }
 }

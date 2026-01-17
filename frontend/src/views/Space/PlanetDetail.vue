@@ -43,10 +43,10 @@
           >
             <div class="pub-title">{{ pub.title }}</div>
             <div class="pub-meta">
-              <span class="pub-venue">{{ pub.venue }}</span>
+              <span class="pub-venue">{{ pub.venue || '未知期刊' }}</span>
               <span class="pub-date">{{ formatDate(pub.publicationDate) }}</span>
             </div>
-            <div v-if="pub.abstract" class="pub-abstract">{{ pub.abstract }}</div>
+            <div v-if="pub.abstractContent" class="pub-abstract">{{ pub.abstractContent }}</div>
             <div class="pub-tags">
               <el-tag v-if="pub.type" size="small" :type="getTypeColor(pub.type)">
                 {{ getTypeLabel(pub.type) }}
@@ -101,7 +101,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Compass, Star } from '@element-plus/icons-vue'
-import { spaceAPI } from '@/api'
+import { spaceAPI, publicationAPI } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -145,14 +145,10 @@ const loadMembers = async () => {
 const loadPublications = async () => {
   try {
     const groupId = route.params.id
-    // TODO: 需要后端提供获取团队成果的 API
-    // const res = await spaceAPI.getGroupPublications(groupId)
-    // if (res.code === 200) {
-    //   publications.value = res.data
-    // }
-
-    // 临时模拟数据
-    publications.value = []
+    const res = await publicationAPI.getGroupPublications(groupId)
+    if (res.code === 200) {
+      publications.value = res.data || []
+    }
   } catch (error) {
     console.error('获取团队成果失败', error)
   }

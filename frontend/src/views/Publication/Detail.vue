@@ -28,6 +28,44 @@
               {{ getStatusName(publication.status) }}
             </el-tag>
           </div>
+
+          <!-- 认领按钮 -->
+          <div class="claim-actions" v-if="currentUserId">
+            <el-button
+              v-if="!hasClaimed"
+              type="primary"
+              @click="openClaimDialog"
+              :icon="User"
+            >
+              认领这篇论文
+            </el-button>
+            <el-button
+              v-else
+              type="danger"
+              @click="handleCancelClaim"
+              plain
+            >
+              取消认领
+            </el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 认领者列表 -->
+      <div class="claims-section" v-if="claims.length > 0">
+        <h3>认领者</h3>
+        <div class="claims-list">
+          <el-tag
+            v-for="(claim, idx) in claims"
+            :key="claim.id"
+            type="success"
+            size="large"
+            class="claim-tag"
+          >
+            第{{ claim.authorOrder }}作者
+            <span v-if="claim.isFirstAuthor" class="claim-badge">（第一作者）</span>
+            <span v-if="claim.isCorrespondingAuthor" class="claim-badge">（通讯作者）</span>
+          </el-tag>
         </div>
       </div>
 
@@ -113,10 +151,10 @@
             v-if="publication.doi"
             :href="`https://doi.org/${publication.doi}`"
             target="_blank"
-            class="link-item"
+            class="link-item link-item-doi"
           >
             <el-icon><Link /></el-icon>
-            <span>DOI: {{ publication.doi }}</span>
+            <span class="doi-text">DOI: {{ publication.doi }}</span>
           </a>
           <a
             v-if="publication.arxivId"
@@ -129,16 +167,48 @@
           </a>
         </div>
       </div>
-
-      <!-- 统计信息 -->
-      <div class="stats-section">
-        <div class="stat-item">
-          <el-icon class="stat-icon"><View /></el-icon>
-          <span class="stat-value">{{ publication.citationCount }}</span>
-          <span class="stat-label">被引次数</span>
-        </div>
-      </div>
     </div>
+
+    <!-- 认领对话框 -->
+    <el-dialog
+      v-model="claimDialogVisible"
+      title="认领论文"
+      width="500px"
+    >
+      <el-form :model="claimForm" label-width="120px">
+        <el-form-item label="你是第几位作者">
+          <el-input-number
+            v-model="claimForm.authorOrder"
+            :min="1"
+            :max="authorsList.length || 10"
+          />
+          <span class="form-tip">（从1开始，表示第几作者）</span>
+        </el-form-item>
+
+        <el-form-item label="是否第一作者">
+          <el-switch v-model="claimForm.isFirstAuthor" />
+          <span class="form-tip">（如果排第一，建议开启）</span>
+        </el-form-item>
+
+        <el-form-item label="是否通讯作者">
+          <el-switch v-model="claimForm.isCorrespondingAuthor" />
+          <span class="form-tip">（通讯作者通常负责联系）</span>
+        </el-form-item>
+
+        <el-form-item label="贡献类型">
+          <el-select v-model="claimForm.contributionType" style="width: 100%">
+            <el-option label="作者" value="author" />
+            <el-option label="导师" value="supervisor" />
+            <el-option label="合作者" value="collaborator" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="claimDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleClaim">确认认领</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -146,12 +216,25 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { publicationAPI } from '@/api'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useUserStore } from '@/store/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 const publication = ref({})
 const loading = ref(false)
+const hasClaimed = ref(false)
+const claims = ref([])
+const claimDialogVisible = ref(false)
+const claimForm = ref({
+  authorOrder: 1,
+  isFirstAuthor: false,
+  isCorrespondingAuthor: false,
+  contributionType: 'author'
+})
+
+const currentUserId = computed(() => userStore.userInfo?.id)
 
 const authorsList = computed(() => {
   try {
@@ -169,6 +252,8 @@ const keywordList = computed(() => {
 
 onMounted(async () => {
   await fetchPublication()
+  await checkClaimStatus()
+  await fetchClaims()
 })
 
 const fetchPublication = async () => {
@@ -187,6 +272,94 @@ const fetchPublication = async () => {
     goBack()
   } finally {
     loading.value = false
+  }
+}
+
+const checkClaimStatus = async () => {
+  if (!currentUserId.value) return
+
+  try {
+    const id = route.params.id
+    const res = await publicationAPI.checkClaimStatus(id, currentUserId.value)
+    if (res.code === 200) {
+      hasClaimed.value = res.data
+    }
+  } catch (error) {
+    console.error('检查认领状态失败', error)
+  }
+}
+
+const fetchClaims = async () => {
+  try {
+    const id = route.params.id
+    const res = await publicationAPI.getPublicationClaims(id)
+    if (res.code === 200) {
+      claims.value = res.data || []
+    }
+  } catch (error) {
+    console.error('获取认领列表失败', error)
+  }
+}
+
+const openClaimDialog = () => {
+  claimForm.value = {
+    authorOrder: 1,
+    isFirstAuthor: false,
+    isCorrespondingAuthor: false,
+    contributionType: 'author'
+  }
+  claimDialogVisible.value = true
+}
+
+const handleClaim = async () => {
+  if (!currentUserId.value) {
+    ElMessage.warning('请先登录')
+    return
+  }
+
+  try {
+    const id = route.params.id
+    const data = {
+      userId: currentUserId.value,
+      ...claimForm.value
+    }
+    const res = await publicationAPI.claimPublication(id, data)
+    if (res.code === 200) {
+      ElMessage.success('认领成功')
+      claimDialogVisible.value = false
+      hasClaimed.value = true
+      await fetchClaims()
+    } else {
+      ElMessage.error(res.message || '认领失败')
+    }
+  } catch (error) {
+    ElMessage.error('认领失败')
+  }
+}
+
+const handleCancelClaim = async () => {
+  if (!currentUserId.value) return
+
+  try {
+    await ElMessageBox.confirm('确定要取消认领这篇论文吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+
+    const id = route.params.id
+    const res = await publicationAPI.cancelClaim(id, currentUserId.value)
+    if (res.code === 200) {
+      ElMessage.success('已取消认领')
+      hasClaimed.value = false
+      await fetchClaims()
+    } else {
+      ElMessage.error(res.message || '取消失败')
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('取消失败')
+    }
   }
 }
 
@@ -234,6 +407,11 @@ const getStatusColor = (status) => {
     prepared: 'info'
   }
   return map[status] || 'info'
+}
+
+// 添加User图标导入
+const User = {
+  template: '<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M512 512a192 192 0 1 0 0-384 192 192 0 0 0 0 384zm0 64a256 256 0 1 1 0-512 256 256 0 0 1 0 512zm320 320v-96a96 96 0 0 0-96-96H288a96 96 0 0 0-96 96v96a32 32 0 1 1-64 0v-96a160 160 0 0 1 160-160h448a160 160 0 0 1 160 160v96a32 32 0 1 1-64 0z"/></svg>'
 }
 </script>
 
@@ -285,7 +463,47 @@ const getStatusColor = (status) => {
       align-items: center;
       gap: 5px;
     }
+
+    .claim-actions {
+      margin-left: auto;
+    }
   }
+}
+
+.claims-section {
+  margin-bottom: 40px;
+  padding: 20px;
+  background: #f9f9f9;
+  border-radius: 8px;
+
+  h3 {
+    font-size: 18px;
+    color: #333;
+    margin-bottom: 15px;
+  }
+
+  .claims-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .claim-tag {
+      padding: 8px 15px;
+      font-size: 14px;
+
+      .claim-badge {
+        margin-left: 5px;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+    }
+  }
+}
+
+.form-tip {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #999;
 }
 
 .authors-section {
@@ -384,6 +602,17 @@ const getStatusColor = (status) => {
         border-color: #409eff;
         color: #409eff;
         background: #f0f9ff;
+      }
+
+      // DOI链接特殊样式 - 允许更宽的宽度以显示完整DOI
+      &.link-item-doi {
+        min-width: 300px;
+        flex: 1 1 300px;
+
+        .doi-text {
+          word-break: break-all;
+          line-height: 1.4;
+        }
       }
     }
   }

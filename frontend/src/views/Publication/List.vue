@@ -24,6 +24,10 @@
                 </el-tag>
               </div>
               <div class="pub-title">{{ pub.title }}</div>
+              <div class="pub-authors">
+                <el-icon><User /></el-icon>
+                {{ formatAuthors(pub.authors) }}
+              </div>
               <div class="pub-venue">{{ pub.venue }}</div>
               <div class="pub-date">
                 <el-icon><Calendar /></el-icon>
@@ -38,21 +42,26 @@
 
         <el-tab-pane label="列表视图" name="list">
           <el-table :data="publications" v-loading="loading" @row-click="row => viewDetail(row)">
-            <el-table-column prop="title" label="标题" />
-            <el-table-column prop="venue" label="期刊/会议" width="200" />
-            <el-table-column prop="publicationDate" label="发表日期" width="120">
+            <el-table-column prop="title" label="标题" width="300" />
+            <el-table-column label="作者" width="200">
+              <template #default="{ row }">
+                {{ formatAuthors(row.authors) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="venue" label="期刊/会议" width="180" />
+            <el-table-column prop="publicationDate" label="发表日期" width="110">
               <template #default="{ row }">
                 {{ formatDate(row.publicationDate) }}
               </template>
             </el-table-column>
-            <el-table-column prop="type" label="类型" width="100">
+            <el-table-column prop="type" label="类型" width="90">
               <template #default="{ row }">
                 <el-tag :type="getTypeColor(row.type)" size="small">
                   {{ getTypeName(row.type) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="citationCount" label="被引次数" width="100" />
+            <el-table-column prop="citationCount" label="被引次数" width="90" />
           </el-table>
         </el-tab-pane>
       </el-tabs>
@@ -112,7 +121,21 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="DOI">
-              <el-input v-model="form.doi" placeholder="例如：10.1000/xyz123" />
+              <el-input
+                v-model="form.doi"
+                placeholder="例如：10.1000/xyz123"
+                @blur="checkDoiExists"
+              >
+                <template #append>
+                  <el-button @click="fetchByDoi" :loading="fetching" :disabled="!form.doi">
+                    自动填充
+                  </el-button>
+                </template>
+              </el-input>
+              <div v-if="doiExistsWarning" class="doi-warning">
+                <el-icon><Warning /></el-icon>
+                该DOI已存在，请勿重复添加
+              </div>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -181,15 +204,18 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { publicationAPI } from '@/api'
 import { ElMessage } from 'element-plus'
+import { Plus, Calendar, User, Warning } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const publications = ref([])
 const loading = ref(false)
+const fetching = ref(false)
 const activeTab = ref('grid')
 const pageNum = ref(1)
 const pageSize = ref(12)
 const total = ref(0)
 const showAddDialog = ref(false)
+const doiExistsWarning = ref(false)
 
 const form = ref({
   title: '',
@@ -262,26 +288,120 @@ const handleAdd = async () => {
     ElMessage.success('添加成功')
     showAddDialog.value = false
     // 重置表单
-    form.value = {
-      title: '',
-      authors: '[{"name":"","isLabMember":true}]',
-      abstractContent: '',
-      venue: '',
-      publicationDate: null,
-      doi: '',
-      arxivId: '',
-      citationCount: 0,
-      pdfUrl: '',
-      codeUrl: '',
-      datasetUrl: '',
-      projectUrl: '',
-      type: 'other',
-      status: 'prepared',
-      keywords: ''
-    }
-    fetchPublications()
+    resetForm()
+    await fetchPublications()
   } catch (error) {
-    ElMessage.error('添加失败')
+    // 显示后端返回的具体错误信息
+    const errorMessage = error.response?.data?.message || error.message || '添加失败'
+    ElMessage.error(errorMessage)
+  }
+}
+
+const fetchByDoi = async () => {
+  if (!form.value.doi) {
+    ElMessage.warning('请先输入DOI')
+    return
+  }
+
+  fetching.value = true
+  try {
+    const res = await publicationAPI.fetchByDoi({ doi: form.value.doi })
+    if (res.code === 200 && res.data) {
+      const data = res.data
+
+      // 填充表单
+      if (data.title) form.value.title = data.title
+      if (data.authors && data.authors.length > 0) {
+        form.value.authors = JSON.stringify(data.authors.map(author => ({
+          name: author.name,
+          isLabMember: false
+        })))
+      }
+      if (data.abstract) form.value.abstractContent = data.abstract
+      if (data.venue) form.value.venue = data.venue
+      if (data.publicationDate) form.value.publicationDate = data.publicationDate
+      if (data.type) form.value.type = data.type
+      // 默认设置为已发表状态
+      form.value.status = 'published'
+      if (data.url && !form.value.pdfUrl) form.value.pdfUrl = data.url
+
+      ElMessage.success('自动填充成功')
+    } else {
+      ElMessage.error(res.message || '自动填充失败')
+    }
+  } catch (error) {
+    console.error('DOI解析失败:', error)
+    ElMessage.error('DOI解析失败，请检查DOI是否正确')
+  } finally {
+    fetching.value = false
+  }
+}
+
+const formatAuthors = (authorsStr) => {
+  if (!authorsStr) return '未知作者'
+
+  try {
+    const authors = JSON.parse(authorsStr)
+    if (Array.isArray(authors)) {
+      const names = authors.map(a => a.name || a).filter(Boolean)
+      if (names.length <= 3) {
+        return names.join(', ')
+      } else {
+        return names.slice(0, 3).join(', ') + ' 等'
+      }
+    }
+  } catch (e) {
+    // 如果解析失败，直接返回字符串
+    return authorsStr
+  }
+
+  return '未知作者'
+}
+
+// 检查DOI是否已存在
+const checkDoiExists = async () => {
+  const doi = form.value.doi?.trim()
+
+  // 清空警告
+  doiExistsWarning.value = false
+
+  // 如果DOI为空，不做检查
+  if (!doi) {
+    return
+  }
+
+  try {
+    // 遍历当前论文列表，检查DOI是否已存在
+    const exists = publications.value.some(pub => pub.doi === doi)
+
+    if (exists) {
+      doiExistsWarning.value = true
+    }
+  } catch (error) {
+    console.error('检查DOI失败:', error)
+  }
+}
+
+const resetForm = () => {
+  // 清空DOI警告
+  doiExistsWarning.value = false
+
+  form.value = {
+    title: '',
+    authors: '[{"name":"","isLabMember":true}]',
+    abstractContent: '',
+    venue: '',
+    publicationDate: null,
+    doi: '',
+    arxivId: '',
+    citationCount: 0,
+    pdfUrl: '',
+    codeUrl: '',
+    datasetUrl: '',
+    projectUrl: '',
+    type: 'other',
+    status: 'prepared',
+    keywords: ''
   }
 }
 
@@ -447,6 +567,17 @@ const getTypeColor = (type) => {
     overflow: hidden;
     line-height: 1.6;
     letter-spacing: 0.3px;
+  }
+
+  .pub-authors {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.5;
+    font-weight: 500;
   }
 
   .pub-venue {
