@@ -19,7 +19,7 @@ public interface DocCommentMapper extends BaseMapper<DocComment> {
     /**
      * 获取文档的所有评论（包含用户信息）
      */
-    @Select("SELECT c.*, u.username, u.real_name, up.avatar " +
+    @Select("SELECT c.*, u.username, u.nickname, u.real_name, up.avatar " +
             "FROM doc_comment c " +
             "LEFT JOIN user u ON c.user_id = u.id " +
             "LEFT JOIN user_profile up ON c.user_id = up.user_id " +
@@ -30,7 +30,7 @@ public interface DocCommentMapper extends BaseMapper<DocComment> {
     /**
      * 分页获取用户的文档评论列表
      */
-    @Select("SELECT c.*, u.username, u.real_name, up.avatar, d.title as document_title " +
+    @Select("SELECT c.*, u.username, u.nickname, u.real_name, up.avatar, d.title as document_title " +
             "FROM doc_comment c " +
             "LEFT JOIN user u ON c.user_id = u.id " +
             "LEFT JOIN user_profile up ON c.user_id = up.user_id " +

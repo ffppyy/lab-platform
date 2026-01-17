@@ -78,9 +78,9 @@
             @click="goToUser(student.userId)"
           >
             <el-avatar :size="70" :src="student.avatar || defaultAvatar" class="member-avatar">
-              {{ student.realName ? student.realName.charAt(0) : '?' }}
+              {{ student.nickname ? student.nickname.charAt(0) : '?' }}
             </el-avatar>
-            <div class="member-name">{{ student.realName || student.username }}</div>
+            <div class="member-name">{{ student.nickname || student.username }}</div>
             <div class="member-meta">
               <span v-if="student.grade" class="grade">{{ student.grade }}</span>
               <span v-if="student.researchDirection" class="direction">{{ student.researchDirection }}</span>

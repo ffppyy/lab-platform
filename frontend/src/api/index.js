@@ -3,7 +3,14 @@ import request from '@/utils/request'
 // 认证相关
 export const authAPI = {
   login: (data) => request.post('/auth/login', data),
-  register: (data) => request.post('/auth/register', data),
+  register: (userData, inviteCode) => {
+    // 从userData中提取inviteCode，如果没有单独传的话
+    const code = inviteCode || userData.inviteCode
+    const { inviteCode: _, ...restUserData } = userData
+    return request.post('/auth/register', restUserData, {
+      params: { inviteCode: code }
+    })
+  },
   logout: () => request.post('/auth/logout'),
   getUserInfo: () => request.get('/auth/user-info'),
   updateUserInfo: (data) => request.put('/auth/user-info', data),

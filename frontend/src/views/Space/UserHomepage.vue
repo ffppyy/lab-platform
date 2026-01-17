@@ -4,7 +4,8 @@
     <div class="user-card">
       <el-avatar :size="80" :src="user.avatar || defaultAvatar" />
       <div class="user-info">
-        <h2>{{ user.realName || user.username }}</h2>
+        <h2>{{ user.nickname || user.username }}</h2>
+        <p v-if="user.realName" class="real-name">真名：{{ user.realName }}</p>
         <p v-if="user.bio" class="bio">{{ user.bio }}</p>
         <div class="stats">
           <span class="stat-item">
@@ -78,7 +79,7 @@
             <div class="post-header">
               <el-avatar :size="40" :src="moment.avatar || defaultAvatar" />
               <div class="post-meta">
-                <span class="post-author">{{ moment.realName || moment.username }}</span>
+                <span class="post-author">{{ moment.nickname || moment.username }}</span>
                 <span class="post-time">{{ formatTime(moment.createdAt) }}</span>
               </div>
             </div>
@@ -585,6 +586,14 @@ onMounted(async () => {
       margin: 0 0 10px 0;
       font-size: 24px;
       font-weight: 600;
+    }
+
+    .real-name {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: #667eea;
+      opacity: 0.8;
+      font-weight: 500;
     }
 
     .bio {

@@ -201,6 +201,7 @@ public class CommentService extends ServiceImpl<CommentMapper, Comment> {
                     com.lab.entity.User user = userMap.get(comment.getUserId());
                     if (user != null) {
                         comment.setUsername(user.getUsername());
+                        comment.setNickname(user.getNickname());
                         comment.setRealName(user.getRealName());
                     }
 
@@ -218,12 +219,12 @@ public class CommentService extends ServiceImpl<CommentMapper, Comment> {
                 if (parentIsAnonymous != null && parentIsAnonymous == 1) {
                     comment.setReplyToUsername("匿名用户");
                 } else {
-                    // 父评论非匿名，显示真实姓名
+                    // 父评论非匿名，显示昵称
                     com.lab.entity.User replyToUser = userMap.get(comment.getReplyToUserId());
                     if (replyToUser != null) {
-                        // 优先使用真实姓名，与评论者显示保持一致
-                        comment.setReplyToUsername(replyToUser.getRealName() != null
-                            ? replyToUser.getRealName()
+                        // 优先使用昵称，与评论者显示保持一致
+                        comment.setReplyToUsername(replyToUser.getNickname() != null
+                            ? replyToUser.getNickname()
                             : replyToUser.getUsername());
                     }
                 }

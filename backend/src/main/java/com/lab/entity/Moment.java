@@ -80,6 +80,11 @@ public class Moment implements Serializable {
     private String username;
 
     @TableField(exist = false)
+    @ApiModelProperty("昵称（关联user表）")
+    @JsonProperty("nickname")
+    private String nickname;
+
+    @TableField(exist = false)
     @ApiModelProperty("真实姓名（关联user表）")
     @JsonProperty("realName")
     private String realName;

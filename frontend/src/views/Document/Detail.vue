@@ -46,6 +46,10 @@
 
     <div class="content" v-if="!viewingVersion">
       <div class="meta">
+        <div class="author-info" v-if="document.authorNickname || document.authorUsername">
+          <el-avatar :size="32" :src="document.authorAvatar" />
+          <span class="author-name">{{ document.authorNickname || document.authorUsername }}</span>
+        </div>
         <span><el-icon><View /></el-icon> {{ document.viewCount }}</span>
         <span><el-icon><Calendar /></el-icon> {{ formatDate(document.createdAt) }}</span>
         <span><el-icon><Edit /></el-icon> 更新于 {{ formatDate(document.updatedAt) }}</span>
@@ -81,7 +85,7 @@
           <el-avatar :size="40" :src="comment.avatar" />
           <div class="comment-content">
             <div class="comment-header">
-              <span class="comment-author">{{ comment.realName || comment.username }}</span>
+              <span class="comment-author">{{ comment.nickname || comment.username }}</span>
               <span class="comment-time">{{ formatDateTime(comment.createdAt) }}</span>
             </div>
             <div class="comment-text">{{ comment.content }}</div>
@@ -438,7 +442,7 @@ const allCompareVersions = computed(() => {
     id: 'current',
     versionNumber: versions.value.length > 0 ? (versions.value[0].versionNumber + 1) : 1,
     content: document.value.content || '',
-    creatorName: document.value.creatorName || userStore.userInfo?.realName || userStore.userInfo?.username || '当前用户',
+    creatorName: document.value.creatorName || userStore.userInfo?.nickname || userStore.userInfo?.username || '当前用户',
     createdAt: document.value.createdAt || new Date().toISOString(),
     isCurrent: true  // 标记为当前版本
   }
@@ -449,7 +453,7 @@ const allCompareVersions = computed(() => {
       id: 'editing',
       versionNumber: currentVersion.versionNumber + 1,
       content: editingDocument.value.content || '',
-      creatorName: userStore.userInfo?.realName || userStore.userInfo?.username || '当前用户',
+      creatorName: userStore.userInfo?.nickname || userStore.userInfo?.username || '当前用户',
       createdAt: new Date().toISOString(),
       isEditing: true  // 标记为正在编辑的版本
     }
@@ -1423,6 +1427,31 @@ const formatDateTime = (date) => {
   border-bottom: 2px solid #f0f0f0;
   color: #999;
   font-size: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+
+  .author-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-radius: 20px;
+    border: 1px solid rgba(102, 126, 234, 0.2);
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    .author-name {
+      font-weight: 600;
+      color: #667eea;
+      font-size: 14px;
+    }
+  }
 
   span {
     display: flex;

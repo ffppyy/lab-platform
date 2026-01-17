@@ -133,6 +133,7 @@ public class MomentService extends ServiceImpl<MomentMapper, Moment> {
                     User user = userMap.get(moment.getUserId());
                     if (user != null) {
                         moment.setUsername(user.getUsername());
+                        moment.setNickname(user.getNickname());
                         moment.setRealName(user.getRealName());
                     }
 

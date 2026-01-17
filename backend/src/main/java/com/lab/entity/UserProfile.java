@@ -73,6 +73,10 @@ public class UserProfile implements Serializable {
     private String username;
 
     @TableField(exist = false)
+    @ApiModelProperty("昵称（关联user表）")
+    private String nickname;
+
+    @TableField(exist = false)
     @ApiModelProperty("真实姓名（关联user表）")
     private String realName;
 

@@ -91,7 +91,7 @@
               }"
             >
               <span v-if="!member.avatar" class="avatar-text">
-                {{ (member.realName || member.username || '?').charAt(0) }}
+                {{ (member.nickname || member.username || '?').charAt(0) }}
               </span>
             </div>
           </div>
@@ -110,10 +110,10 @@
     >
       <div class="tooltip-header">
         <el-avatar :size="60" :src="hoveredMember.avatar">
-          {{ (hoveredMember.realName || hoveredMember.username || '?').charAt(0) }}
+          {{ (hoveredMember.nickname || hoveredMember.username || '?').charAt(0) }}
         </el-avatar>
         <div class="member-info">
-          <div class="member-name">{{ hoveredMember.realName || hoveredMember.username }}</div>
+          <div class="member-name">{{ hoveredMember.nickname || hoveredMember.username }}</div>
           <div class="member-title">{{ hoveredMember.grade || '' }}</div>
         </div>
       </div>
@@ -731,7 +731,7 @@ const getMemberSize = (member) => {
   const activityScore = member.activityScore || 0
   // 基础大小 30px，每 15 点活跃度增加 1px，最大 300px
   const size = Math.min(30 + Math.floor(activityScore / 15), 300)
-  console.log(`${member.realName || member.username}: 活跃度=${activityScore}, 大小=${size}px`)
+  console.log(`${member.nickname || member.username}: 活跃度=${activityScore}, 大小=${size}px`)
   return size
 }
 

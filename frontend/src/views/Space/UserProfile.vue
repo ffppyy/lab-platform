@@ -19,8 +19,9 @@
       </div>
       <el-avatar v-else :size="120" :src="user.avatar || defaultAvatar" />
       <div class="info">
-        <h1>{{ user.realName || user.username }}</h1>
+        <h1>{{ user.nickname || user.username }}</h1>
         <p class="meta">
+          <span v-if="user.realName" class="real-name-tag">{{ user.realName }}</span>
           <span v-if="user.grade">{{ user.grade }}</span>
           <span v-if="user.groupName">· {{ user.groupName }}</span>
           <span v-if="user.researchDirection">· {{ user.researchDirection }}</span>
@@ -117,7 +118,7 @@
                       <el-avatar :size="32" :src="comment.avatar" :style="!comment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''">
                         {{ !comment.avatar ? '匿' : '' }}
                       </el-avatar>
-                      <span class="comment-user">{{ comment.realName || comment.username }}</span>
+                      <span class="comment-user">{{ comment.nickname || comment.username }}</span>
                       <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
                     </div>
                     <div class="comment-content">{{ comment.content }}</div>
@@ -145,7 +146,7 @@
                     >
                       <el-input
                         v-model="quoteReplyInputs[`${quote.id}-${comment.id}`]"
-                        :placeholder="`回复 ${comment.realName || comment.username}...`"
+                        :placeholder="`回复 ${comment.nickname || comment.username}...`"
                         @keyup.enter="handleAddQuoteReply(quote.id, comment.id, comment.userId)"
                       >
                         <template #append>
@@ -1102,6 +1103,17 @@ onMounted(async () => {
 
       span {
         margin-right: 10px;
+      }
+
+      .real-name-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        color: #667eea;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        border: 1px solid rgba(102, 126, 234, 0.2);
       }
     }
 

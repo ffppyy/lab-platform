@@ -5,11 +5,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lab.entity.Document;
 import com.lab.entity.DocumentVersion;
+import com.lab.entity.User;
+import com.lab.entity.UserProfile;
 import com.lab.mapper.DocumentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.Serializable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,6 +28,8 @@ import java.util.stream.Collectors;
 public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
 
     private final DocumentVersionService documentVersionService;
+    private final UserService userService;
+    private final UserProfileService userProfileService;
 
     /**
      * 分页查询文档
@@ -39,6 +45,8 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
 
         // 填充评论数量
         enrichCommentCount(result.getRecords());
+        // 填充作者信息
+        enrichAuthorInfo(result.getRecords());
         return result;
     }
 
@@ -51,6 +59,8 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
 
         // 填充评论数量
         enrichCommentCount(result.getRecords());
+        // 填充作者信息
+        enrichAuthorInfo(result.getRecords());
         return result;
     }
 
@@ -82,6 +92,68 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
             Integer count = countMap.get(doc.getId());
             doc.setCommentCount(count != null ? count : 0);
         });
+    }
+
+    /**
+     * 批量填充文档的作者信息
+     */
+    private void enrichAuthorInfo(List<Document> documents) {
+        if (documents == null || documents.isEmpty()) {
+            return;
+        }
+
+        // 收集所有作者ID
+        List<Long> authorIds = documents.stream()
+                .map(Document::getAuthorId)
+                .filter(id -> id != null)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (authorIds.isEmpty()) {
+            return;
+        }
+
+        // 批量查询用户信息
+        List<User> users = userService.listByIds(authorIds);
+        Map<Long, User> userMap = users.stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        // 批量查询用户资料
+        List<UserProfile> profiles = userProfileService.listByIds(authorIds);
+        Map<Long, UserProfile> profileMap = profiles.stream()
+                .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
+
+        // 填充作者信息
+        documents.forEach(doc -> {
+            if (doc.getAuthorId() != null) {
+                User user = userMap.get(doc.getAuthorId());
+                if (user != null) {
+                    doc.setAuthorUsername(user.getUsername());
+                    doc.setAuthorNickname(user.getNickname());
+                    doc.setAuthorRealName(user.getRealName());
+                }
+
+                UserProfile profile = profileMap.get(doc.getAuthorId());
+                if (profile != null) {
+                    doc.setAuthorAvatar(profile.getAvatar());
+                }
+            }
+        });
+    }
+
+    /**
+     * 获取文档详情（带作者信息）
+     */
+    @Override
+    public Document getById(Serializable id) {
+        Document doc = baseMapper.selectById(id);
+        if (doc != null) {
+            // 填充作者信息
+            List<Document> docs = new java.util.ArrayList<>();
+            docs.add(doc);
+            enrichAuthorInfo(docs);
+        }
+        return doc;
     }
 
     /**
@@ -165,6 +237,8 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
 
         // 填充评论数量
         enrichCommentCount(result.getRecords());
+        // 填充作者信息
+        enrichAuthorInfo(result.getRecords());
         return result;
     }
 }

@@ -15,7 +15,7 @@
             class="birthday-card"
           >
             <el-avatar :size="80" :src="user.avatar" />
-            <div class="name">{{ user.realName || user.username || `用户${user.userId}` }}</div>
+            <div class="name">{{ user.nickname || user.username || `用户${user.userId}` }}</div>
             <el-button
               type="primary"
               @click="showWishDialog(user)"

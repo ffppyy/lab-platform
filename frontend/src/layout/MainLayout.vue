@@ -41,10 +41,10 @@
         <el-dropdown @command="handleCommand" placement="right">
           <div class="user-info">
             <el-avatar :size="40" :src="userInfo?.avatar" class="user-avatar">
-              {{ userInfo?.realName ? userInfo.realName.charAt(0) : '?' }}
+              {{ userInfo?.nickname ? userInfo.nickname.charAt(0) : (userInfo?.username ? userInfo.username.charAt(0) : '?') }}
             </el-avatar>
             <div class="user-details">
-              <div class="user-name">{{ userInfo?.realName || userInfo?.username }}</div>
+              <div class="user-name">{{ userInfo?.nickname || userInfo?.username }}</div>
               <div class="user-role">个人中心</div>
             </div>
             <el-icon class="dropdown-icon"><ArrowDown /></el-icon>

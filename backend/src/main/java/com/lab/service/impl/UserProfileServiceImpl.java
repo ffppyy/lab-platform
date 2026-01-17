@@ -46,6 +46,7 @@ public class UserProfileServiceImpl extends ServiceImpl<UserProfileMapper, UserP
         User user = userService.getById(userId);
         if (user != null) {
             profile.setUsername(user.getUsername());
+            profile.setNickname(user.getNickname());
             profile.setEmail(user.getEmail());
             profile.setPhone(user.getPhone());
             profile.setRealName(user.getRealName());

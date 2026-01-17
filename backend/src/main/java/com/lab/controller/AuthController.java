@@ -8,7 +8,9 @@ import com.lab.service.UserService;
 import com.lab.service.UserProfileService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,15 +38,45 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final UserProfileService userProfileService;
 
+    @Value("${lab.register.invite-code}")
+    private String inviteCode;
+
+    @Value("${lab.register.enabled:true}")
+    private Boolean registerEnabled;
+
     /**
      * 用户注册
      */
     @ApiOperation("用户注册")
     @PostMapping("/register")
-    public Result<Map<String, Object>> register(@RequestBody User user) {
+    public Result<Map<String, Object>> register(
+            @RequestBody User user,
+            @ApiParam("注册口令") @RequestParam("inviteCode") String inputInviteCode) {
+
+        // 检查注册是否开启
+        if (!registerEnabled) {
+            return Result.error("注册功能已关闭");
+        }
+
+        // 验证注册口令
+        if (inputInviteCode == null || !inputInviteCode.equals(inviteCode)) {
+            return Result.error("注册口令错误，请联系实验室管理员获取正确的口令");
+        }
+
         // 检查用户名是否已存在
         if (userService.getByUsername(user.getUsername()) != null) {
             return Result.error("用户名已存在");
+        }
+
+        // 检查昵称是否已存在
+        if (user.getNickname() != null && !user.getNickname().trim().isEmpty()) {
+            User existingUser = userService.lambdaQuery()
+                    .eq(User::getNickname, user.getNickname().trim())
+                    .one();
+            if (existingUser != null) {
+                return Result.error("该昵称已被使用，请更换一个");
+            }
+            user.setNickname(user.getNickname().trim());
         }
 
         // 创建用户
@@ -69,7 +101,7 @@ public class AuthController {
      */
     @ApiOperation("用户登录")
     @PostMapping("/login")
-    public Result<Map<String, Object>> login(@RequestBody User user) {
+    public Result<Map<String, Object>> login(@RequestBody User user, javax.servlet.http.HttpServletRequest request) {
         User existUser = userService.getByUsername(user.getUsername());
         if (existUser == null) {
             return Result.error("用户不存在");
@@ -85,6 +117,11 @@ public class AuthController {
             return Result.error("账号已被禁用");
         }
 
+        // 更新最后登录时间和IP
+        existUser.setLastLoginTime(java.time.LocalDateTime.now());
+        existUser.setLastLoginIp(getClientIp(request));
+        userService.updateById(existUser);
+
         // 生成token
         String token = tokenService.generateToken(existUser);
 
@@ -93,6 +130,33 @@ public class AuthController {
         data.put("user", existUser);
 
         return Result.success("登录成功", data);
+    }
+
+    /**
+     * 获取客户端IP地址
+     */
+    private String getClientIp(javax.servlet.http.HttpServletRequest request) {
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("Proxy-Client-IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_CLIENT_IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        // 如果是多个IP，取第一个
+        if (ip != null && ip.contains(",")) {
+            ip = ip.split(",")[0].trim();
+        }
+        return ip;
     }
 
     /**
@@ -121,6 +185,7 @@ public class AuthController {
         data.put("email", userInfo.getEmail());
         data.put("phone", userInfo.getPhone());
         data.put("realName", userInfo.getRealName());
+        data.put("nickname", userInfo.getNickname());
         data.put("status", userInfo.getStatus());
         data.put("lastLoginTime", userInfo.getLastLoginTime());
         data.put("lastLoginIp", userInfo.getLastLoginIp());

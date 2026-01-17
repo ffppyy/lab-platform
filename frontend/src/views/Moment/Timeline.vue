@@ -43,7 +43,7 @@
                 class="username"
                 :class="{ clickable: moment.isAnonymous !== 1 && moment.userId }"
                 @click="goToUserHomepage(moment)"
-              >{{ moment.realName || moment.username || '未知用户' }}</div>
+              >{{ moment.nickname || moment.username || '未知用户' }}</div>
               <div class="time">{{ formatTime(moment.createdAt) }}</div>
             </div>
           </div>
@@ -120,7 +120,7 @@
                   >
                     {{ !comment.avatar ? '匿' : '' }}
                   </el-avatar>
-                  <span class="comment-user">{{ comment.realName || comment.username }}</span>
+                  <span class="comment-user">{{ comment.nickname || comment.username }}</span>
                   <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
                 </div>
                 <div class="comment-content">{{ comment.content }}</div>
@@ -147,7 +147,7 @@
                 >
                   <el-input
                     v-model="replyInputs[`${moment.id}-${comment.id}`]"
-                    :placeholder="`回复 ${comment.realName || comment.username}...`"
+                    :placeholder="`回复 ${comment.nickname || comment.username}...`"
                     @keyup.enter="handleAddReply(moment.id, comment.id, comment.userId)"
                   >
                     <template #append>
@@ -175,7 +175,7 @@
                         {{ !reply.avatar ? '匿' : '' }}
                       </el-avatar>
                       <span class="reply-user">
-                        {{ reply.realName || reply.username }}
+                        {{ reply.nickname || reply.username }}
                         <span v-if="reply.replyToUsername" class="reply-to">
                           回复 {{ reply.replyToUsername }}
                         </span>
@@ -206,7 +206,7 @@
                     >
                       <el-input
                         v-model="replyInputs[`${moment.id}-${reply.id}`]"
-                        :placeholder="`回复 ${reply.realName || reply.username}...`"
+                        :placeholder="`回复 ${reply.nickname || reply.username}...`"
                         @keyup.enter="handleAddReply(moment.id, reply.id, reply.userId)"
                       >
                         <template #append>

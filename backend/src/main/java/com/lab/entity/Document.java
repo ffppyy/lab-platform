@@ -61,4 +61,22 @@ public class Document implements Serializable {
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @ApiModelProperty("更新时间")
     private LocalDateTime updatedAt;
+
+    // ========== 以下字段不在数据库中，仅用于展示 ==========
+
+    @TableField(exist = false)
+    @ApiModelProperty("作者用户名（关联user表）")
+    private String authorUsername;
+
+    @TableField(exist = false)
+    @ApiModelProperty("作者昵称（关联user表）")
+    private String authorNickname;
+
+    @TableField(exist = false)
+    @ApiModelProperty("作者真实姓名（关联user表）")
+    private String authorRealName;
+
+    @TableField(exist = false)
+    @ApiModelProperty("作者头像（关联user_profile表）")
+    private String authorAvatar;
 }

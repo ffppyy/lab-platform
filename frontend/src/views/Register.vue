@@ -73,12 +73,30 @@
                 prefix-icon="Message"
               />
             </el-form-item>
+            <el-form-item prop="nickname">
+              <el-input
+                v-model="registerForm.nickname"
+                placeholder="昵称（将显示在个人主页）"
+                size="large"
+                prefix-icon="User"
+              />
+            </el-form-item>
             <el-form-item prop="realName">
               <el-input
                 v-model="registerForm.realName"
-                placeholder="真实姓名"
+                placeholder="真实姓名（仅用于身份识别，不公开显示）"
                 size="large"
-                prefix-icon="User"
+                prefix-icon="UserFilled"
+              />
+            </el-form-item>
+            <el-form-item prop="inviteCode">
+              <el-input
+                v-model="registerForm.inviteCode"
+                type="text"
+                placeholder="注册口令（请联系实验室管理员）"
+                size="large"
+                prefix-icon="Key"
+                show-password
               />
             </el-form-item>
             <el-form-item>
@@ -124,7 +142,9 @@ const registerForm = ref({
   password: '',
   confirmPassword: '',
   email: '',
-  realName: ''
+  nickname: '',
+  realName: '',
+  inviteCode: ''
 })
 
 const validatePass = (rule, value, callback) => {
@@ -165,8 +185,15 @@ const registerRules = {
   confirmPassword: [
     { required: true, validator: validatePass2, trigger: 'blur' }
   ],
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { min: 2, max: 20, message: '昵称长度在2到20个字符', trigger: 'blur' }
+  ],
   realName: [
     { required: true, message: '请输入真实姓名', trigger: 'blur' }
+  ],
+  inviteCode: [
+    { required: true, message: '请输入注册口令', trigger: 'blur' }
   ]
 }
 

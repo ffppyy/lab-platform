@@ -39,6 +39,9 @@ public class User implements Serializable {
     @ApiModelProperty("真实姓名")
     private String realName;
 
+    @ApiModelProperty("昵称")
+    private String nickname;
+
     @ApiModelProperty("状态：1-正常 0-禁用")
     private Integer status;
 
