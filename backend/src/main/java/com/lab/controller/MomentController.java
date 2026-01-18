@@ -198,10 +198,8 @@ public class MomentController {
     @ApiOperation(value = "获取动态的评论列表")
     @GetMapping("/{momentId}/comments")
     public Result<List<Comment>> getMomentComments(@PathVariable Long momentId) {
-        System.out.println("获取动态 " + momentId + " 的评论");
         Map<String, List<Comment>> comments = commentService.getMomentComments(momentId);
         List<Comment> topLevelComments = comments.get("topLevel");
-        System.out.println("查询到 " + (topLevelComments != null ? topLevelComments.size() : 0) + " 条顶级评论");
         return Result.success(topLevelComments);
     }
 

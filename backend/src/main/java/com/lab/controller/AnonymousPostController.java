@@ -9,6 +9,7 @@ import com.lab.entity.AnonymousComment;
 import com.lab.service.AnonymousPostService;
 import com.lab.service.AnonymousCommentService;
 import com.lab.service.AnonymousFavoriteService;
+import com.lab.service.TokenService;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import io.swagger.annotations.Api;
@@ -35,6 +36,7 @@ public class AnonymousPostController {
     private final AnonymousPostService anonymousPostService;
     private final AnonymousCommentService anonymousCommentService;
     private final AnonymousFavoriteService anonymousFavoriteService;
+    private final TokenService tokenService;
 
     /**
      * 获取帖子列表
@@ -162,9 +164,11 @@ public class AnonymousPostController {
      */
     @ApiOperation(value = "添加收藏")
     @PostMapping("/posts/{id}/favorite")
-    public Result<String> addFavorite(@PathVariable Long id) {
-        // TODO: 从当前登录用户获取 userId，暂时使用固定值
-        Long userId = 1L;
+    public Result<String> addFavorite(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String authorization) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
         boolean success = anonymousFavoriteService.addFavorite(userId, id);
         return success ? Result.success("收藏成功") : Result.error("收藏失败");
     }
@@ -174,9 +178,11 @@ public class AnonymousPostController {
      */
     @ApiOperation(value = "取消收藏")
     @DeleteMapping("/posts/{id}/favorite")
-    public Result<String> removeFavorite(@PathVariable Long id) {
-        // TODO: 从当前登录用户获取 userId，暂时使用固定值
-        Long userId = 1L;
+    public Result<String> removeFavorite(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String authorization) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
         boolean success = anonymousFavoriteService.removeFavorite(userId, id);
         return success ? Result.success("取消收藏成功") : Result.error("取消收藏失败");
     }
@@ -186,9 +192,11 @@ public class AnonymousPostController {
      */
     @ApiOperation(value = "批量检查收藏状态")
     @PostMapping("/favorites/check")
-    public Result<Map<Long, Boolean>> checkFavorited(@RequestBody Map<String, List<Long>> request) {
-        // TODO: 从当前登录用户获取 userId，暂时使用固定值
-        Long userId = 1L;
+    public Result<Map<Long, Boolean>> checkFavorited(
+            @RequestBody Map<String, List<Long>> request,
+            @RequestHeader("Authorization") String authorization) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
         List<Long> postIds = request.get("postIds");
         if (postIds == null || postIds.isEmpty()) {
             return Result.success(new java.util.HashMap<>());
@@ -206,9 +214,9 @@ public class AnonymousPostController {
      */
     @ApiOperation(value = "获取用户的收藏列表")
     @GetMapping("/favorites/my")
-    public Result<List<AnonymousFavorite>> getMyFavorites() {
-        // TODO: 从当前登录用户获取 userId，暂时使用固定值
-        Long userId = 1L;
+    public Result<List<AnonymousFavorite>> getMyFavorites(@RequestHeader("Authorization") String authorization) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
         List<AnonymousFavorite> favorites = anonymousFavoriteService.getUserFavorites(userId);
         return Result.success(favorites);
     }

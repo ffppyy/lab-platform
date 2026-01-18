@@ -39,15 +39,12 @@ public class QuoteCommentService extends ServiceImpl<QuoteCommentMapper, QuoteCo
      * 获取语录的所有评论（含用户信息）
      */
     public Map<String, List<QuoteComment>> getQuoteComments(Long quoteId) {
-        System.out.println("开始查询语录 " + quoteId + " 的评论");
         // 获取顶级评论
         List<QuoteComment> topLevelComments = getBaseMapper().getTopLevelComments(quoteId);
-        System.out.println("查询到 " + (topLevelComments != null ? topLevelComments.size() : 0) + " 条顶级评论");
 
         // 为每条顶级评论递归获取所有回复
         topLevelComments.forEach(comment -> {
             List<QuoteComment> allReplies = getAllRepliesRecursively(comment.getId());
-            System.out.println("评论 " + comment.getId() + " 总共有 " + (allReplies != null ? allReplies.size() : 0) + " 条回复（含子回复）");
             comment.setReplyComments(allReplies);
         });
 
@@ -60,8 +57,6 @@ public class QuoteCommentService extends ServiceImpl<QuoteCommentMapper, QuoteCo
                     return combined.stream();
                 })
                 .collect(Collectors.toList());
-
-        System.out.println("总共 " + allComments.size() + " 条评论（含回复）");
 
         // 批量填充用户信息
         enrichCommentsUserInfo(allComments);

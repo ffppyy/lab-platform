@@ -306,6 +306,7 @@
             <el-option label="算法模型" :value="3" />
             <el-option label="项目代码" :value="4" />
             <el-option label="实用资源" :value="5" />
+            <el-option label="面经分享" :value="6" />
           </el-select>
         </el-form-item>
         <el-form-item label="是否公开">
@@ -369,7 +370,6 @@
                 @input="updateEditPreview"
                 @keydown="handleKeydown"
                 class="editor-textarea"
-                :rows="30"
               />
             </div>
             <div class="preview-pane">
@@ -2016,25 +2016,26 @@ const formatDateTime = (date) => {
   .markdown-editor-container {
     display: flex;
     gap: 24px;
-    height: calc(100vh - 450px);
-    min-height: 650px;
+    height: calc(100vh - 320px);
+    min-height: 750px;
     border: 1px solid #e8e8e8;
     border-radius: 16px;
-    overflow: hidden;
+    overflow: visible; // 改为 visible，让下拉菜单可以显示
     width: 100%;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
     background: #fafbfc;
 
     .editor-pane {
-      flex: 0 0 50%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       border: 1px solid #e8e8e8;
       border-radius: 12px;
-      overflow: hidden;
+      overflow: visible; // 改为 visible
       min-width: 0;
       background: #fff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      position: relative; // 添加相对定位
 
       .pane-header {
         padding: 14px 20px;
@@ -2135,5 +2136,28 @@ const formatDateTime = (date) => {
     margin: 0;
     background: transparent;
   }
+
+  .el-dialog__body {
+    padding-top: 24px;
+    padding-bottom: 35px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+  }
+
+  .el-form {
+    .el-form-item {
+      margin-bottom: 18px;
+    }
+  }
+}
+
+// 全局：确保下拉菜单能够正确显示
+:deep(.el-select-dropdown) {
+  z-index: 9999 !important;
+  max-height: 274px !important;
+}
+
+:deep(.el-popper) {
+  z-index: 9999 !important;
 }
 </style>

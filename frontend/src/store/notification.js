@@ -16,20 +16,6 @@ export const useNotificationStore = defineStore('notification', {
       } catch (error) {
         console.error('获取未读消息数量失败', error)
       }
-    },
-
-    setUnreadCount(count) {
-      this.unreadCount = count
-    },
-
-    decrementUnreadCount() {
-      if (this.unreadCount > 0) {
-        this.unreadCount--
-      }
-    },
-
-    clearUnreadCount() {
-      this.unreadCount = 0
     }
   }
 })

@@ -181,8 +181,6 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
             if (hasContentChanged) {
                 // 只有内容有变化时才保存版本
                 documentVersionService.createVersion(existingDoc, userId, changeLog);
-            } else {
-                System.out.println("文档内容未变化，跳过版本保存");
             }
         }
 

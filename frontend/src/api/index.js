@@ -81,9 +81,6 @@ export const docAPI = {
   deleteDocument: (id) => request.delete(`/doc/documents/${id}`),
   searchDocuments: (params) => request.get('/doc/search', { params }),
   getUserDocuments: (userId, params) => request.get(`/doc/documents/user/${userId}`, { params }),
-  // 文档版本相关
-  getDocumentVersions: (id) => request.get(`/doc/documents/${id}/versions`),
-  getDocumentVersion: (id, versionNumber) => request.get(`/doc/documents/${id}/versions/${versionNumber}`),
   // 文档投票相关
   getUserVote: (documentId) => request.get(`/doc/documents/${documentId}/vote`),
   vote: (documentId, voteType) => request.post(`/doc/documents/${documentId}/vote`, null, { params: { voteType } }),
@@ -96,7 +93,6 @@ export const docAPI = {
   // 文档收藏相关
   addDocFavorite: (documentId) => request.post(`/doc/documents/${documentId}/favorite`),
   removeDocFavorite: (documentId) => request.delete(`/doc/documents/${documentId}/favorite`),
-  checkDocFavorited: (documentId) => request.get(`/doc/documents/${documentId}/favorite`),
   getUserDocFavorites: (userId, params) => request.get(`/doc/favorites/user/${userId}`, { params })
 }
 
@@ -104,8 +100,6 @@ export const docAPI = {
 export const momentAPI = {
   getTimeline: (params) => request.get('/moment/timeline', { params }),
   getUserMoments: (userId, params) => request.get(`/moment/user/${userId}`, { params }),
-  getTopicMoments: (topic, params) => request.get(`/moment/topic/${topic}`, { params }),
-  getMoment: (id) => request.get(`/moment/${id}`),
   publishMoment: (data) => request.post('/moment', data),
   deleteMoment: (id, anonymousToken = null) => request.delete(`/moment/${id}`, {
     headers: anonymousToken ? { 'X-Anonymous-Token': anonymousToken } : {}
@@ -126,9 +120,7 @@ export const momentAPI = {
   // 表情反应相关
   getReactionStats: (momentId) => request.get(`/moment/${momentId}/reactions/stats`),
   getMyReaction: (momentId) => request.get(`/moment/${momentId}/reactions/my`),
-  toggleReaction: (momentId, reactionType) => request.post(`/moment/${momentId}/reactions`, null, { params: { reactionType } }),
-  removeReaction: (momentId) => request.delete(`/moment/${momentId}/reactions`),
-  getMomentReactions: (momentId) => request.get(`/moment/${momentId}/reactions`)
+  toggleReaction: (momentId, reactionType) => request.post(`/moment/${momentId}/reactions`, null, { params: { reactionType } })
 }
 
 // 匿名树洞相关
@@ -137,7 +129,6 @@ export const treeHoleAPI = {
   getPost: (id) => request.get(`/treehole/posts/${id}`),
   publishPost: (data) => request.post('/treehole/posts', data),
   vote: (id, voteType) => request.post(`/treehole/posts/${id}/vote`, null, { params: { voteType } }),
-  report: (id) => request.post(`/treehole/posts/${id}/report`),
   // 收藏相关
   addFavorite: (id) => request.post(`/treehole/posts/${id}/favorite`),
   removeFavorite: (id) => request.delete(`/treehole/posts/${id}/favorite`),

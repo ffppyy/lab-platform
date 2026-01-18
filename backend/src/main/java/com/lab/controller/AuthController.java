@@ -228,6 +228,18 @@ public class AuthController {
         if (params.containsKey("realName")) {
             existUser.setRealName((String) params.get("realName"));
         }
+        if (params.containsKey("nickname")) {
+            String newNickname = ((String) params.get("nickname")).trim();
+            // 检查昵称是否已被其他用户使用
+            User existingUser = userService.lambdaQuery()
+                    .eq(User::getNickname, newNickname)
+                    .ne(User::getId, userId)  // 排除当前用户
+                    .one();
+            if (existingUser != null) {
+                return Result.error("该昵称已被使用，请更换一个");
+            }
+            existUser.setNickname(newNickname);
+        }
 
         boolean success = userService.updateById(existUser);
         if (!success) {

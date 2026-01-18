@@ -31,6 +31,7 @@
                   <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
                 </el-upload>
                 <div class="avatar-upload-tip">
+                  <p>💡 建议使用真实的个人照片，让朋友更容易认出你</p>
                   <p>支持 jpg、png 格式，文件大小不超过 5MB</p>
                 </div>
               </div>
@@ -38,6 +39,10 @@
 
             <el-form-item label="用户名">
               <el-input v-model="profileForm.username" disabled />
+            </el-form-item>
+
+            <el-form-item label="昵称" prop="nickname">
+              <el-input v-model="profileForm.nickname" placeholder="请输入昵称（将显示在个人主页）" maxlength="20" show-word-limit />
             </el-form-item>
 
             <el-form-item label="真实姓名" prop="realName">
@@ -186,6 +191,7 @@ const groups = ref([])
 
 const profileForm = reactive({
   username: '',
+  nickname: '',
   realName: '',
   email: '',
   phone: '',
@@ -205,6 +211,10 @@ const passwordForm = reactive({
 })
 
 const profileRules = {
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { min: 2, max: 20, message: '昵称长度在2到20个字符', trigger: 'blur' }
+  ],
   email: [
     { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
   ],

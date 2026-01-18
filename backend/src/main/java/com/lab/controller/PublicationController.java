@@ -279,7 +279,6 @@ public class PublicationController {
             }
         } catch (Exception e) {
             // 活跃度计算失败不影响认领成功
-            System.err.println("活跃度计算失败: " + e.getMessage());
         }
 
         return Result.success("认领成功，活跃度+" + calculateActivityPoints(publication, authorOrder, isCorrespondingAuthor));
@@ -290,11 +289,9 @@ public class PublicationController {
      */
     private int calculateActivityPoints(Publication publication, Integer authorOrder, Boolean isCorrespondingAuthor) {
         String venue = publication.getVenue();
-        System.out.println("🔍 正在判断期刊: [" + venue + "]");
 
         // 判断是否是顶刊
         boolean isTop = topVenueService.isTopVenue(venue);
-        System.out.println("   是否顶刊: " + isTop);
 
         int baseScore = isTop ? 100 : 50; // 顶刊基础分100，普通期刊50
 
@@ -308,8 +305,6 @@ public class PublicationController {
         if (Boolean.TRUE.equals(isCorrespondingAuthor)) {
             points += isTop ? 50 : 25;
         }
-
-        System.out.println("   计算得分: " + points + " (基础:" + baseScore + " × 系数:" + authorCoefficient + ")" + (Boolean.TRUE.equals(isCorrespondingAuthor) ? " + 通讯作者加分" : ""));
 
         return points;
     }

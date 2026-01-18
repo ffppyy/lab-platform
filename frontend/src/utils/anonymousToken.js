@@ -9,7 +9,7 @@ const ANONYMOUS_TOKENS_KEY = 'lab_anonymous_tokens'
  * 获取所有匿名令牌
  * @returns {Object} - { momentId: token, commentId: token, quoteId: token, quoteCommentId: token }
  */
-export function getAnonymousTokens() {
+function getAnonymousTokens() {
   const tokens = localStorage.getItem(ANONYMOUS_TOKENS_KEY)
   return tokens ? JSON.parse(tokens) : {}
 }
@@ -37,25 +37,6 @@ export function getAnonymousToken(type, id) {
   const tokens = getAnonymousTokens()
   const key = `${type}_${id}`
   return tokens[key] || null
-}
-
-/**
- * 删除指定内容的匿名令牌
- * @param {string} type - 'moment', 'comment', 'quote', 'quoteComment'
- * @param {number} id - 内容ID
- */
-export function removeAnonymousToken(type, id) {
-  const tokens = getAnonymousTokens()
-  const key = `${type}_${id}`
-  delete tokens[key]
-  localStorage.setItem(ANONYMOUS_TOKENS_KEY, JSON.stringify(tokens))
-}
-
-/**
- * 清空所有匿名令牌
- */
-export function clearAnonymousTokens() {
-  localStorage.removeItem(ANONYMOUS_TOKENS_KEY)
 }
 
 /**

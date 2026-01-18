@@ -94,6 +94,7 @@
             <el-option label="算法模型" :value="3" />
             <el-option label="项目代码" :value="4" />
             <el-option label="实用资源" :value="5" />
+            <el-option label="面经分享" :value="6" />
           </el-select>
         </el-form-item>
         <el-form-item label="是否公开">
@@ -157,7 +158,6 @@
                 @input="updatePreview"
                 @keydown="handleKeydown"
                 class="editor-textarea"
-                :rows="30"
               />
             </div>
             <div class="preview-pane">
@@ -286,7 +286,8 @@ const categories = ref([
   { id: 2, name: '开发实践' },
   { id: 3, name: '算法模型' },
   { id: 4, name: '项目代码' },
-  { id: 5, name: '实用资源' }
+  { id: 5, name: '实用资源' },
+  { id: 6, name: '面经分享' }
 ])
 const selectedCategory = ref(null)
 const keyword = ref('')
@@ -1028,35 +1029,18 @@ const formatDate = (date) => {
 }
 
 .markdown-toolbar {
-  margin-bottom: 25px;
-  padding: 20px 28px;
+  margin-bottom: 20px;
+  padding: 18px 24px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
+  border-radius: 12px;
   width: 100%;
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-  position: relative;
-  overflow: hidden;
-
-  // 添加动态装饰效果
-  &::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: 200px;
-    height: 200px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
-  }
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
 
   .toolbar-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 10px;
-    position: relative;
-    z-index: 1;
+    gap: 8px;
+    margin-bottom: 8px;
 
     &:last-child {
       margin-bottom: 0;
@@ -1065,11 +1049,12 @@ const formatDate = (date) => {
     .el-button-group {
       display: inline-flex;
 
-      .el-button {
-        min-width: 75px;
-        font-weight: 600;
+      :deep(.el-button) {
+        min-width: 70px;
+        background: rgba(255, 255, 255, 0.1);
         border: 1px solid rgba(255, 255, 255, 0.3);
         color: #fff;
+        font-weight: 600;
 
         &:hover {
           background: rgba(255, 255, 255, 0.2);
@@ -1080,40 +1065,37 @@ const formatDate = (date) => {
   }
 
   .shortcut-hint {
-    margin-top: 15px;
-    padding-top: 15px;
+    margin-top: 12px;
+    padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.3);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 18px;
+    gap: 15px;
     color: rgba(255, 255, 255, 0.95);
     font-size: 13px;
-    position: relative;
-    z-index: 1;
 
     .hint-text {
-      font-weight: 700;
+      font-weight: 600;
       color: #fff;
-      letter-spacing: 0.5px;
     }
 
     .hint-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
 
       kbd {
         background: rgba(255, 255, 255, 0.2);
         border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 4px;
-        padding: 3px 7px;
+        border-radius: 3px;
+        padding: 2px 6px;
         font-size: 11px;
         font-family: 'Courier New', monospace;
         font-weight: 600;
         color: #fff;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
       }
     }
   }
@@ -1122,26 +1104,27 @@ const formatDate = (date) => {
 .markdown-editor-container {
   display: flex;
   gap: 28px;
-  height: calc(100vh - 450px);
-  min-height: 650px;
+  height: calc(100vh - 320px);
+  min-height: 750px;
   border: 2px solid #e8e8e8;
   border-radius: 20px;
-  overflow: hidden;
+  overflow: visible; // 改为 visible，让下拉菜单可以显示
   width: 100%;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
   background: #fafbfc;
 
   .editor-pane {
-    flex: 0 0 50%;
+    flex: 1;
     display: flex;
     flex-direction: column;
     border: 2px solid #e8e8e8;
     border-radius: 16px;
-    overflow: hidden;
+    overflow: visible; // 改为 visible
     min-width: 0;
     background: #fff;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     transition: box-shadow 0.3s ease;
+    position: relative; // 添加相对定位
 
     &:hover {
       box-shadow: 0 6px 25px rgba(0, 0, 0, 0.1);
@@ -1506,6 +1489,8 @@ const formatDate = (date) => {
   .el-dialog__body {
     padding-top: 24px;
     padding-bottom: 35px;
+    max-height: none;
+    overflow: visible;
   }
 
   .el-form {
@@ -1517,6 +1502,16 @@ const formatDate = (date) => {
       width: 100%;
     }
   }
+}
+
+// 全局：确保下拉菜单能够正确显示
+:deep(.el-select-dropdown) {
+  z-index: 9999 !important;
+  max-height: 274px !important;
+}
+
+:deep(.el-popper) {
+  z-index: 9999 !important;
 }
 
 .dialog-header {
