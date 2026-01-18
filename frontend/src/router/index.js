@@ -101,7 +101,15 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    // 如果有保存的位置（比如通过浏览器后退按钮），则返回到该位置
+    if (savedPosition) {
+      return savedPosition
+    }
+    // 否则滚动到顶部
+    return { top: 0, behavior: 'smooth' }
+  }
 })
 
 // 路由守卫

@@ -143,10 +143,22 @@
               <span class="hint-item"><kbd>Ctrl</kbd>+<kbd>K</kbd> 链接</span>
               <span class="hint-item"><kbd>Ctrl</kbd>+<kbd>1~6</kbd> 标题</span>
               <span class="hint-item"><kbd>Ctrl</kbd>+<kbd>Shift+K</kbd> 代码块</span>
+              <!-- 夜间模式切换 -->
+              <div class="theme-toggle-wrapper">
+                <el-button
+                  :icon="darkMode ? Moon : Sunny"
+                  @click="toggleDarkMode"
+                  size="small"
+                  :type="darkMode ? 'primary' : 'default'"
+                  class="theme-toggle-btn"
+                >
+                  {{ darkMode ? '夜间模式' : '日间模式' }}
+                </el-button>
+              </div>
             </div>
           </div>
 
-          <div class="markdown-editor-container">
+          <div class="markdown-editor-container" :class="{ 'dark-mode': darkMode }">
             <div class="editor-pane">
               <div class="pane-header">
                 <span>📝 编辑区</span>
@@ -154,10 +166,12 @@
               <el-input
                 v-model="documentForm.content"
                 type="textarea"
-                placeholder="请输入Markdown格式的文档内容..."
+                placeholder="请输入Markdown格式的文档内容... 支持直接粘贴图片（Ctrl+V）"
                 @input="updatePreview"
                 @keydown="handleKeydown"
+                @paste="handlePaste"
                 class="editor-textarea"
+                ref="editorTextarea"
               />
             </div>
             <div class="preview-pane">
@@ -263,9 +277,9 @@ console.log('Hello World');
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { docAPI } from '@/api'
+import { docAPI, fileAPI } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, View, Star, ChatDotRound, Clock, ArrowLeft } from '@element-plus/icons-vue'
+import { Plus, Search, View, Star, ChatDotRound, Clock, ArrowLeft, Moon, Sunny } from '@element-plus/icons-vue'
 import MarkdownIt from 'markdown-it'
 import markdownItTaskLists from 'markdown-it-task-lists'
 import markdownItSub from 'markdown-it-sub'
@@ -309,6 +323,13 @@ const documentForm = ref({
 })
 const renderedContent = ref('')
 const md = ref(null)
+const editorTextarea = ref(null)
+
+// 夜间模式
+const darkMode = ref(false)
+const toggleDarkMode = () => {
+  darkMode.value = !darkMode.value
+}
 
 // 初始化 Markdown-it（带表格支持）
 const initMarkdown = async () => {
@@ -348,6 +369,22 @@ const initMarkdown = async () => {
       .use(markdownItFootnote)
       .use(markdownItDeflist)
 
+    // 过滤本地 file:// 图片链接，防止加载错误
+    const defaultRender = instance.renderer.rules.image || function(tokens, idx, options, env, self) {
+      return self.renderToken(tokens, idx, options)
+    }
+    instance.renderer.rules.image = function (tokens, idx, options, env, self) {
+      const token = tokens[idx]
+      const srcIndex = token.attrIndex('src')
+      if (srcIndex >= 0) {
+        const src = token.attrs[srcIndex][1]
+        if (src.startsWith('file://')) {
+          return ''
+        }
+      }
+      return defaultRender(tokens, idx, options, env, self)
+    }
+
     md.value = instance
   } catch (error) {
     console.error('加载表格插件失败，使用基础配置:', error)
@@ -375,6 +412,22 @@ const initMarkdown = async () => {
     .use(markdownItAbbr)
     .use(markdownItFootnote)
     .use(markdownItDeflist)
+
+    // 过滤本地 file:// 图片链接
+    const defaultRender2 = instance.renderer.rules.image || function(tokens, idx, options, env, self) {
+      return self.renderToken(tokens, idx, options)
+    }
+    instance.renderer.rules.image = function (tokens, idx, options, env, self) {
+      const token = tokens[idx]
+      const srcIndex = token.attrIndex('src')
+      if (srcIndex >= 0) {
+        const src = token.attrs[srcIndex][1]
+        if (src.startsWith('file://')) {
+          return ''
+        }
+      }
+      return defaultRender2(tokens, idx, options, env, self)
+    }
 
     md.value = instance
   }
@@ -484,7 +537,28 @@ const handleKeydown = (event) => {
   const { ctrlKey, metaKey, shiftKey, key, altKey } = event
   const cmdOrCtrl = ctrlKey || metaKey // Windows: Ctrl, Mac: Cmd
 
-  // 如果没有按 Ctrl/Cmd，不处理
+  // Tab 键：插入 2 个空格缩进
+  if (key === 'Tab' && !ctrlKey && !metaKey && !altKey) {
+    event.preventDefault()
+    const textarea = event.target
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const text = documentForm.value.content
+
+    // 插入 2 个空格
+    const newText = text.substring(0, start) + '  ' + text.substring(end)
+    documentForm.value.content = newText
+
+    // 恢复焦点并设置光标位置
+    setTimeout(() => {
+      textarea.focus()
+      textarea.setSelectionRange(start + 2, start + 2)
+    }, 0)
+    updatePreview()
+    return
+  }
+
+  // 如果没有按 Ctrl/Cmd，不处理其他键
   if (!cmdOrCtrl) return
 
   // Ctrl/Cmd + B: 粗体
@@ -550,11 +624,33 @@ const handleKeydown = (event) => {
     return
   }
 
-  // Ctrl/Cmd + 1-6: 标题
+  // Ctrl/Cmd + 1-6: 标题（应用到整行，类似 Typora）
   if (!shiftKey && !altKey && key >= '1' && key <= '6') {
     event.preventDefault()
     const level = parseInt(key)
-    insertMarkdown('#'.repeat(level) + ' ')
+    const textarea = event.target
+    const start = textarea.selectionStart
+    const text = documentForm.value.content
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1
+    const lineEnd = text.indexOf('\n', start)
+    const line = text.substring(lineStart, lineEnd === -1 ? text.length : lineEnd)
+
+    // 移除行首现有的标题格式
+    let newLine = line.replace(/^#{1,6}\s*/, '')
+
+    // 添加新的标题格式
+    newLine = '#'.repeat(level) + ' ' + newLine
+
+    const newText = text.substring(0, lineStart) + newLine + text.substring(lineEnd === -1 ? text.length : lineEnd)
+    documentForm.value.content = newText
+    updatePreview()
+
+    // 恢复光标到行尾
+    setTimeout(() => {
+      const newCursorPos = lineStart + newLine.length
+      textarea.focus()
+      textarea.setSelectionRange(newCursorPos, newCursorPos)
+    }, 0)
     return
   }
 
@@ -798,6 +894,102 @@ const insertTable = () => {
 | 内容4 | 内容5 | 内容6 |
 `
   insertMarkdown(tableTemplate)
+}
+
+// 处理粘贴事件 - 支持粘贴图片自动上传
+const handlePaste = async (event) => {
+  const items = event.clipboardData?.items
+  if (!items) return
+
+  // 检查剪贴板中是否有图片
+  let imageFile = null
+  for (const item of items) {
+    if (item.type.indexOf('image') !== -1) {
+      imageFile = item.getAsFile()
+      break
+    }
+  }
+
+  // 如果有图片，阻止默认粘贴行为，改为上传图片
+  if (imageFile) {
+    event.preventDefault()
+
+    // 获取光标位置
+    const textarea = event.target
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const text = documentForm.value.content
+
+    // 在光标位置插入上传中的提示
+    const placeholder = `![上传中...](${Date.now()})`
+    documentForm.value.content = text.substring(0, start) + placeholder + text.substring(end)
+
+    try {
+      // 上传图片
+      const res = await fileAPI.uploadImage(imageFile)
+      if (res.code === 200) {
+        // 替换为实际的图片 URL
+        const imageMarkdown = `![图片](${res.data.url})`
+        documentForm.value.content = documentForm.value.content.replace(placeholder, imageMarkdown)
+        updatePreview()
+
+        // 移动光标到图片后面
+        setTimeout(() => {
+          const newPosition = start + imageMarkdown.length
+          textarea.focus()
+          textarea.setSelectionRange(newPosition, newPosition)
+        }, 0)
+      } else {
+        throw new Error(res.msg || '上传失败')
+      }
+    } catch (error) {
+      console.error('图片上传失败:', error)
+      ElMessage.error('图片上传失败: ' + (error.message || '未知错误'))
+      // 移除上传中的占位符
+      documentForm.value.content = documentForm.value.content.replace(placeholder, '')
+      updatePreview()
+    }
+    return
+  }
+
+  // 检查粘贴的文本是否包含本地文件路径（Typora 等编辑器）
+  const textData = event.clipboardData?.getData('text')
+  if (textData && textData.includes('file://')) {
+    // 阻止默认粘贴，我们自己处理
+    event.preventDefault()
+
+    const textarea = event.target
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const currentText = documentForm.value.content
+
+    // 过滤掉所有 file:// 协议的链接
+    const cleanedText = textData.replace(/!\[([^\]]*)\]\(file:\/\/[^\)]+\)/gi, '')
+                               .replace(/\[([^\]]+)\]\(file:\/\/[^\)]+\)/gi, '$1')
+
+    // 插入清理后的文本
+    const newText = currentText.substring(0, start) + cleanedText + currentText.substring(end)
+    documentForm.value.content = newText
+
+    // 更新预览
+    updatePreview()
+
+    // 恢复光标位置
+    setTimeout(() => {
+      const newPosition = start + cleanedText.length
+      textarea.focus()
+      textarea.setSelectionRange(newPosition, newPosition)
+    }, 0)
+
+    // 如果有内容被过滤，提示用户
+    if (cleanedText !== textData) {
+      ElMessage.warning({
+        message: '本地图片路径已被过滤。请直接复制图片后粘贴（Ctrl+V），图片会自动上传。',
+        duration: 4000,
+        showClose: true
+      })
+    }
+  }
 }
 
 const formatDate = (date) => {
@@ -1119,12 +1311,12 @@ const formatDate = (date) => {
     flex-direction: column;
     border: 2px solid #e8e8e8;
     border-radius: 16px;
-    overflow: visible; // 改为 visible
+    overflow: hidden;
     min-width: 0;
     background: #fff;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     transition: box-shadow 0.3s ease;
-    position: relative; // 添加相对定位
+    position: relative;
 
     &:hover {
       box-shadow: 0 6px 25px rgba(0, 0, 0, 0.1);
@@ -1262,6 +1454,27 @@ const formatDate = (date) => {
   color: #333;
   line-height: 1.9;
   font-size: 15px;
+
+  /* 保留换行和空格 */
+  :deep(*) {
+    white-space: pre-wrap;
+  }
+
+  /* 图片自适应大小 */
+  :deep(img) {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 16px auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+
+    &:hover {
+      transform: scale(1.02);
+    }
+  }
 
   /* 标题 */
   :deep(h1),
@@ -1612,6 +1825,196 @@ const formatDate = (date) => {
 
   tr:hover td {
     background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+  }
+}
+
+// 主题切换按钮样式
+.shortcut-hint {
+  .theme-toggle-wrapper {
+    margin-left: auto;
+  }
+
+  .theme-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+// 夜间模式样式 - 参考 Typora Night 主题
+.markdown-editor-container.dark-mode {
+  background: #252526;
+  border-color: #3E3E42;
+
+  .editor-pane {
+    background: #1E1E1E;
+    border-color: #3E3E42;
+
+    .pane-header {
+      background: linear-gradient(135deg, #2D2D30 0%, #1E1E1E 100%);
+      color: #E8E8E8;
+    }
+
+    :deep(.el-textarea__inner) {
+      background: #252526 !important;
+      color: #D4D4D4 !important;
+      caret-color: #E8E8E8;
+
+      &::placeholder {
+        color: #6E6E6E !important;
+      }
+
+      &:focus {
+        background: #1E1E1E !important;
+      }
+    }
+  }
+
+  .preview-pane {
+    background: #1E1E1E;
+    border-color: #3E3E42;
+
+    .pane-header {
+      background: linear-gradient(135deg, #2D2D30 0%, #1E1E1E 100%);
+      color: #E8E8E8;
+    }
+
+    .preview-content {
+      background: #252526;
+      color: #D4D4D4;
+
+      // 标题
+      :deep(h1) {
+        color: #E8E8E8;
+        border-bottom-color: #3E3E42;
+      }
+
+      :deep(h2) {
+        color: #E8E8E8;
+        border-bottom-color: #3E3E42;
+      }
+
+      :deep(h3),
+      :deep(h4),
+      :deep(h5),
+      :deep(h6) {
+        color: #DCDCDC;
+      }
+
+      :deep(p) {
+        color: #D4D4D4;
+      }
+
+      :deep(code) {
+        background: #1E1E1E;
+        color: #D7BA7D;
+        border: 1px solid #3E3E42;
+      }
+
+      :deep(pre) {
+        background: #1E1E1E;
+        border: 1px solid #3E3E42;
+
+        code {
+          background: transparent;
+          color: #D4D4D4;
+        }
+      }
+
+      :deep(blockquote) {
+        border-left-color: #6B8E23;
+        color: #808080;
+        background: rgba(107, 142, 35, 0.1);
+      }
+
+      :deep(table) {
+        border-color: #3E3E42;
+
+        th, td {
+          border-color: #3E3E42;
+          color: #D4D4D4;
+        }
+
+        th {
+          background: #2D2D30;
+          color: #E8E8E8;
+        }
+
+        tr:nth-child(even) {
+          background: rgba(255, 255, 255, 0.03);
+        }
+
+        tr:hover {
+          background: rgba(255, 255, 255, 0.06);
+        }
+      }
+
+      :deep(a) {
+        color: #4A90E2;
+
+        &:hover {
+          color: #5DA3F0;
+          text-decoration: underline;
+        }
+      }
+
+      :deep(ul),
+      :deep(ol) {
+        color: #D4D4D4;
+      }
+
+      :deep(li) {
+        color: #D4D4D4;
+
+        &::marker {
+          color: #808080;
+        }
+      }
+
+      :deep(hr) {
+        border-color: #3E3E42;
+      }
+
+      :deep(strong) {
+        color: #E8E8E8;
+        font-weight: 600;
+      }
+
+      :deep(em) {
+        color: #DCDCDC;
+      }
+
+      :deep(img) {
+        background: #1E1E1E;
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 16px auto;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+
+        &:hover {
+          transform: scale(1.02);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+      }
+
+      :deep(del),
+      :deep(s) {
+        color: #808080;
+      }
+
+      :deep(.task-list-item-checkbox) {
+        background-color: #3E3E42;
+        border-color: #6E6E6E;
+
+        &:checked {
+          background-color: #4A90E2;
+          border-color: #4A90E2;
+        }
+      }
+    }
   }
 }
 </style>

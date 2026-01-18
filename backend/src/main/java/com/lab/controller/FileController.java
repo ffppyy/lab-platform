@@ -36,9 +36,6 @@ public class FileController {
     @Value("${file.upload-path:./uploads/}")
     private String uploadPath;
 
-    @Value("${file.access-url:http://localhost:8080/api/file/}")
-    private String accessUrl;
-
     /**
      * 上传图片
      */
@@ -81,8 +78,8 @@ public class FileController {
             Path filePath = Paths.get(fullPath + filename);
             Files.copy(file.getInputStream(), filePath);
 
-            // 返回访问URL
-            String fileUrl = accessUrl + relativePath + filename;
+            // 返回相对路径（/api/file 是 context-path + 资源映射路径）
+            String fileUrl = "/api/file/" + relativePath + filename;
 
             Map<String, String> data = new HashMap<>();
             data.put("url", fileUrl);
@@ -138,8 +135,8 @@ public class FileController {
             Path filePath = Paths.get(fullPath + filename);
             Files.copy(file.getInputStream(), filePath);
 
-            // 返回访问URL
-            String fileUrl = accessUrl + relativePath + filename;
+            // 返回相对路径（/api/file 是 context-path + 资源映射路径）
+            String fileUrl = "/api/file/" + relativePath + filename;
 
             Map<String, String> data = new HashMap<>();
             data.put("url", fileUrl);

@@ -81,6 +81,8 @@ export const docAPI = {
   deleteDocument: (id) => request.delete(`/doc/documents/${id}`),
   searchDocuments: (params) => request.get('/doc/search', { params }),
   getUserDocuments: (userId, params) => request.get(`/doc/documents/user/${userId}`, { params }),
+  // 文档版本相关
+  getDocumentVersions: (id) => request.get(`/doc/documents/${id}/versions`),
   // 文档投票相关
   getUserVote: (documentId) => request.get(`/doc/documents/${documentId}/vote`),
   vote: (documentId, voteType) => request.post(`/doc/documents/${documentId}/vote`, null, { params: { voteType } }),

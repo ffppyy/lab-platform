@@ -21,6 +21,11 @@
       </div>
     </div>
 
+    <!-- 图片预览遮罩 -->
+    <div v-if="previewImage" class="image-preview-mask" @click="closePreview">
+      <img :src="previewImage" @click.stop />
+    </div>
+
     <div class="content">
       <div v-loading="loading" class="moments">
         <div
@@ -58,6 +63,7 @@
               :key="idx"
               :src="img"
               alt="图片"
+              @click="openPreview(img)"
             />
           </div>
 
@@ -344,6 +350,7 @@ const publishing = ref(false)
 const uploadRef = ref(null)
 const imageFileList = ref([]) // 存储上传的文件对象
 const uploadingImages = ref(false) // 是否正在上传图片
+const previewImage = ref('') // 当前预览的图片URL
 
 const publishForm = ref({
   content: '',
@@ -618,6 +625,16 @@ const formatTime = (time) => {
   if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`
   if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`
   return date.toLocaleDateString('zh-CN')
+}
+
+// 打开图片预览
+const openPreview = (imageUrl) => {
+  previewImage.value = imageUrl
+}
+
+// 关闭图片预览
+const closePreview = () => {
+  previewImage.value = ''
 }
 
 // 评论相关方法
@@ -1484,5 +1501,27 @@ const handleDeleteMoment = async (momentId) => {
   font-size: 12px;
   color: #999;
   line-height: 1.5;
+}
+
+// 图片预览遮罩
+.image-preview-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  cursor: pointer;
+
+  img {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+    cursor: default;
+  }
 }
 </style>

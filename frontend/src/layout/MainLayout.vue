@@ -89,7 +89,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { useNotificationStore } from '@/store/notification'
@@ -120,6 +120,17 @@ const handleVisibilityChange = () => {
     notificationStore.fetchUnreadCount()
   }
 }
+
+// 监听路由变化，重置滚动位置
+watch(() => route.path, async () => {
+  await nextTick()
+  setTimeout(() => {
+    const mainContent = document.querySelector('.main-content')
+    if (mainContent) {
+      mainContent.scrollTop = 0
+    }
+  }, 100)
+})
 
 onMounted(() => {
   notificationStore.fetchUnreadCount()

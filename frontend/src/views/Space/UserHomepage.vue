@@ -591,8 +591,7 @@ onMounted(async () => {
     .real-name {
       margin: 0 0 8px 0;
       font-size: 14px;
-      color: #667eea;
-      opacity: 0.8;
+      color: rgba(255, 255, 255, 0.9);
       font-weight: 500;
     }
 

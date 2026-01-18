@@ -373,8 +373,8 @@ public class AuthController {
             // 注意：这里需要同时更新 User 表和 UserProfile 表
             // 简化起见，这里只返回URL，前端需要再调用更新接口
 
-            // 构建访问URL
-            String fileUrl = "http://localhost:8080/api/file/" + relativePath + filename;
+            // 构建相对路径URL（/api/file 是 context-path + 资源映射路径）
+            String fileUrl = "/api/file/" + relativePath + filename;
 
             Map<String, String> data = new HashMap<>();
             data.put("url", fileUrl);

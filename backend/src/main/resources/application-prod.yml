@@ -1,34 +1,57 @@
-spring:
-  datasource:
-    url: jdbc:mysql://mysql:3306/lab_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: root123456
-
-  jackson:
-    date-format: yyyy-MM-dd HH:mm:ss
-    time-zone: Asia/Shanghai
-
-mybatis-plus:
-  configuration:
-    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
-
 server:
   port: 8080
+  servlet:
+    context-path: /api
 
-knife4j:
-  production: true
+spring:
+  mvc:
+    path match:
+      matching-strategy: ant_path_matcher
+  datasource:
+    url: jdbc:mysql://localhost:3306/lab_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: czk
+    password: A1029384756a
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 50MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
 
+# JWT 配置
 jwt:
-  secret: ${JWT_SECRET:lab-platform-production-secret-key-change-this}
+  secret: lab-platform-secret-key-2024-very-long-secret-key-for-jwt-token-generation
   expiration: 604800000
 
-file:
-  upload-path: /app/uploads/
-  access-url: http://localhost:8080/api/file/
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
 
+# 文件上传配置
+file:
+  upload-path: /opt/lab-platform/uploads/
+  access-url: http://47.110.55.26:8080/api/file/
+
+# 注册口令配置
+lab:
+  register:
+    invite-code: "行散而神不散"
+
+# Swagger 配置（生产环境禁用）
+springfox:
+  documentation:
+    enabled: false
+    swagger-ui:
+      enabled: false
+
+# 日志配置
 logging:
   level:
-    com.lab: info
-    com.lab.mapper: info
-  file:
-    name: /app/logs/lab-platform.log
+    com.lab: INFO

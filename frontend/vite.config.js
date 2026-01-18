@@ -3,7 +3,23 @@ import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    {
+      name: 'markdown-it-punycode-fix',
+      enforce: 'pre',
+      transform(code, id) {
+        // Fix punycode require in markdown-it and related packages
+        if (id.includes('markdown-it') || id.includes('linkify-it')) {
+          // Replace punycode require with a stub
+          const punycodeRequire = /require\(['"]punycode['"]\)/g
+          if (punycodeRequire.test(code)) {
+            return code.replace(punycodeRequire, '({ toASCII: (s) => s, toUnicode: (s) => s, encode: (s) => s, decode: (s) => s })')
+          }
+        }
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src')
