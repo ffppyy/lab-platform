@@ -1,4 +1,4 @@
-FROM maven:3.8-openjdk-17 AS builder
+FROM maven:3.8-eclipse-temurin-17 AS builder
 
 WORKDIR /app
 
@@ -7,7 +7,7 @@ COPY src ./src
 
 RUN mvn clean package -DskipTests
 
-FROM openjdk:17-jre-slim
+FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
