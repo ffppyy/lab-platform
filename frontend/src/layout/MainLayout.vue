@@ -1,7 +1,7 @@
 <template>
   <el-container class="main-layout">
     <!-- 侧边栏 -->
-    <el-aside width="240px" class="sidebar">
+    <el-aside :width="sidebarWidth" class="sidebar">
       <div class="logo">
         <h2>实验室协作平台</h2>
       </div>
@@ -111,6 +111,23 @@ const notificationStore = useNotificationStore()
 const activeMenu = computed(() => route.path)
 const userInfo = computed(() => userStore.userInfo)
 const unreadCount = computed(() => notificationStore.unreadCount)
+
+// 动态计算侧边栏宽度（基于昵称长度）
+const sidebarWidth = computed(() => {
+  const nickname = userInfo.value?.nickname || userInfo.value?.username || ''
+  // 基础宽度 240px
+  const baseWidth = 240
+  // 计算昵称需要的宽度（每个字符约 14px，中文字符更宽）
+  const charWidth = 14
+  const estimatedWidth = nickname.length * charWidth
+  // 可用宽度 = 侧边栏宽度 - 头像(44px) - gap(12px) - 箭头(20px) - padding(30px)
+  const availableForName = 240 - 44 - 12 - 20 - 30
+  // 如果昵称超出可用宽度，增加侧边栏宽度
+  const extraWidth = Math.max(0, estimatedWidth - availableForName)
+  // 限制最大宽度 400px
+  const finalWidth = Math.min(baseWidth + extraWidth, 400)
+  return `${finalWidth}px`
+})
 
 let pollingTimer = null
 
@@ -342,8 +359,6 @@ const handleCommand = async (command) => {
         font-weight: 600;
         color: white;
         margin-bottom: 2px;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
       }
 

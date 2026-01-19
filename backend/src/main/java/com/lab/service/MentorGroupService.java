@@ -45,6 +45,7 @@ public class MentorGroupService extends ServiceImpl<MentorGroupMapper, MentorGro
             User user = userService.getById(profile.getUserId());
             if (user != null) {
                 profile.setUsername(user.getUsername());
+                profile.setNickname(user.getNickname());
                 profile.setRealName(user.getRealName());
                 profile.setEmail(user.getEmail());
                 profile.setPhone(user.getPhone());

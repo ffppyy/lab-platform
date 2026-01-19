@@ -118,8 +118,10 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
         Map<Long, User> userMap = users.stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
-        // 批量查询用户资料
-        List<UserProfile> profiles = userProfileService.listByIds(authorIds);
+        // 批量查询用户资料（注意：UserProfile 的主键是 id，不是 userId，所以不能用 listByIds）
+        List<UserProfile> profiles = userProfileService.lambdaQuery()
+                .in(UserProfile::getUserId, authorIds)
+                .list();
         Map<Long, UserProfile> profileMap = profiles.stream()
                 .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
 

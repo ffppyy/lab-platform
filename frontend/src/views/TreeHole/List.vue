@@ -55,11 +55,11 @@
 
           <div class="post-actions">
             <span @click="handleVote(post.id, 1)" :class="{ voted: post.userVoteType === 1 }">
-              <el-icon><Select /></el-icon>
+              <span class="emoji-icon">👍</span>
               {{ post.upvoteCount }}
             </span>
             <span @click="handleVote(post.id, 2)" :class="{ voted: post.userVoteType === 2 }">
-              <el-icon><CloseBold /></el-icon>
+              <span class="emoji-icon">👎</span>
               {{ post.downvoteCount }}
             </span>
             <span @click="toggleComments(post.id)">
@@ -205,7 +205,7 @@
 import { ref, onMounted } from 'vue'
 import { treeHoleAPI } from '@/api'
 import { ElMessage } from 'element-plus'
-import { Star, Select, CloseBold, ChatDotRound, Plus, Warning, Search } from '@element-plus/icons-vue'
+import { Star, ChatDotRound, Plus, Warning, Search } from '@element-plus/icons-vue'
 
 const posts = ref([])
 const loading = ref(false)
@@ -647,6 +647,10 @@ const getTypeColor = (type) => {
     display: flex;
     gap: 35px;
     color: #999;
+    padding: 10px 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-top: 15px;
 
     span {
       display: flex;
@@ -676,6 +680,10 @@ const getTypeColor = (type) => {
       }
 
       .el-icon {
+        font-size: 18px;
+      }
+
+      .emoji-icon {
         font-size: 18px;
       }
     }
