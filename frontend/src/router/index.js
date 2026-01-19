@@ -84,6 +84,12 @@ const routes = [
         meta: { title: '生日祝福' }
       },
       {
+        path: 'snowball',
+        name: 'Snowball',
+        component: () => import('@/views/Game/Snowball.vue'),
+        meta: { title: '打雪仗' }
+      },
+      {
         path: 'notifications',
         name: 'Notifications',
         component: () => import('@/views/Notification/List.vue'),

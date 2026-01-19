@@ -34,6 +34,10 @@
           <el-icon><Present /></el-icon>
           <span>生日祝福</span>
         </el-menu-item>
+        <el-menu-item index="/snowball">
+          <el-icon><IceCream /></el-icon>
+          <span>打雪仗</span>
+        </el-menu-item>
       </el-menu>
 
       <!-- 用户信息区域 -->
@@ -100,7 +104,8 @@ import {
   Setting,
   SwitchButton,
   ArrowDown,
-  Bell
+  Bell,
+  IceCream
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
