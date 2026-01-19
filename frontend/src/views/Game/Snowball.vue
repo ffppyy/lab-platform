@@ -14,13 +14,16 @@
       </div>
       <div class="game-info">
         <h1>⛄ 打雪仗 ⛄</h1>
-        <div class="score" v-if="gameMode === 'single'">{{ winCount }}胜</div>
+        <div class="score" v-if="gameMode === 'single'">关卡 {{ currentLevel }}</div>
+        <div class="enemies-count" v-if="gameMode === 'single' && gameStarted">
+          剩余敌人: {{ remainingEnemies }}
+        </div>
         <div class="mode-badge" v-if="gameMode === 'multi'">{{ isMultiPlayer ? '多人对战' : '匹配中...' }}</div>
       </div>
-      <div class="health-bar enemy-health">
+      <div class="health-bar enemy-health" v-if="gameMode === 'multi'">
         <div class="health-label">
-          <span>{{ gameMode === 'multi' ? opponentName : '电脑' }}</span>
-          <span class="icon">{{ gameMode === 'multi' ? '🧑' : '🤖' }}</span>
+          <span>{{ opponentName }}</span>
+          <span class="icon">🧑</span>
         </div>
         <div class="health-bar-bg">
           <div class="health-bar-fill" :style="{ width: enemyHealth + '%', background: enemyHealthColor }"></div>
@@ -49,7 +52,7 @@
         </div>
         <div class="buttons">
           <el-button
-            v-if="!gameStarted && !isMatching"
+            v-if="!gameStarted && !isMatching && !showLevelSelect"
             type="primary"
             @click="openModeSelect"
           >
@@ -69,20 +72,43 @@
           >
             重新开始
           </el-button>
-          <el-select v-if="gameMode === 'single'" v-model="difficulty" style="width: 100px" :disabled="gameStarted">
-            <el-option label="简单" :value="1"></el-option>
-            <el-option label="普通" :value="2"></el-option>
-            <el-option label="困难" :value="3"></el-option>
-          </el-select>
           <el-button v-if="gameMode === 'multi' && !gameStarted && !isMatching" @click="switchMode">
             切换单人
           </el-button>
-          <el-button v-if="gameMode === 'single' && !gameStarted" @click="switchMode">
+          <el-button v-if="gameMode === 'single' && !gameStarted && !isMatching" @click="openLevelSelect">
+            选择关卡
+          </el-button>
+          <el-button v-if="gameMode === 'single' && !gameStarted && !isMatching" @click="switchMode">
             切换多人
           </el-button>
         </div>
       </div>
     </div>
+
+    <!-- 关卡选择弹窗 -->
+    <el-dialog v-model="showLevelSelect" title="选择关卡" width="600px" class="level-select-dialog">
+      <div class="level-grid">
+        <div
+          v-for="level in levels"
+          :key="level.id"
+          class="level-card"
+          :class="{ 'locked': level.id > unlockedLevels, 'current': level.id === currentLevel }"
+          @click="selectLevel(level.id)"
+        >
+          <div class="level-lock" v-if="level.id > unlockedLevels">🔒</div>
+          <div class="level-number">{{ level.id }}</div>
+          <div class="level-name">{{ level.name }}</div>
+          <div class="level-desc">{{ level.description }}</div>
+          <div class="level-info">
+            <span>❄️ × {{ level.enemyCount }}</span>
+            <span>⚡ {{ ['简单', '普通', '困难', '专家', '地狱'][level.id - 1] }}</span>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showLevelSelect = false">取消</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 游戏结束弹窗 -->
     <el-dialog
@@ -98,6 +124,7 @@
       </div>
       <template #footer>
         <el-button type="primary" @click="playAgain">再来一局</el-button>
+        <el-button @click="nextLevel" v-if="gameMode === 'single' && playerHealth > 0 && currentLevel < levels.length">下一关</el-button>
         <el-button @click="backToMenu">返回菜单</el-button>
       </template>
     </el-dialog>
@@ -141,31 +168,55 @@ const listenersRegistered = ref(false)
 const canvasWidth = ref(1600)
 const canvasHeight = ref(800)
 
+// 关卡系统配置
+const levels = [
+  { id: 1, name: '第1关', enemyCount: 1, enemySpeed: 2, accuracy: 60, chargeRate: 0, throwCooldown: 100, description: '新手试炼' },
+  { id: 2, name: '第2关', enemyCount: 2, enemySpeed: 2.5, accuracy: 45, chargeRate: 0.3, throwCooldown: 90, description: '双人挑战' },
+  { id: 3, name: '第3关', enemyCount: 3, enemySpeed: 3, accuracy: 30, chargeRate: 0.5, throwCooldown: 80, description: '三方混战' },
+  { id: 4, name: '第4关', enemyCount: 4, enemySpeed: 3.5, accuracy: 20, chargeRate: 0.7, throwCooldown: 70, description: '四面楚歌' },
+  { id: 5, name: '第5关', enemyCount: 5, enemySpeed: 4, accuracy: 10, chargeRate: 0.9, throwCooldown: 60, description: '终极考验' }
+]
+
+// 已解锁关卡（从localStorage读取）
+const unlockedLevels = ref(JSON.parse(localStorage.getItem('snowball_unlocked') || '1'))
+
+// 当前选择的关卡
+const currentLevel = ref(1)
+const showLevelSelect = ref(false)
+
 // 游戏状态
 const gameStarted = ref(false)
 const showGameOver = ref(false)
-const difficulty = ref(2) // 1=简单, 2=普通, 3=困难
+const difficulty = ref(2) // 保留用于多人模式
 const winCount = ref(0)
 
 // 血量
 const playerHealth = ref(100)
-const enemyHealth = ref(100)
 const maxHealth = 100
 const damagePerHit = 5
 
+// 敌人数组（人机模式使用）
+const enemies = ref([])
+
 // 用户信息
 const userName = computed(() => userStore.userInfo?.nickname || userStore.userInfo?.username || '玩家')
+
+// 剩余敌人数（人机模式）
+const remainingEnemies = computed(() => enemies.value.filter(e => e.hp > 0).length)
+
+// 多人模式对手血量和位置
+const enemyHealth = ref(100)
+const multiEnemyPosition = ref({ x: 1500, y: 350 }) // 多人模式的对手位置
+const enemyHealthColor = computed(() => {
+  if (enemyHealth.value > 60) return '#4CAF50'
+  if (enemyHealth.value > 30) return '#FF9800'
+  return '#f44336'
+})
 
 // 血量颜色
 const playerHealthColor = computed(() => {
   if (playerHealth.value > 60) return '#4CAF50'
   if (playerHealth.value > 30) return '#FF9800'
-  return '#f44336'
-})
-
-const enemyHealthColor = computed(() => {
-  if (enemyHealth.value > 60) return '#4CAF50'
-  if (enemyHealth.value > 30) return '#FF9800'
   return '#f44336'
 })
 
@@ -182,9 +233,11 @@ const gameResultIcon = computed(() => {
 
 const gameResultMessage = computed(() => {
   if (playerHealth.value <= 0) {
-    return gameMode.value === 'multi' ? `你被 ${opponentName.value} 击败了...` : '你被雪球击败了...'
+    if (gameMode.value === 'multi') return `你被 ${opponentName.value} 击败了...`
+    return `你被雪球击败了...还剩 ${remainingEnemies.value} 个雪人`
   }
-  return gameMode.value === 'multi' ? `你赢得了这场雪仗！击败了 ${opponentName.value}` : '你赢得了这场雪仗！'
+  if (gameMode.value === 'multi') return `你赢得了这场雪仗！击败了 ${opponentName.value}`
+  return `恭喜通关 ${levels[currentLevel.value - 1]?.name}！`
 })
 
 // 画布引用
@@ -204,20 +257,7 @@ const player = ref({
   color: '#4CAF50'
 })
 
-// 敌人（AI或远程玩家）
-const enemy = ref({
-  x: 1500,
-  y: 350,
-  radius: 25,
-  speed: 2,
-  color: '#f44336',
-  targetX: 1500,
-  targetY: 350,
-  moveTimer: 0,
-  throwCooldown: 0
-})
-
-// 远程对手的蓄力状态
+// 远程对手的蓄力状态（多人模式）
 const opponentCharging = ref(false)
 const opponentChargeTime = ref(0)
 
@@ -261,6 +301,26 @@ const openModeSelect = () => {
     startMatching()
   } else {
     // 单人模式，直接开始
+    startGame()
+  }
+}
+
+const openLevelSelect = () => {
+  showLevelSelect.value = true
+}
+
+const selectLevel = (levelId) => {
+  if (levelId > unlockedLevels.value) {
+    ElMessage.warning('请先通过前面的关卡')
+    return
+  }
+  currentLevel.value = levelId
+  showLevelSelect.value = false
+}
+
+const nextLevel = () => {
+  if (currentLevel.value < levels.length) {
+    currentLevel.value++
     startGame()
   }
 }
@@ -334,9 +394,9 @@ const setupWebSocketListeners = () => {
 
   // 对手移动
   snowballWS.on('opponentMove', (data) => {
-    if (enemy.value && data.data) {
-      enemy.value.x = data.data.x
-      enemy.value.y = data.data.y
+    if (multiEnemyPosition.value && data.data) {
+      multiEnemyPosition.value.x = data.data.x
+      multiEnemyPosition.value.y = data.data.y
     }
   })
 
@@ -369,7 +429,7 @@ const setupWebSocketListeners = () => {
   snowballWS.on('opponentHit', (data) => {
     if (data.data) {
       enemyHealth.value = Math.max(0, enemyHealth.value - data.data.damage)
-      createHitParticles(enemy.value.x, enemy.value.y, 15)
+      createHitParticles(multiEnemyPosition.value.x, multiEnemyPosition.value.y, 15)
       checkGameOver()
     }
   })
@@ -406,17 +466,13 @@ const onGameStart = ({ opponent, yourSide }) => {
   opponentName.value = opponent.nickname
   opponentSide.value = yourSide
 
-  // 根据位置设置玩家和敌人初始位置
+  // 根据位置设置玩家和对手初始位置
   if (yourSide === 'left') {
-    player.value.x = 100
-    enemy.value.x = canvasWidth.value - 100
+    multiEnemyPosition.value.x = canvasWidth.value - 100
   } else {
-    player.value.x = canvasWidth.value - 100
-    enemy.value.x = 100
+    multiEnemyPosition.value.x = 100
   }
-
-  player.value.y = canvasHeight.value / 2
-  enemy.value.y = canvasHeight.value / 2
+  multiEnemyPosition.value.y = canvasHeight.value / 2
 
   isMultiPlayer.value = true
   startGame()
@@ -585,9 +641,40 @@ const drawBackground = () => {
 }
 
 // 绘制雪人角色
-const drawCharacter = (char, isPlayer = true, chargingBallRadius = 0) => {
+const drawCharacter = (char, isPlayer = true, chargingBallRadius = 0, hp = 100, maxHp = 100) => {
   ctx.save()
   ctx.translate(char.x, char.y)
+
+  // 绘制血条（敌人）
+  if (!isPlayer && hp !== undefined) {
+    const barWidth = 50
+    const barHeight = 6
+    const barY = -char.radius - 20
+
+    // 血条背景
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'
+    ctx.beginPath()
+    ctx.roundRect(-barWidth / 2 - 1, barY - 1, barWidth + 2, barHeight + 2, 4)
+    ctx.fill()
+
+    // 血量颜色
+    const hpPercent = hp / maxHp
+    let hpColor = '#4CAF50'
+    if (hpPercent <= 0.3) hpColor = '#f44336'
+    else if (hpPercent <= 0.6) hpColor = '#FF9800'
+
+    // 血量填充
+    ctx.fillStyle = hpColor
+    ctx.beginPath()
+    ctx.roundRect(-barWidth / 2, barY, barWidth * hpPercent, barHeight, 3)
+    ctx.fill()
+
+    // 血量文字
+    ctx.fillStyle = '#FFF'
+    ctx.font = 'bold 10px Arial'
+    ctx.textAlign = 'center'
+    ctx.fillText(`${hp}/${maxHp}`, 0, barY - 4)
+  }
 
   // 阴影
   ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'
@@ -899,13 +986,27 @@ const draw = () => {
     ? minBallRadius + (chargeTime.value / maxChargeTime) * (maxBallRadius - minBallRadius)
     : 0
 
-  // 对手蓄力状态
-  const opponentChargeRadius = opponentCharging.value && isMultiPlayer.value
-    ? minBallRadius + (opponentChargeTime.value / maxChargeTime) * (maxBallRadius - minBallRadius)
-    : 0
-
+  // 绘制玩家
   drawCharacter(player.value, true, currentChargeRadius)
-  drawCharacter(enemy.value, false, opponentChargeRadius)
+
+  // 绘制敌人
+  if (isMultiPlayer.value) {
+    // 多人模式：绘制单个对手
+    const opponentChargeRadius = opponentCharging.value
+      ? minBallRadius + (opponentChargeTime.value / maxChargeTime) * (maxBallRadius - minBallRadius)
+      : 0
+    drawCharacter(multiEnemyPosition.value, false, opponentChargeRadius, enemyHealth.value, 100)
+  } else {
+    // 单人模式：绘制所有活着的敌人
+    enemies.value.forEach(enemy => {
+      if (enemy.hp > 0) {
+        const chargeRadius = enemy.isCharging
+          ? minBallRadius + (enemy.chargeTime / maxChargeTime) * (maxBallRadius - minBallRadius)
+          : 0
+        drawCharacter(enemy, false, chargeRadius, enemy.hp, enemy.maxHp)
+      }
+    })
+  }
 
   drawStartMessage()
 }
@@ -940,7 +1041,10 @@ const updatePlayer = () => {
   if (keys.space && playerThrowCooldown.value <= 0 && !isCharging.value) {
     isCharging.value = true
     chargeTime.value = 0
-    chargeSource.value = 'keyboard'
+    // 只有在 chargeSource 不是 mouse 时才设置为 keyboard
+    if (chargeSource.value !== 'mouse') {
+      chargeSource.value = 'keyboard'
+    }
   }
 
   if (isCharging.value) {
@@ -956,45 +1060,128 @@ const updatePlayer = () => {
 }
 
 // 更新敌人AI（仅单人模式）
-const updateEnemy = () => {
+const updateEnemies = () => {
   if (isMultiPlayer.value) return // 多人模式不需要AI
 
-  const e = enemy.value
-  const speedMap = { 1: 2, 2: 3.5, 3: 5 }
-  e.speed = speedMap[difficulty.value]
+  const levelConfig = levels[currentLevel.value - 1]
 
-  e.moveTimer--
-  if (e.moveTimer <= 0) {
-    const predictY = player.value.y + (Math.random() - 0.5) * 100
-    const predictX = player.value.x + (Math.random() - 0.5) * 200
-    e.targetY = Math.max(e.radius + 80, Math.min(canvasHeight.value - e.radius - 80, predictY))
-    e.targetX = Math.max(e.radius + 20, Math.min(canvasWidth.value - e.radius - 20, predictX))
-    e.moveTimer = 30 + Math.random() * 60
-  }
+  enemies.value.forEach(enemy => {
+    if (enemy.hp <= 0) return // 已死亡的敌人不更新
 
-  const dx = e.targetX - e.x
-  const dy = e.targetY - e.y
-  const dist = Math.sqrt(dx * dx + dy * dy)
+    // 移动逻辑 - 更随机和不可预测
+    enemy.moveTimer--
+    if (enemy.moveTimer <= 0) {
+      // 根据关卡难度决定移动模式
+      // 随机移动概率：关卡越高，随机移动越频繁
+      const randomMoveChance = 0.3 + (currentLevel.value - 1) * 0.1
 
-  if (dist > 5) {
-    e.x += (dx / dist) * e.speed
-    e.y += (dy / dist) * e.speed
-  }
+      if (Math.random() < randomMoveChance) {
+        // 完全随机移动 - 让敌人分散到地图各处
+        enemy.targetX = 200 + Math.random() * (canvasWidth.value - 400)
+        enemy.targetY = 150 + Math.random() * (canvasHeight.value - 300)
+      } else {
+        // 追踪玩家移动 - 保持一定距离
+        const desiredDist = 300 + Math.random() * 200
+        const angleToPlayer = Math.atan2(player.value.y - enemy.y, player.value.x - enemy.x)
+        const offsetX = Math.cos(angleToPlayer) * desiredDist
+        const offsetY = Math.sin(angleToPlayer) * desiredDist
+        enemy.targetX = player.value.x - offsetX + (Math.random() - 0.5) * 150
+        enemy.targetY = player.value.y - offsetY + (Math.random() - 0.5) * 150
+      }
 
-  e.x = Math.max(e.radius + 20, Math.min(canvasWidth.value - e.radius - 20, e.x))
-  e.y = Math.max(e.radius + 80, Math.min(canvasHeight.value - e.radius - 80, e.y))
+      // 确保目标在边界内
+      enemy.targetY = Math.max(enemy.radius + 80, Math.min(canvasHeight.value - enemy.radius - 80, enemy.targetY))
+      enemy.targetX = Math.max(enemy.radius + 20, Math.min(canvasWidth.value - enemy.radius - 20, enemy.targetX))
 
-  e.throwCooldown--
-  if (e.throwCooldown <= 0) {
-    const cooldownMap = { 1: 100, 2: 70, 3: 45 }
-    e.throwCooldown = cooldownMap[difficulty.value] + Math.random() * 20
+      // 移动间隔根据关卡难度减少（更频繁变向）
+      enemy.moveTimer = Math.max(20, 50 - currentConfig.value * 5) + Math.random() * 30
+    }
 
-    const errorMap = { 1: 60, 2: 30, 3: 5 }
-    const errorY = (Math.random() - 0.5) * errorMap[difficulty.value]
-    const errorX = (Math.random() - 0.5) * errorMap[difficulty.value]
+    const dx = enemy.targetX - enemy.x
+    const dy = enemy.targetY - enemy.y
+    const dist = Math.sqrt(dx * dx + dy * dy)
 
-    throwSnowball(e, player.value.y + errorY, player.value.x + errorX, false)
-  }
+    if (dist > 5) {
+      enemy.x += (dx / dist) * enemy.speed
+      enemy.y += (dy / dist) * enemy.speed
+    }
+
+    enemy.x = Math.max(enemy.radius + 20, Math.min(canvasWidth.value - enemy.radius - 20, enemy.x))
+    enemy.y = Math.max(enemy.radius + 80, Math.min(canvasHeight.value - enemy.radius - 80, enemy.y))
+
+    // 蓄力逻辑
+    if (enemy.canCharge && !enemy.isCharging && enemy.throwCooldown <= 0) {
+      // 决定是否蓄力（根据 chargeRate）
+      if (Math.random() < levelConfig.chargeRate) {
+        enemy.isCharging = true
+        enemy.chargeTime = 0
+      }
+    }
+
+    if (enemy.isCharging) {
+      enemy.chargeTime++
+      // 蓄力完成，发射大雪球
+      if (enemy.chargeTime >= maxChargeTime) {
+        const chargeRatio = 1
+        const ballRadius = minBallRadius + chargeRatio * (maxBallRadius - minBallRadius)
+        const ballDamage = minBallDamage + chargeRatio * (maxBallDamage - minBallDamage)
+
+        // 使用预判玩家位置
+        const predictedPos = predictPlayerPosition(enemy, levelConfig)
+        throwSnowball(enemy, predictedPos.y, predictedPos.x, false, ballRadius, ballDamage)
+
+        enemy.isCharging = false
+        enemy.chargeTime = 0
+        enemy.throwCooldown = levelConfig.throwCooldown + Math.random() * 30
+      }
+    } else {
+      // 不蓄力，直接发射小雪球
+      enemy.throwCooldown--
+      if (enemy.throwCooldown <= 0) {
+        // 使用预判玩家位置
+        const predictedPos = predictPlayerPosition(enemy, levelConfig)
+        throwSnowball(enemy, predictedPos.y, predictedPos.x, false, 12, 5)
+        enemy.throwCooldown = levelConfig.throwCooldown + Math.random() * 30
+      }
+    }
+  })
+}
+
+// 当前关卡配置（用于AI计算）
+const currentConfig = computed(() => currentLevel.value)
+
+// 预判玩家位置（让敌人瞄准玩家将要到达的位置）
+const predictPlayerPosition = (enemy, levelConfig) => {
+  // 计算敌人到玩家的距离
+  const dx = player.value.x - enemy.x
+  const dy = player.value.y - enemy.y
+  const distance = Math.sqrt(dx * dx + dy * dy)
+
+  // 雪球飞行时间（距离 / 速度5）
+  const flightTime = distance / 5
+
+  // 计算玩家当前移动方向
+  let playerVx = 0
+  let playerVy = 0
+  if (keys.w) playerVy -= player.value.speed
+  if (keys.s) playerVy += player.value.speed
+  if (keys.a) playerVx -= player.value.speed
+  if (keys.d) playerVx += player.value.speed
+
+  // 预判玩家将到达的位置
+  let predictedX = player.value.x + playerVx * flightTime
+  let predictedY = player.value.y + playerVy * flightTime
+
+  // 根据关卡难度添加预判误差（关卡越低，误差越大）
+  const errorFactor = Math.max(0.3, 1 - (currentLevel.value - 1) * 0.15)
+  const errorX = (Math.random() - 0.5) * levelConfig.accuracy * errorFactor
+  const errorY = (Math.random() - 0.5) * levelConfig.accuracy * errorFactor
+
+  // 确保预测位置在边界内
+  predictedX = Math.max(50, Math.min(canvasWidth.value - 50, predictedX + errorX))
+  predictedY = Math.max(100, Math.min(canvasHeight.value - 100, predictedY + errorY))
+
+  return { x: predictedX, y: predictedY }
 }
 
 // 投掷雪球
@@ -1004,7 +1191,8 @@ const throwSnowball = (thrower, targetY, targetX, isPlayerThrow, size = 12, dama
   }
 
   const angle = Math.atan2(targetY - thrower.y, targetX - thrower.x)
-  const speed = isPlayerThrow ? 3 : 5
+  // 玩家雪球速度提高到7，敌人雪球速度保持5
+  const speed = isPlayerThrow ? 7 : 5
 
   const ball = {
     x: thrower.x + Math.cos(angle) * 30,
@@ -1036,11 +1224,42 @@ const releaseChargedBall = () => {
   const ballRadius = minBallRadius + chargeRatio * (maxBallRadius - minBallRadius)
   const ballDamage = minBallDamage + chargeRatio * (maxBallDamage - minBallDamage)
 
+  let targetX, targetY
+
   if (chargeSource.value === 'mouse') {
-    throwSnowball(player.value, mousePos.y, mousePos.x, true, ballRadius, ballDamage)
+    // 鼠标瞄准：使用鼠标位置
+    targetX = mousePos.x
+    targetY = mousePos.y
+  } else if (isMultiPlayer.value) {
+    // 多人模式：瞄准对手
+    targetX = multiEnemyPosition.value.x
+    targetY = multiEnemyPosition.value.y
   } else {
-    throwSnowball(player.value, enemy.value.y, enemy.value.x, true, ballRadius, ballDamage)
+    // 单人模式：找到最近的活着的敌人
+    const aliveEnemies = enemies.value.filter(e => e.hp > 0)
+    if (aliveEnemies.length > 0) {
+      // 找最近的敌人
+      let nearestEnemy = aliveEnemies[0]
+      let minDist = Infinity
+      aliveEnemies.forEach(enemy => {
+        const dx = enemy.x - player.value.x
+        const dy = enemy.y - player.value.y
+        const dist = dx * dx + dy * dy
+        if (dist < minDist) {
+          minDist = dist
+          nearestEnemy = enemy
+        }
+      })
+      targetX = nearestEnemy.x
+      targetY = nearestEnemy.y
+    } else {
+      // 没有敌人了，向右投掷
+      targetX = canvasWidth.value
+      targetY = player.value.y
+    }
   }
+
+  throwSnowball(player.value, targetY, targetX, true, ballRadius, ballDamage)
 
   isCharging.value = false
   chargeTime.value = 0
@@ -1081,20 +1300,31 @@ const updateSnowballs = () => {
       }
     }
 
-    // 检测与敌人碰撞
-    if (ball.isPlayer) {
-      const dx = ball.x - enemy.value.x
-      const dy = ball.y - enemy.value.y
-      const dist = Math.sqrt(dx * dx + dy * dy)
+    // 检测与敌人碰撞（单人模式：多个敌人）
+    if (ball.isPlayer && !isMultiPlayer.value) {
+      for (let j = 0; j < enemies.value.length; j++) {
+        const enemy = enemies.value[j]
+        if (enemy.hp <= 0) continue
 
-      if (dist < ball.radius + enemy.value.radius) {
-        const damage = ball.damage || damagePerHit
-        enemyHealth.value = Math.max(0, enemyHealth.value - damage)
-        snowballs.value.splice(i, 1)
-        createHitParticles(ball.x, ball.y, ball.radius)
-        checkGameOver()
-        continue
+        const dx = ball.x - enemy.x
+        const dy = ball.y - enemy.y
+        const dist = Math.sqrt(dx * dx + dy * dy)
+
+        if (dist < ball.radius + enemy.radius) {
+          const damage = ball.damage || damagePerHit
+          enemy.hp = Math.max(0, enemy.hp - damage)
+          snowballs.value.splice(i, 1)
+          createHitParticles(ball.x, ball.y, ball.radius)
+          checkGameOver()
+          break
+        }
       }
+      continue
+    }
+
+    // 检测与敌人碰撞（多人模式：单个对手）
+    if (ball.isPlayer && isMultiPlayer.value) {
+      // 多人模式的碰撞在对手客户端处理，这里只需要同步
     }
 
     // 出界移除
@@ -1152,17 +1382,22 @@ const updateSnowflakes = () => {
 }
 
 const checkGameOver = () => {
-  if (playerHealth.value <= 0 || enemyHealth.value <= 0) {
-    let winner
-    if (playerHealth.value <= 0 && enemyHealth.value <= 0) {
-      winner = 'draw'
-    } else if (playerHealth.value <= 0) {
-      winner = 'opponent'
-    } else {
-      winner = 'player'
-    }
+  if (playerHealth.value <= 0) {
+    endGame('opponent')
+    return
+  }
 
-    endGame(winner)
+  if (isMultiPlayer.value) {
+    // 多人模式
+    if (enemyHealth.value <= 0) {
+      endGame('player')
+    }
+  } else {
+    // 单人模式：检查所有敌人是否都被消灭
+    const aliveEnemies = enemies.value.filter(e => e.hp > 0)
+    if (aliveEnemies.length === 0) {
+      endGame('player')
+    }
   }
 }
 
@@ -1170,8 +1405,14 @@ const endGame = (winner) => {
   gameStarted.value = false
   showGameOver.value = true
 
-  if (winner === 'player' || winner === 'win') {
+  // 单人模式胜利：解锁下一关
+  if (winner === 'player' && !isMultiPlayer.value) {
     winCount.value++
+    // 解锁下一关
+    if (currentLevel.value < levels.length && currentLevel.value >= unlockedLevels.value) {
+      unlockedLevels.value = currentLevel.value + 1
+      localStorage.setItem('snowball_unlocked', JSON.stringify(unlockedLevels.value))
+    }
   }
 
   // 多人模式下发送游戏结束
@@ -1184,7 +1425,7 @@ const endGame = (winner) => {
 const gameLoop = () => {
   if (gameStarted.value) {
     updatePlayer()
-    updateEnemy()
+    updateEnemies()
     updateSnowballs()
   }
   updateSnowflakes()
@@ -1197,7 +1438,6 @@ const startGame = () => {
   gameStarted.value = true
   showGameOver.value = false
   playerHealth.value = 100
-  enemyHealth.value = 100
   snowballs.value = []
   playerThrowCooldown.value = 0
   isCharging.value = false
@@ -1206,21 +1446,55 @@ const startGame = () => {
   opponentCharging.value = false
   opponentChargeTime.value = 0
 
-  // 根据位置设置初始位置
-  if (opponentSide.value === 'right') {
-    player.value.x = 100
-    enemy.value.x = canvasWidth.value - 100
+  if (isMultiPlayer.value) {
+    // 多人模式
+    enemyHealth.value = 100
+    // 根据位置设置初始位置
+    if (opponentSide.value === 'right') {
+      player.value.x = 100
+    } else {
+      player.value.x = canvasWidth.value - 100
+    }
   } else {
-    player.value.x = canvasWidth.value - 100
-    enemy.value.x = 100
+    // 单人模式：初始化敌人
+    initEnemies()
+    player.value.x = 100
   }
 
   player.value.y = canvasHeight.value / 2
-  enemy.value.y = canvasHeight.value / 2
-  enemy.value.targetX = enemy.value.x
-  enemy.value.targetY = enemy.value.y
 
-  ElMessage.success(gameMode.value === 'multi' ? '游戏开始！' : '游戏开始！')
+  ElMessage.success(isMultiPlayer.value ? '游戏开始！' : `${levels[currentLevel.value - 1].name} 开始！`)
+}
+
+// 初始化敌人（单人模式）
+const initEnemies = () => {
+  const levelConfig = levels[currentLevel.value - 1]
+  enemies.value = []
+
+  // 根据关卡配置创建敌人
+  for (let i = 0; i < levelConfig.enemyCount; i++) {
+    // 敌人分布在右侧区域
+    const spacing = (canvasHeight.value - 200) / (levelConfig.enemyCount + 1)
+    const x = canvasWidth.value - 100 - (i % 2) * 150
+    const y = 150 + (i + 1) * spacing
+
+    enemies.value.push({
+      x: Math.min(x, canvasWidth.value - 100),
+      y: Math.min(y, canvasHeight.value - 150),
+      radius: 25,
+      speed: levelConfig.enemySpeed,
+      color: '#f44336',
+      targetX: Math.min(x, canvasWidth.value - 100),
+      targetY: Math.min(y, canvasHeight.value - 150),
+      moveTimer: Math.random() * 60,
+      throwCooldown: levelConfig.throwCooldown + Math.random() * 30,
+      hp: 100,
+      maxHp: 100,
+      isCharging: false,
+      chargeTime: 0,
+      canCharge: levelConfig.chargeRate > 0 // 根据关卡配置决定是否能蓄力
+    })
+  }
 }
 
 const restartGame = () => {
@@ -1246,6 +1520,7 @@ const backToMenu = () => {
   snowballs.value = []
   playerHealth.value = 100
   enemyHealth.value = 100
+  enemies.value = []
   isCharging.value = false
   chargeTime.value = 0
   isMultiPlayer.value = false
@@ -1300,11 +1575,12 @@ const handleMouseDown = (e) => {
 }
 
 const handleMouseUp = (e) => {
-  if (e.button !== 0) return
-  keys.space = false
+  if (e.button !== 0 || !gameStarted.value) return
+  // 鼠标松开时释放蓄力雪球（检查蓄力状态）
   if (isCharging.value) {
     releaseChargedBall()
   }
+  keys.space = false
 }
 
 onMounted(() => {
@@ -1585,5 +1861,85 @@ onUnmounted(() => {
     margin: 0;
     font-weight: 500;
   }
+}
+
+// 关卡选择样式
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 10px;
+}
+
+.level-card {
+  position: relative;
+  background: linear-gradient(135deg, #e8f4f8 0%, #d1e8f0 100%);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+
+  &:hover:not(.locked) {
+    transform: translateY(-4px);
+    border-color: #667eea;
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+  }
+
+  &.locked {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: linear-gradient(135deg, #cfd8dc 0%, #b0bec5 100%);
+  }
+
+  &.current {
+    border-color: #4CAF50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+  }
+
+  .level-lock {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 24px;
+  }
+
+  .level-number {
+    font-size: 36px;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 8px;
+  }
+
+  .level-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 4px;
+  }
+
+  .level-desc {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 12px;
+  }
+
+  .level-info {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #555;
+  }
+}
+
+.enemies-count {
+  font-size: 14px;
+  padding: 4px 12px;
+  background: rgba(244, 67, 54, 0.2);
+  border-radius: 12px;
+  font-weight: 600;
+  color: #f44336;
 }
 </style>
