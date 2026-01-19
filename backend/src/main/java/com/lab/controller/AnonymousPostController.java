@@ -86,7 +86,7 @@ public class AnonymousPostController {
     }
 
     /**
-     * 投票
+     * 投票（旧版本，保留兼容）
      */
     @ApiOperation(value = "投票")
     @PostMapping("/posts/{id}/vote")
@@ -96,6 +96,39 @@ public class AnonymousPostController {
 
         boolean success = anonymousPostService.vote(id, voteType);
         return success ? Result.success("投票成功") : Result.error("投票失败");
+    }
+
+    /**
+     * 投票（新版本，支持更改投票）
+     */
+    @ApiOperation(value = "投票（支持更改）")
+    @PostMapping("/posts/{id}/vote2")
+    public Result<Map<String, Object>> voteWithRecord(
+            @PathVariable Long id,
+            @ApiParam(value = "投票类型：1-赞同 2-反对") @RequestParam Integer voteType,
+            @ApiParam(value = "用户指纹") @RequestParam String fingerprint) {
+
+        Map<String, Object> result = anonymousPostService.voteWithRecord(id, voteType, fingerprint);
+        return Result.success(result);
+    }
+
+    /**
+     * 批量获取投票状态
+     */
+    @ApiOperation(value = "批量获取投票状态")
+    @PostMapping("/posts/vote-status")
+    public Result<Map<Long, Integer>> getVoteStatus(
+            @RequestBody Map<String, List<Long>> request,
+            @RequestParam String fingerprint) {
+
+        List<Long> postIds = request.get("postIds");
+        if (postIds == null || postIds.isEmpty()) {
+            return Result.success(new java.util.HashMap<>());
+        }
+
+        Long[] postIdArray = postIds.toArray(new Long[0]);
+        Map<Long, Integer> voteStatus = anonymousPostService.batchGetUserVoteType(postIdArray, fingerprint);
+        return Result.success(voteStatus);
     }
 
     /**

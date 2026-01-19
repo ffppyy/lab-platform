@@ -202,10 +202,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { treeHoleAPI } from '@/api'
 import { ElMessage } from 'element-plus'
 import { Star, ChatDotRound, Plus, Warning, Search } from '@element-plus/icons-vue'
+import { getFingerprint } from '@/utils/fingerprint'
+
+const fingerprint = getFingerprint()
 
 const posts = ref([])
 const loading = ref(false)
@@ -252,8 +255,27 @@ const fetchPosts = async () => {
       pageSize: pageSize.value
     })
     if (res && res.data) {
-      posts.value = res.data.records || []
+      posts.value = (res.data.records || []).map(post => ({
+        ...post,
+        userVoteType: null
+      }))
       total.value = res.data.total || 0
+
+      // 获取投票状态
+      const postIds = posts.value.map(p => p.id)
+      if (postIds.length > 0) {
+        try {
+          const voteRes = await treeHoleAPI.getVoteStatus(postIds, fingerprint)
+          if (voteRes.code === 200 && voteRes.data) {
+            const voteStatus = voteRes.data
+            posts.value.forEach(post => {
+              post.userVoteType = voteStatus[post.id] || null
+            })
+          }
+        } catch (voteError) {
+          console.error('获取投票状态失败：', voteError)
+        }
+      }
     } else {
       posts.value = []
       total.value = 0
@@ -291,35 +313,26 @@ const handlePublish = async () => {
 }
 
 const handleVote = async (id, voteType) => {
-  // 检查今日投票次数限制
-  const today = new Date().toDateString()
-  const voteKey = `treehole_votes_${today}`
-  const dailyVotes = JSON.parse(localStorage.getItem(voteKey) || '{}')
-
-  // 检查是否已经对该帖子投过票
-  if (dailyVotes[id]) {
-    ElMessage.warning('您今天已经对该帖子投过票了')
-    return
-  }
-
-  // 检查今日总投票次数（限制10次）
-  const totalVotesToday = Object.keys(dailyVotes).length
-  if (totalVotesToday >= 10) {
-    ElMessage.warning('您今日的投票次数已用完（每日限制10次）')
-    return
-  }
-
   try {
-    await treeHoleAPI.vote(id, voteType)
+    const res = await treeHoleAPI.voteWithRecord(id, voteType, fingerprint)
 
-    // 记录投票
-    dailyVotes[id] = voteType
-    localStorage.setItem(voteKey, JSON.stringify(dailyVotes))
+    if (res.code === 200 && res.data) {
+      const { result, message, upvoteCount, downvoteCount, voteType: newVoteType } = res.data
+      const post = posts.value.find(p => p.id === id)
 
-    ElMessage.success('投票成功')
-    fetchPosts()
+      if (post) {
+        // 更新计数
+        if (upvoteCount !== undefined) post.upvoteCount = upvoteCount
+        if (downvoteCount !== undefined) post.downvoteCount = downvoteCount
+        // 更新投票状态
+        post.userVoteType = newVoteType
+      }
+
+      ElMessage.success(message)
+    }
   } catch (error) {
-    ElMessage.error('投票失败')
+    console.error('投票失败：', error)
+    ElMessage.error('操作失败')
   }
 }
 

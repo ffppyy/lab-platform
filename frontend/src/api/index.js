@@ -131,6 +131,12 @@ export const treeHoleAPI = {
   getPost: (id) => request.get(`/treehole/posts/${id}`),
   publishPost: (data) => request.post('/treehole/posts', data),
   vote: (id, voteType) => request.post(`/treehole/posts/${id}/vote`, null, { params: { voteType } }),
+  // 新投票接口（支持更改投票）
+  voteWithRecord: (id, voteType, fingerprint) =>
+    request.post(`/treehole/posts/${id}/vote2`, null, { params: { voteType, fingerprint } }),
+  // 批量获取投票状态
+  getVoteStatus: (postIds, fingerprint) =>
+    request.post('/treehole/posts/vote-status', { postIds }, { params: { fingerprint } }),
   // 收藏相关
   addFavorite: (id) => request.post(`/treehole/posts/${id}/favorite`),
   removeFavorite: (id) => request.delete(`/treehole/posts/${id}/favorite`),
