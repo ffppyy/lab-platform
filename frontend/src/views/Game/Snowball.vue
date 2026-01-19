@@ -2,14 +2,21 @@
   <div class="snowball-game">
     <!-- 游戏头部 -->
     <div class="game-header">
-      <div class="health-bar player-health">
-        <div class="health-label">
-          <span class="icon">🧑</span>
-          <span>{{ gameMode === 'multi' ? userName : '玩家' }}</span>
+      <div class="player-side">
+        <!-- 玩家称号徽章 -->
+        <div class="player-title-display" v-if="playerAchievements.length > 0">
+          <span class="title-badge">{{ highestAchievement.badge }}</span>
+          <span class="title-text">{{ highestAchievement.title }}</span>
         </div>
-        <div class="health-bar-bg">
-          <div class="health-bar-fill" :style="{ width: playerHealth + '%', background: playerHealthColor }"></div>
-          <span class="health-value">{{ playerHealth }}</span>
+        <div class="health-bar player-health">
+          <div class="health-label">
+            <span class="icon">🧑</span>
+            <span>{{ gameMode === 'multi' ? userName : '玩家' }}</span>
+          </div>
+          <div class="health-bar-bg">
+            <div class="health-bar-fill" :style="{ width: playerHealth + '%', background: playerHealthColor }"></div>
+            <span class="health-value">{{ playerHealth }}</span>
+          </div>
         </div>
       </div>
       <div class="game-info">
@@ -20,14 +27,16 @@
         </div>
         <div class="mode-badge" v-if="gameMode === 'multi'">{{ isMultiPlayer ? '多人对战' : '匹配中...' }}</div>
       </div>
-      <div class="health-bar enemy-health" v-if="gameMode === 'multi'">
-        <div class="health-label">
-          <span>{{ opponentName }}</span>
-          <span class="icon">🧑</span>
-        </div>
-        <div class="health-bar-bg">
-          <div class="health-bar-fill" :style="{ width: enemyHealth + '%', background: enemyHealthColor }"></div>
-          <span class="health-value">{{ enemyHealth }}</span>
+      <div class="enemy-side" v-if="gameMode === 'multi'">
+        <div class="health-bar enemy-health">
+          <div class="health-label">
+            <span>{{ opponentName }}</span>
+            <span class="icon">🧑</span>
+          </div>
+          <div class="health-bar-bg">
+            <div class="health-bar-fill" :style="{ width: enemyHealth + '%', background: enemyHealthColor }"></div>
+            <span class="health-value">{{ enemyHealth }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -86,19 +95,42 @@
     </div>
 
     <!-- 关卡选择弹窗 -->
-    <el-dialog v-model="showLevelSelect" title="选择关卡" width="600px" class="level-select-dialog">
+    <el-dialog v-model="showLevelSelect" title="选择关卡" width="700px" class="level-select-dialog">
+      <!-- 玩家成就展示 -->
+      <div class="player-achievements" v-if="playerAchievements.length > 0">
+        <div class="achievements-title">🏆 我的成就</div>
+        <div class="achievements-list">
+          <div
+            v-for="(achievement, index) in playerAchievements"
+            :key="index"
+            class="achievement-item"
+            :class="{ 'ultimate': achievement.isUltimate }"
+          >
+            <span class="achievement-badge">{{ achievement.badge }}</span>
+            <span class="achievement-title">{{ achievement.title }}</span>
+          </div>
+        </div>
+      </div>
+
       <div class="level-grid">
         <div
           v-for="level in levels"
           :key="level.id"
           class="level-card"
-          :class="{ 'locked': level.id > unlockedLevels, 'current': level.id === currentLevel }"
+          :class="{
+            'locked': level.id > unlockedLevels,
+            'current': level.id === currentLevel,
+            'cleared': clearedLevels.includes(level.id)
+          }"
           @click="selectLevel(level.id)"
         >
           <div class="level-lock" v-if="level.id > unlockedLevels">🔒</div>
+          <div class="level-cleared" v-if="clearedLevels.includes(level.id)">✓</div>
+          <div class="level-badge" v-if="clearedLevels.includes(level.id)">{{ level.badge }}</div>
           <div class="level-number">{{ level.id }}</div>
           <div class="level-name">{{ level.name }}</div>
           <div class="level-desc">{{ level.description }}</div>
+          <div class="level-title" v-if="clearedLevels.includes(level.id)">{{ level.title }}</div>
           <div class="level-info">
             <span>❄️ × {{ level.enemyCount }}</span>
             <span>⚡ {{ ['简单', '普通', '困难', '专家', '地狱'][level.id - 1] }}</span>
@@ -170,15 +202,50 @@ const canvasHeight = ref(800)
 
 // 关卡系统配置
 const levels = [
-  { id: 1, name: '第1关', enemyCount: 1, enemySpeed: 2, accuracy: 60, chargeRate: 0, throwCooldown: 100, description: '新手试炼' },
-  { id: 2, name: '第2关', enemyCount: 2, enemySpeed: 2.5, accuracy: 45, chargeRate: 0.3, throwCooldown: 90, description: '双人挑战' },
-  { id: 3, name: '第3关', enemyCount: 3, enemySpeed: 3, accuracy: 30, chargeRate: 0.5, throwCooldown: 80, description: '三方混战' },
-  { id: 4, name: '第4关', enemyCount: 4, enemySpeed: 3.5, accuracy: 20, chargeRate: 0.7, throwCooldown: 70, description: '四面楚歌' },
-  { id: 5, name: '第5关', enemyCount: 5, enemySpeed: 4, accuracy: 10, chargeRate: 0.9, throwCooldown: 60, description: '终极考验' }
+  { id: 1, name: '第1关', enemyCount: 1, enemySpeed: 2, accuracy: 60, chargeRate: 0, throwCooldown: 100, description: '新手试炼', title: '❄️ 雪地新手', badge: '🥉' },
+  { id: 2, name: '第2关', enemyCount: 2, enemySpeed: 2.5, accuracy: 45, chargeRate: 0.3, throwCooldown: 90, description: '双人挑战', title: '⛄ 雪人猎手', badge: '🥈' },
+  { id: 3, name: '第3关', enemyCount: 3, enemySpeed: 3, accuracy: 30, chargeRate: 0.5, throwCooldown: 80, description: '三方混战', title: '🌨️ 暴雪战士', badge: '🥇' },
+  { id: 4, name: '第4关', enemyCount: 4, enemySpeed: 3.5, accuracy: 20, chargeRate: 0.7, throwCooldown: 70, description: '四面楚歌', title: '💠 冰原勇士', badge: '💎' },
+  { id: 5, name: '第5关', enemyCount: 5, enemySpeed: 4, accuracy: 10, chargeRate: 0.9, throwCooldown: 60, description: '终极考验', title: '👑 雪域霸主', badge: '🏆' }
 ]
+
+// 终极成就（全通关）
+const ultimateAchievement = { title: '🌟 打雪仗之神', badge: '🖼️', desc: '专属头像框' }
 
 // 已解锁关卡（从localStorage读取）
 const unlockedLevels = ref(JSON.parse(localStorage.getItem('snowball_unlocked') || '1'))
+
+// 已通关关卡（记录哪些关卡已经通关）
+const clearedLevels = ref(JSON.parse(localStorage.getItem('snowball_cleared') || '[]'))
+
+// 是否已全通关
+const isAllCleared = computed(() => clearedLevels.value.length >= levels.length)
+
+// 获取当前玩家的称号和徽章
+const playerAchievements = computed(() => {
+  const achievements = []
+  clearedLevels.value.forEach(levelId => {
+    const level = levels.find(l => l.id === levelId)
+    if (level) {
+      achievements.push({ title: level.title, badge: level.badge, levelName: level.name, levelId })
+    }
+  })
+  // 全通关添加终极称号
+  if (isAllCleared.value) {
+    achievements.push({ title: ultimateAchievement.title, badge: ultimateAchievement.badge, levelName: '全通关', isUltimate: true, levelId: 999 })
+  }
+  return achievements
+})
+
+// 获取最高成就（显示在游戏页面）
+const highestAchievement = computed(() => {
+  if (playerAchievements.value.length === 0) {
+    return { title: '', badge: '' }
+  }
+  // 返回通关关卡号最大的成就（也就是最高级别的）
+  const sorted = [...playerAchievements.value].sort((a, b) => b.levelId - a.levelId)
+  return sorted[0]
+})
 
 // 当前选择的关卡
 const currentLevel = ref(1)
@@ -957,6 +1024,10 @@ const drawStartMessage = () => {
     ctx.fillStyle = '#FF7043'
     ctx.font = '16px Arial'
     ctx.fillText('💡 蓄力越久，雪球越大，伤害越高！', canvasWidth.value / 2, canvasHeight.value / 2 + 80)
+
+    ctx.fillStyle = '#E91E63'
+    ctx.font = 'bold 16px Arial'
+    ctx.fillText('🏔️ 别笑，你也过不了第5关...', canvasWidth.value / 2, canvasHeight.value / 2 + 110)
   }
 }
 
@@ -1405,13 +1476,48 @@ const endGame = (winner) => {
   gameStarted.value = false
   showGameOver.value = true
 
-  // 单人模式胜利：解锁下一关
+  // 单人模式胜利：解锁下一关并记录通关
   if (winner === 'player' && !isMultiPlayer.value) {
     winCount.value++
+
+    // 记录已通关的关卡（如果还没记录过）
+    if (!clearedLevels.value.includes(currentLevel.value)) {
+      clearedLevels.value.push(currentLevel.value)
+      // 排序保存
+      clearedLevels.value.sort((a, b) => a - b)
+      localStorage.setItem('snowball_cleared', JSON.stringify(clearedLevels.value))
+
+      // 显示获得成就提示
+      const level = levels.find(l => l.id === currentLevel.value)
+      if (level) {
+        setTimeout(() => {
+          ElMessage({
+            message: `🎉 恭喜获得称号：${level.title} ${level.badge}`,
+            type: 'success',
+            duration: 3000,
+            customClass: 'achievement-notification'
+          })
+        }, 500)
+      }
+    }
+
     // 解锁下一关
     if (currentLevel.value < levels.length && currentLevel.value >= unlockedLevels.value) {
       unlockedLevels.value = currentLevel.value + 1
       localStorage.setItem('snowball_unlocked', JSON.stringify(unlockedLevels.value))
+    }
+
+    // 检查是否全通关
+    if (clearedLevels.value.length === levels.length && !shownUltimateAchievement.value) {
+      shownUltimateAchievement.value = true
+      setTimeout(() => {
+        ElMessage({
+          message: `🏆 恭喜获得终极称号：${ultimateAchievement.title}！`,
+          type: 'success',
+          duration: 5000,
+          customClass: 'ultimate-achievement-notification'
+        })
+      }, 1500)
     }
   }
 
@@ -1420,6 +1526,9 @@ const endGame = (winner) => {
     snowballWS.sendGameOver(winner, playerHealth.value, enemyHealth.value)
   }
 }
+
+// 标记是否已显示过终极成就
+const shownUltimateAchievement = ref(false)
 
 // 游戏主循环
 const gameLoop = () => {
@@ -1736,6 +1845,53 @@ onUnmounted(() => {
   }
 }
 
+.player-side,
+.enemy-side {
+  flex: 1;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.enemy-side {
+  align-items: flex-end;
+}
+
+.player-title-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+  border-radius: 20px;
+  border: 2px solid #FFD54F;
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+  animation: shimmer 3s ease-in-out infinite;
+
+  .title-badge {
+    font-size: 20px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+  }
+
+  .title-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #E65100;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+  }
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+  }
+  50% {
+    box-shadow: 0 4px 20px rgba(255, 193, 7, 0.7);
+  }
+}
+
 .game-info {
   text-align: center;
   color: #E3F2FD;
@@ -1864,6 +2020,70 @@ onUnmounted(() => {
 }
 
 // 关卡选择样式
+.player-achievements {
+  background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 2px solid #FFD54F;
+
+  .achievements-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #F57C00;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .achievements-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .achievement-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+
+    &:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(245, 124, 0, 0.3);
+    }
+
+    &.ultimate {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      padding: 10px 18px;
+      animation: glow 2s ease-in-out infinite;
+
+      .achievement-badge {
+        font-size: 18px;
+      }
+
+      .achievement-title {
+        color: #FFF;
+        font-weight: 700;
+      }
+    }
+
+    .achievement-badge {
+      font-size: 16px;
+    }
+
+    .achievement-title {
+      font-size: 13px;
+      color: #E65100;
+      font-weight: 600;
+    }
+  }
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1898,11 +2118,43 @@ onUnmounted(() => {
     box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
   }
 
+  &.cleared {
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+    border-color: #FFB300;
+
+    .level-number {
+      color: #FF8F00;
+    }
+  }
+
   .level-lock {
     position: absolute;
     top: 10px;
     right: 10px;
     font-size: 24px;
+  }
+
+  .level-cleared {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 24px;
+    height: 24px;
+    background: #4CAF50;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .level-badge {
+    position: absolute;
+    top: 40px;
+    right: 10px;
+    font-size: 20px;
   }
 
   .level-number {
@@ -1922,7 +2174,14 @@ onUnmounted(() => {
   .level-desc {
     font-size: 13px;
     color: #666;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
+  }
+
+  .level-title {
+    font-size: 12px;
+    color: #E65100;
+    font-weight: 600;
+    margin-bottom: 8px;
   }
 
   .level-info {
@@ -1941,5 +2200,15 @@ onUnmounted(() => {
   border-radius: 12px;
   font-weight: 600;
   color: #f44336;
+}
+
+// 成就通知动画
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+  }
 }
 </style>
