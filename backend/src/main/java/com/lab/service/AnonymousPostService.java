@@ -140,16 +140,15 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
             message = "已更改投票";
         }
 
+        // 重新获取最新的帖子数据
+        AnonymousPost updatedPost = getById(postId);
+
         // 返回结果和更新后的计数
         Map<String, Object> data = new HashMap<>();
         data.put("result", result);
         data.put("message", message);
-        data.put("upvoteCount", post.getUpvoteCount() + (result.equals("cancelled") || (result.equals("changed") && voteType == 2) ? -1 : 0)
-                + (result.equals("success") && voteType == 1 ? 1 : 0)
-                + (result.equals("changed") && voteType == 1 ? 1 : 0));
-        data.put("downvoteCount", post.getDownvoteCount() + (result.equals("cancelled") || (result.equals("changed") && voteType == 1) ? -1 : 0)
-                + (result.equals("success") && voteType == 2 ? 1 : 0)
-                + (result.equals("changed") && voteType == 2 ? 1 : 0));
+        data.put("upvoteCount", updatedPost.getUpvoteCount());
+        data.put("downvoteCount", updatedPost.getDownvoteCount());
         data.put("voteType", result.equals("cancelled") ? null : voteType);
 
         return data;
