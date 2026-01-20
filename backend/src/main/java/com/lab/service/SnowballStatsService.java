@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.lab.entity.SnowballStats;
 import com.lab.mapper.SnowballStatsMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -45,7 +46,12 @@ public class SnowballStatsService {
             stats.setTotalSnowballsThrown(0);
             stats.setTotalSnowballsHit(0);
             stats.setHitRate(BigDecimal.ZERO);
-            snowballStatsMapper.insert(stats);
+            try {
+                snowballStatsMapper.insert(stats);
+            } catch (DuplicateKeyException e) {
+                // 并发情况下，可能已被其他线程插入，重新查询
+                stats = snowballStatsMapper.selectOne(wrapper);
+            }
         }
         return stats;
     }
