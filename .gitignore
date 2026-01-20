@@ -1,6 +1,7 @@
 # 通用
 .DS_Store
 .idea/
+.claude/
 *.iml
 *.log
 *.tmp
@@ -20,6 +21,9 @@ frontend/dist/
 frontend/.vite/
 frontend/.env.local
 frontend/.env.*.local
+
+# 模板
+vuepress-theme-plume/
 
 # 数据库
 database/*.db
