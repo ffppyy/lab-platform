@@ -1,21 +1,25 @@
 /**
  * Main Stylesheet Entry Point
- * VuePress Theme Plume Style Migration
- * Imports all style modules in the correct order
+ * VuePress Theme Plume Style System (Official)
+ * Fully integrated with lab-platform purple brand
  */
 
 // ========================================
-// 1. Plume Base Layer
+// 1. Plume Core System (Official Files)
 // ========================================
-@import './plume/vars.css';
-@import './plume/normalize.css';
+@import './plume/vars.css';           // Complete design system variables
+@import './plume/normalize.css';      // Modern CSS reset
+@import './plume/content.css';        // Content and typography styles
+@import './plume/code.css';           // Code block and syntax highlighting
+@import './plume/hint-container.css'; // Hint containers and alerts
+@import './plume/utils.css';          // Official utility classes
 
 // ========================================
-// 2. Plume Typography & Components
+// 2. Custom Plume Extensions
 // ========================================
-@import './plume/typography.css';
-@import './plume/components.css';
-@import './plume/utilities.css';
+@import './plume/typography.css';     // Extended typography
+@import './plume/components.css';     // Custom components
+@import './plume/utilities.css';      // Additional utilities
 
 // ========================================
 // 3. Element Plus Customization
