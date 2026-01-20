@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
   backend:
+    image: lab-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -21,6 +22,7 @@ services:
       - lab-network
 
   frontend:
+    image: lab-platform-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
