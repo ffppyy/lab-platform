@@ -298,10 +298,10 @@ export class SnowballWebSocket {
   }
 
   /**
-   * 获取当前用户ID (从 token 或 localStorage)
+   * 获取当前用户ID (从 localStorage 的 userInfo)
    */
   getUserId() {
-    const userStr = localStorage.getItem('user')
+    const userStr = localStorage.getItem('userInfo')
     if (userStr) {
       try {
         const user = JSON.parse(userStr)

@@ -123,22 +123,32 @@ public class SnowballMatchManager {
     }
 
     /**
-     * 玩家断开连接
+     * 玩家断开连接，返回对手的 Session 用于通知
      */
-    public synchronized void disconnect(Long userId) {
+    public synchronized WebSocketSession disconnect(Long userId) {
         // 从匹配队列移除
         cancelMatch(userId);
+
+        WebSocketSession opponentSession = null;
 
         // 从游戏房间移除
         String roomId = userRoomMap.remove(userId);
         if (roomId != null) {
             SnowballGameRoom room = gameRooms.get(roomId);
             if (room != null) {
+                // 获取对手 Session（在移除玩家之前）
                 SnowballGameRoom.PlayerInfo opponent = room.getOpponent(userId);
                 if (opponent != null) {
-                    // 通知对手断线
-                    // (在WebSocketHandler中处理)
+                    opponentSession = opponent.getSession();
                 }
+
+                // 从房间中移除玩家
+                if (room.getPlayer1() != null && room.getPlayer1().getUserId().equals(userId)) {
+                    room.setPlayer1(null);
+                } else if (room.getPlayer2() != null && room.getPlayer2().getUserId().equals(userId)) {
+                    room.setPlayer2(null);
+                }
+
                 // 如果房间空了，删除房间
                 if (room.isEmpty()) {
                     gameRooms.remove(roomId);
@@ -147,6 +157,7 @@ public class SnowballMatchManager {
         }
 
         userSessions.remove(userId);
+        return opponentSession;
     }
 
     /**
@@ -162,6 +173,20 @@ public class SnowballMatchManager {
     public SnowballGameRoom getPlayerRoom(Long userId) {
         String roomId = userRoomMap.get(userId);
         return roomId != null ? gameRooms.get(roomId) : null;
+    }
+
+    /**
+     * 获取玩家的对手 Session
+     */
+    public WebSocketSession getOpponentSession(Long userId) {
+        SnowballGameRoom room = getPlayerRoom(userId);
+        if (room != null) {
+            SnowballGameRoom.PlayerInfo opponent = room.getOpponent(userId);
+            if (opponent != null) {
+                return opponent.getSession();
+            }
+        }
+        return null;
     }
 
     /**

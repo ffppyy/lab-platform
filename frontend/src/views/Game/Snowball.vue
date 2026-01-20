@@ -273,7 +273,7 @@ const remainingEnemies = computed(() => enemies.value.filter(e => e.hp > 0).leng
 
 // 多人模式对手血量和位置
 const enemyHealth = ref(100)
-const multiEnemyPosition = ref({ x: 1500, y: 350 }) // 多人模式的对手位置
+const multiEnemyPosition = ref({ x: 1500, y: 350, radius: 25 }) // 多人模式的对手位置
 const enemyHealthColor = computed(() => {
   if (enemyHealth.value > 60) return '#4CAF50'
   if (enemyHealth.value > 30) return '#FF9800'
@@ -513,13 +513,19 @@ const setupWebSocketListeners = () => {
 
   // 对手断开
   snowballWS.on('opponentDisconnect', () => {
-    ElMessage.warning('对手已断开连接，你获胜！')
-    endGame('player')
+    // 只有在游戏进行中才处理断开消息
+    if (gameStarted.value && !showGameOver.value) {
+      ElMessage.warning('对手已断开连接，你获胜！')
+      endGame('player')
+    }
   })
 
   // 游戏结束
   snowballWS.on('gameEnd', (data) => {
-    endGame(data.winner)
+    // 避免重复结束游戏
+    if (!showGameOver.value) {
+      endGame(data.winner)
+    }
   })
 
   // 连接断开
@@ -1030,31 +1036,36 @@ const drawStartMessage = () => {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.1)'
     ctx.shadowBlur = 20
     ctx.shadowOffsetY = 10
-    roundRect(ctx, canvasWidth.value / 2 - 250, canvasHeight.value / 2 - 120, 500, 240, 20)
+    // 白色框：500x260，垂直居中
+    roundRect(ctx, canvasWidth.value / 2 - 250, canvasHeight.value / 2 - 130, 500, 260, 20)
     ctx.fill()
     ctx.shadowColor = 'transparent'
 
-    // ctx.fillStyle = '#1976D2'
-    // ctx.font = 'bold 52px Arial'
-    // ctx.textAlign = 'center'
-    // ctx.fillText('⛄ 打雪仗 ⛄', canvasWidth.value / 2, canvasHeight.value / 2 - 60)
+    // 设置文字对齐
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+
+    // 计算文字起始位置（框顶部 + 内边距）
+    const boxTop = canvasHeight.value / 2 - 130
+    const contentStartY = boxTop + 45 // 从顶部45px开始
+    const lineHeight = 40 // 行间距
 
     ctx.fillStyle = '#666'
     ctx.font = '20px Arial'
     const modeText = gameMode.value === 'multi' ? '点击「开始匹配」寻找对手' : '点击「开始游戏」开始对战'
-    ctx.fillText(modeText, canvasWidth.value / 2, canvasHeight.value / 2)
+    ctx.fillText(modeText, canvasWidth.value / 2, contentStartY)
 
     ctx.fillStyle = '#888'
     ctx.font = '18px Arial'
-    ctx.fillText('WASD 移动 | 按住 空格/鼠标 蓄力投掷', canvasWidth.value / 2, canvasHeight.value / 2 + 40)
+    ctx.fillText('WASD 移动 | 按住 空格/鼠标 蓄力投掷', canvasWidth.value / 2, contentStartY + lineHeight)
 
     ctx.fillStyle = '#FF7043'
     ctx.font = '16px Arial'
-    ctx.fillText('💡 蓄力越久，雪球越大，伤害越高！', canvasWidth.value / 2, canvasHeight.value / 2 + 80)
+    ctx.fillText('💡 蓄力越久，雪球越大，伤害越高！', canvasWidth.value / 2, contentStartY + lineHeight * 2)
 
     ctx.fillStyle = '#E91E63'
     ctx.font = 'bold 16px Arial'
-    ctx.fillText('🏔️ 别笑，你也过不了第5关...', canvasWidth.value / 2, canvasHeight.value / 2 + 110)
+    ctx.fillText('🏔️ 别笑，你也过不了第5关...', canvasWidth.value / 2, contentStartY + lineHeight * 3)
   }
 }
 

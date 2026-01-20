@@ -36,6 +36,9 @@ public class SnowballWebSocketHandler extends TextWebSocketHandler {
     // 记录每个玩家的游戏数据（用于统计）
     private final Map<Long, PlayerGameData> playerGameDataMap = new java.util.concurrent.ConcurrentHashMap<>();
 
+    // Session -> UserId 映射（用于连接关闭时清理）
+    private final Map<String, Long> sessionUserMap = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         log.info("WebSocket 连接建立: sessionId={}", session.getId());
@@ -47,7 +50,18 @@ public class SnowballWebSocketHandler extends TextWebSocketHandler {
             SnowballMessage msg = objectMapper.readValue(message.getPayload(), SnowballMessage.class);
             Long userId = msg.getUserId();
 
+            // 记录 session -> userId 映射
+            if (userId != null) {
+                sessionUserMap.put(session.getId(), userId);
+            }
+
             log.debug("收到消息: userId={}, type={}", userId, msg.getType());
+
+            // 检查需要 userId 的消息类型
+            if (userId == null && msg.getType() != SnowballMessage.MessageType.ERROR) {
+                sendError(session, "用户未登录或 userId 为空");
+                return;
+            }
 
             switch (msg.getType()) {
                 case MATCH_MAKE:
@@ -328,11 +342,29 @@ public class SnowballWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
-        // 从 session 中获取 userId（需要在建立连接时存储）
-        // 这里简化处理，通过 token 获取
         log.info("WebSocket 连接关闭: sessionId={}, status={}", session.getId(), status);
 
-        // 实际项目中应该维护 session -> userId 的映射
+        // 从映射中获取 userId 并清理
+        Long userId = sessionUserMap.remove(session.getId());
+        if (userId != null) {
+            log.info("清理用户状态: userId={}", userId);
+
+            // 断开连接并获取对手 session
+            WebSocketSession opponentSession = matchManager.disconnect(userId);
+            playerGameDataMap.remove(userId);
+
+            // 通知对手断线
+            if (opponentSession != null && opponentSession.isOpen()) {
+                try {
+                    Map<String, Object> message = new HashMap<>();
+                    message.put("type", "OPPONENT_DISCONNECT");
+                    opponentSession.sendMessage(new TextMessage(objectMapper.writeValueAsString(message)));
+                    log.info("已通知对手用户 {} 断开连接", userId);
+                } catch (Exception e) {
+                    log.error("通知对手失败", e);
+                }
+            }
+        }
     }
 
     @Override
