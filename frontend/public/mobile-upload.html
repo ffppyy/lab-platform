@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>上传图片</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .upload-area {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+
+    .upload-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 150px;
+      border: 2px dashed #ddd;
+      border-radius: 12px;
+      background: #fafafa;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .upload-btn:active {
+      transform: scale(0.98);
+    }
+
+    .upload-btn .icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .upload-btn .text {
+      color: #666;
+      font-size: 16px;
+    }
+
+    .preview-area {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .preview-area.has-images {
+      display: block;
+    }
+
+    .preview-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .preview-count {
+      font-size: 14px;
+      color: #999;
+      font-weight: 400;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .image-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f0f0f0;
+    }
+
+    .image-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .image-item .delete-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .image-item.uploading .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .footer {
+      display: flex;
+      gap: 15px;
+    }
+
+    .btn {
+      flex: 1;
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: #666;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px 20px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f0f0f0;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      margin: 0 auto 15px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error {
+      text-align: center;
+      padding: 40px 20px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    .error-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .success-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .success-modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .success-content {
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 30px;
+      text-align: center;
+      transform: scale(0.8);
+      transition: transform 0.3s ease;
+    }
+
+    .success-modal.show .success-content {
+      transform: scale(1);
+    }
+
+    .success-icon {
+      font-size: 64px;
+      margin-bottom: 15px;
+    }
+
+    .success-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .success-desc {
+      font-size: 14px;
+      color: #999;
+      margin-bottom: 25px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 加载状态 -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>正在连接...</p>
+    </div>
+
+    <!-- 错误状态 -->
+    <div class="error" id="error" style="display: none;">
+      <div class="error-icon">⚠️</div>
+      <h3>会话不存在或已过期</h3>
+      <p style="color: #999; margin-top: 10px;">请重新扫描二维码</p>
+    </div>
+
+    <!-- 主内容 -->
+    <div id="main" style="display: none;">
+      <div class="header">
+        <h1>📱 手机上传图片</h1>
+        <p>上传的图片将同步到电脑端</p>
+      </div>
+
+      <div class="upload-area">
+        <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+        <div class="upload-btn" id="uploadBtn">
+          <div class="icon">📷</div>
+          <div class="text">点击选择图片</div>
+          <div style="font-size: 12px; color: #999; margin-top: 5px;">最多9张</div>
+        </div>
+      </div>
+
+      <div class="preview-area" id="previewArea">
+        <div class="preview-title">
+          <span>已选择的图片</span>
+          <span class="preview-count" id="previewCount">0/9</span>
+        </div>
+        <div class="image-grid" id="imageGrid"></div>
+      </div>
+
+      <div class="footer">
+        <button class="btn btn-secondary" id="cancelBtn">取消</button>
+        <button class="btn btn-primary" id="completeBtn" disabled>完成上传</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 成功弹窗 -->
+  <div class="success-modal" id="successModal">
+    <div class="success-content">
+      <div class="success-icon">✅</div>
+      <div class="success-title">上传完成！</div>
+      <div class="success-desc">图片已同步到电脑端，请在电脑上继续发布动态</div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="window.close()">关闭页面</button>
+    </div>
+  </div>
+
+  <script>
+    // 获取会话ID
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('sid');
+
+    // API 基础路径
+    const API_BASE = '/api/mobile-upload';
+
+    // 状态管理
+    let uploadedImages = []; // 已上传的图片 {imageId, imageUrl, filename}
+    let localImages = []; // 本地选择的图片
+    let sessionInfo = null;
+
+    // DOM 元素
+    const loading = document.getElementById('loading');
+    const error = document.getElementById('error');
+    const main = document.getElementById('main');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileInput = document.getElementById('fileInput');
+    const previewArea = document.getElementById('previewArea');
+    const previewCount = document.getElementById('previewCount');
+    const imageGrid = document.getElementById('imageGrid');
+    const completeBtn = document.getElementById('completeBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const toast = document.getElementById('toast');
+    const successModal = document.getElementById('successModal');
+
+    // 初始化
+    async function init() {
+      if (!sessionId) {
+        showError('缺少会话ID');
+        return;
+      }
+
+      try {
+        // 获取会话信息
+        const res = await fetch(`${API_BASE}/session/${sessionId}`);
+        const data = await res.json();
+
+        if (data.code === 200) {
+          sessionInfo = data.data;
+          uploadedImages = sessionInfo.images || [];
+          showMain();
+          renderImages();
+        } else {
+          showError(data.message || '会话不存在或已过期');
+        }
+      } catch (err) {
+        console.error('获取会话失败:', err);
+        showError('网络错误，请重试');
+      }
+    }
+
+    // 显示主界面
+    function showMain() {
+      loading.style.display = 'none';
+      main.style.display = 'block';
+    }
+
+    // 显示错误
+    function showError(msg) {
+      loading.style.display = 'none';
+      error.style.display = 'block';
+      error.querySelector('p').textContent = msg;
+    }
+
+    // 显示 Toast
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // 渲染图片列表
+    function renderImages() {
+      imageGrid.innerHTML = '';
+      const total = uploadedImages.length;
+
+      uploadedImages.forEach((img, index) => {
+        const item = document.createElement('div');
+        item.className = 'image-item';
+        item.innerHTML = `
+          <img src="${getImageUrl(img.imageUrl)}" alt="图片${index + 1}">
+          <div class="delete-btn" onclick="deleteImage('${img.imageId}')">×</div>
+        `;
+        imageGrid.appendChild(item);
+      });
+
+      previewCount.textContent = `${total}/9`;
+      previewArea.classList.toggle('has-images', total > 0);
+      completeBtn.disabled = total === 0;
+    }
+
+    // 获取完整图片URL
+    function getImageUrl(url) {
+      if (!url) return '';
+      if (url.startsWith('http')) return url;
+      return url.startsWith('/') ? url : '/' + url;
+    }
+
+    // 选择图片
+    uploadBtn.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+
+      const remaining = 9 - uploadedImages.length;
+      if (remaining <= 0) {
+        showToast('最多只能上传9张图片');
+        fileInput.value = '';
+        return;
+      }
+
+      const filesToUpload = files.slice(0, remaining);
+
+      for (const file of filesToUpload) {
+        await uploadImage(file);
+      }
+
+      fileInput.value = '';
+    });
+
+    // 上传图片
+    async function uploadImage(file) {
+      // 检查是否超过限制
+      if (uploadedImages.length >= 9) {
+        showToast('最多只能上传9张图片');
+        return;
+      }
+
+      // 创建预览项
+      const tempId = 'temp_' + Date.now();
+      const previewItem = document.createElement('div');
+      previewItem.className = 'image-item uploading';
+      previewItem.id = tempId;
+      previewItem.innerHTML = `
+        <img src="${URL.createObjectURL(file)}" alt="预览">
+        <div class="overlay">上传中...</div>
+      `;
+      imageGrid.appendChild(previewItem);
+      previewArea.classList.add('has-images');
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await fetch(`${API_BASE}/${sessionId}/upload`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+
+        // 移除临时预览
+        const tempItem = document.getElementById(tempId);
+        if (tempItem) tempItem.remove();
+
+        if (data.code === 200) {
+          uploadedImages.push(data.data);
+          renderImages();
+          showToast('上传成功');
+        } else {
+          showToast(data.message || '上传失败');
+        }
+      } catch (err) {
+        console.error('上传失败:', err);
+        const tempItem = document.getElementById(tempId);
+        if (tempItem) tempItem.remove();
+        showToast('上传失败，请重试');
+      }
+    }
+
+    // 删除图片
+    window.deleteImage = async (imageId) => {
+      try {
+        const res = await fetch(`${API_BASE}/${sessionId}/image/${imageId}`, {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+
+        if (data.code === 200) {
+          uploadedImages = uploadedImages.filter(img => img.imageId !== imageId);
+          renderImages();
+          showToast('已删除');
+        } else {
+          showToast(data.message || '删除失败');
+        }
+      } catch (err) {
+        console.error('删除失败:', err);
+        showToast('删除失败');
+      }
+    };
+
+    // 完成上传
+    completeBtn.addEventListener('click', async () => {
+      completeBtn.disabled = true;
+      completeBtn.textContent = '提交中...';
+
+      try {
+        const res = await fetch(`${API_BASE}/${sessionId}/complete`, {
+          method: 'POST'
+        });
+
+        const data = await res.json();
+
+        if (data.code === 200) {
+          successModal.classList.add('show');
+        } else {
+          showToast(data.message || '操作失败');
+          completeBtn.disabled = false;
+          completeBtn.textContent = '完成上传';
+        }
+      } catch (err) {
+        console.error('完成上传失败:', err);
+        showToast('操作失败');
+        completeBtn.disabled = false;
+        completeBtn.textContent = '完成上传';
+      }
+    });
+
+    // 取消按钮
+    cancelBtn.addEventListener('click', () => {
+      if (uploadedImages.length > 0) {
+        if (confirm('确定要取消吗？已上传的图片将会保留。')) {
+          window.close();
+        }
+      } else {
+        window.close();
+      }
+    });
+
+    // 初始化
+    init();
+  </script>
+</body>
+</html>

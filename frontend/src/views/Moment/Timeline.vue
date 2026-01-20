@@ -270,20 +270,30 @@
 
         <!-- 图片上传 -->
         <el-form-item label="图片">
-          <el-upload
-            ref="uploadRef"
-            :auto-upload="false"
-            :on-change="handleImageChange"
-            :on-remove="handleImageRemove"
-            :limit="9"
-            list-type="picture-card"
-            :file-list="imageFileList"
-            accept="image/*"
-          >
-            <el-icon><Plus /></el-icon>
-          </el-upload>
+          <div class="upload-actions">
+            <el-upload
+              ref="uploadRef"
+              :auto-upload="false"
+              :on-change="handleImageChange"
+              :on-remove="handleImageRemove"
+              :limit="9"
+              list-type="picture-card"
+              :file-list="imageFileList"
+              accept="image/*"
+            >
+              <el-icon><Plus /></el-icon>
+            </el-upload>
+            <el-button
+              class="mobile-upload-btn"
+              @click="showMobileUploadDialog = true"
+              :disabled="imageFileList.length >= 9"
+            >
+              <el-icon><Iphone /></el-icon>
+              手机上传
+            </el-button>
+          </div>
           <div class="image-upload-tip">
-            最多上传9张图片，支持jpg、png、gif格式
+            最多上传9张图片，支持jpg、png、gif格式。也可以使用手机扫码上传。
           </div>
         </el-form-item>
 
@@ -303,6 +313,12 @@
         <el-button type="primary" @click="handlePublish" :loading="publishing">发布</el-button>
       </template>
     </el-dialog>
+
+    <!-- 手机扫码上传对话框 -->
+    <QrcodeUploadDialog
+      v-model="showMobileUploadDialog"
+      @confirm="handleMobileUploadConfirm"
+    />
   </div>
 </template>
 
@@ -311,9 +327,10 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { momentAPI, fileAPI } from '@/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Delete, Plus, ChatDotRound, Star, Warning, Search } from '@element-plus/icons-vue'
+import { Delete, Plus, ChatDotRound, Star, Warning, Search, Iphone } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { generateAnonymousToken, saveAnonymousToken, getAnonymousToken } from '@/utils/anonymousToken'
+import QrcodeUploadDialog from '@/components/QrcodeUploadDialog.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -346,6 +363,7 @@ const pageSize = ref(20)
 const total = ref(0)
 const searchKeyword = ref('')
 const showPublishDialog = ref(false)
+const showMobileUploadDialog = ref(false)
 const publishing = ref(false)
 const uploadRef = ref(null)
 const imageFileList = ref([]) // 存储上传的文件对象
@@ -554,6 +572,23 @@ const handleImageRemove = (file, fileList) => {
   if (index > -1) {
     publishForm.value.images.splice(index, 1)
   }
+}
+
+// 处理手机上传确认
+const handleMobileUploadConfirm = (imageUrls) => {
+  // 将手机上传的图片URL添加到表单
+  publishForm.value.images.push(...imageUrls)
+
+  // 创建虚拟文件列表用于显示
+  imageUrls.forEach((url, idx) => {
+    imageFileList.value.push({
+      name: `mobile_${Date.now()}_${idx}.jpg`,
+      url: url,
+      uid: Date.now() + idx
+    })
+  })
+
+  ElMessage.success(`已添加 ${imageUrls.length} 张图片`)
 }
 
 const cancelPublish = () => {
@@ -1493,6 +1528,43 @@ const handleDeleteMoment = async (momentId) => {
 
   span {
     flex: 1;
+  }
+}
+
+.upload-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+
+  .mobile-upload-btn {
+    margin-top: 80px;
+    height: 120px;
+    min-width: 148px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px dashed #d9d9d9;
+    border-radius: 6px;
+    background: #fafafa;
+    color: #666;
+    transition: all 0.3s ease;
+
+    &:hover:not(:disabled) {
+      border-color: #667eea;
+      color: #667eea;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .el-icon {
+      font-size: 24px;
+    }
   }
 }
 
