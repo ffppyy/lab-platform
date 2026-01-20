@@ -362,10 +362,10 @@
     const sessionId = urlParams.get('sid');
 
     // API 基础路径
-    // 生产环境直接访问后端8080端口（请根据实际情况修改域名和端口）
-    const API_BASE = window.location.port === '5173'
+    // 开发环境用代理，生产环境(Docker)用相对路径通过Nginx代理
+    const API_BASE = (window.location.port === '5173' || window.location.hostname === 'localhost')
         ? '/api/mobile-upload'
-        : 'http://47.110.55.26:8080/api/mobile-upload';
+        : '/api/mobile-upload';
 
     // 状态管理
     let uploadedImages = []; // 已上传的图片 {imageId, imageUrl, filename}
