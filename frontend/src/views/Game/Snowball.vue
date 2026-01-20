@@ -20,7 +20,7 @@
         </div>
       </div>
       <div class="game-info">
-        <h1>⛄ 打雪仗 ⛄</h1>
+        <h1 class="hidden-title">⛄ 打雪仗 ⛄</h1>
         <div class="score" v-if="gameMode === 'single'">关卡 {{ currentLevel }}</div>
         <div class="enemies-count" v-if="gameMode === 'single' && gameStarted">
           剩余敌人: {{ remainingEnemies }}
@@ -1007,10 +1007,10 @@ const drawStartMessage = () => {
     ctx.fill()
     ctx.shadowColor = 'transparent'
 
-    ctx.fillStyle = '#1976D2'
-    ctx.font = 'bold 52px Arial'
-    ctx.textAlign = 'center'
-    ctx.fillText('⛄ 打雪仗 ⛄', canvasWidth.value / 2, canvasHeight.value / 2 - 60)
+    // ctx.fillStyle = '#1976D2'
+    // ctx.font = 'bold 52px Arial'
+    // ctx.textAlign = 'center'
+    // ctx.fillText('⛄ 打雪仗 ⛄', canvasWidth.value / 2, canvasHeight.value / 2 - 60)
 
     ctx.fillStyle = '#666'
     ctx.font = '20px Arial'
@@ -2210,5 +2210,10 @@ onUnmounted(() => {
   50% {
     box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
   }
+}
+
+// 隐藏游戏标题
+.hidden-title {
+  display: none !important;
 }
 </style>
