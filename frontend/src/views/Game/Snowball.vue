@@ -478,17 +478,27 @@ const setupWebSocketListeners = () => {
   // 对手投掷
   snowballWS.on('opponentThrow', (data) => {
     if (data.data && gameStarted.value) {
-      // 创建对手的雪球
+      // 创建对手的雪球，验证数据完整性
       const d = data.data
-      snowballs.value.push({
-        x: d.ballX,
-        y: d.ballY,
-        vx: d.ballVx,
-        vy: d.ballVy,
-        radius: d.ballRadius,
-        damage: d.ballDamage,
-        isPlayer: false
-      })
+      const ballX = Number(d.ballX)
+      const ballY = Number(d.ballY)
+      const ballVx = Number(d.ballVx)
+      const ballVy = Number(d.ballVy)
+      const ballRadius = Number(d.ballRadius) || 15
+      const ballDamage = Number(d.ballDamage) || 10
+
+      // 检查数值是否有效
+      if (isFinite(ballX) && isFinite(ballY) && isFinite(ballVx) && isFinite(ballVy)) {
+        snowballs.value.push({
+          x: ballX,
+          y: ballY,
+          vx: ballVx,
+          vy: ballVy,
+          radius: ballRadius,
+          damage: ballDamage,
+          isPlayer: false
+        })
+      }
     }
   })
 
@@ -557,6 +567,11 @@ const initCanvas = () => {
 
 // 绘制背景
 const drawBackground = () => {
+  // 安全检查
+  if (!isFinite(canvasWidth.value) || !isFinite(canvasHeight.value) || canvasWidth.value <= 0 || canvasHeight.value <= 0) {
+    return
+  }
+
   // 星夜天空渐变
   const skyGradient = ctx.createLinearGradient(0, 0, 0, canvasHeight.value * 0.8)
   skyGradient.addColorStop(0, '#0a1628')
@@ -709,6 +724,12 @@ const drawBackground = () => {
 
 // 绘制雪人角色
 const drawCharacter = (char, isPlayer = true, chargingBallRadius = 0, hp = 100, maxHp = 100) => {
+  // 安全检查
+  if (!isFinite(char.x) || !isFinite(char.y) || !isFinite(char.radius) ||
+      !isFinite(chargingBallRadius) || !isFinite(hp)) {
+    return
+  }
+
   ctx.save()
   ctx.translate(char.x, char.y)
 
@@ -932,6 +953,12 @@ const drawCharacter = (char, isPlayer = true, chargingBallRadius = 0, hp = 100, 
 
 // 绘制雪球
 const drawSnowball = (ball) => {
+  // 安全检查：确保所有数值都是有效的
+  if (!isFinite(ball.x) || !isFinite(ball.y) || !isFinite(ball.radius) ||
+      !isFinite(ball.vx) || !isFinite(ball.vy)) {
+    return // 跳过无效的雪球
+  }
+
   ctx.save()
   ctx.translate(ball.x, ball.y)
 
