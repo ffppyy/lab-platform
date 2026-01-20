@@ -4,6 +4,17 @@
     <el-aside :width="sidebarWidth" class="sidebar">
       <div class="logo">
         <h2>实验室协作平台</h2>
+        <el-button
+          class="theme-toggle"
+          circle
+          size="small"
+          @click="themeStore.toggleTheme()"
+        >
+          <el-icon>
+            <Moon v-if="!themeStore.isDark" />
+            <Sunny v-else />
+          </el-icon>
+        </el-button>
       </div>
       <el-menu
         :default-active="activeMenu"
@@ -93,6 +104,7 @@ import { computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { useNotificationStore } from '@/store/notification'
+import { useThemeStore } from '@/store/theme'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   HomeFilled,
@@ -100,13 +112,16 @@ import {
   Setting,
   SwitchButton,
   ArrowDown,
-  Bell
+  Bell,
+  Moon,
+  Sunny
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const notificationStore = useNotificationStore()
+const themeStore = useThemeStore()
 
 const activeMenu = computed(() => route.path)
 const userInfo = computed(() => userStore.userInfo)
@@ -251,6 +266,23 @@ const handleCommand = async (command) => {
       text-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
       animation: shimmer 3s ease-in-out infinite;
       background-size: 200% 100%;
+    }
+
+    .theme-toggle {
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.9);
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: rotate(180deg);
+      }
+
+      .el-icon {
+        color: rgba(255, 255, 255, 0.9);
+      }
     }
   }
 

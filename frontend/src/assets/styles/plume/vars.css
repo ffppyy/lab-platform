@@ -1,0 +1,173 @@
+/**
+ * VuePress Theme Plume Variables
+ * Custom CSS properties for theming
+ */
+
+:root {
+  /* ===== Custom Purple Brand Colors ===== */
+  --vp-c-purple-gradient-1: #667eea;
+  --vp-c-purple-gradient-2: #7c6fe2;
+  --vp-c-purple-gradient-3: #764ba2;
+  --vp-c-purple-gradient-soft: rgba(102, 126, 234, 0.14);
+
+  /* ===== Brand Colors (Override with Purple) ===== */
+  --vp-c-brand-1: var(--vp-c-purple-gradient-1);
+  --vp-c-brand-2: var(--vp-c-purple-gradient-2);
+  --vp-c-brand-3: var(--vp-c-purple-gradient-3);
+  --vp-c-brand-soft: var(--vp-c-purple-gradient-soft);
+
+  /* ===== Gray Colors ===== */
+  --vp-c-gray-1: #dddde3;
+  --vp-c-gray-2: #e4e4e9;
+  --vp-c-gray-3: #ebebef;
+  --vp-c-gray-soft: rgba(142, 150, 170, 0.14);
+
+  /* ===== Background Colors ===== */
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f9f9fb;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #f6f6f7;
+
+  /* ===== Text Colors ===== */
+  --vp-c-text-1: #2c3e50;
+  --vp-c-text-2: #476582;
+  --vp-c-text-3: #90a4b7;
+
+  /* ===== Border & Divider ===== */
+  --vp-c-border: #e2e2e3;
+  --vp-c-divider: #e2e2e3;
+  --vp-c-gutter: #e2e2e3;
+
+  /* ===== State Colors ===== */
+  --vp-c-default-1: #6b7280;
+  --vp-c-default-2: #9ca3af;
+  --vp-c-default-3: #d1d5db;
+  --vp-c-default-soft: rgba(107, 114, 128, 0.14);
+
+  --vp-c-success-1: #10b981;
+  --vp-c-success-2: #34d399;
+  --vp-c-success-3: #6ee7b7;
+  --vp-c-success-soft: rgba(16, 185, 129, 0.14);
+
+  --vp-c-warning-1: #f59e0b;
+  --vp-c-warning-2: #fbbf24;
+  --vp-c-warning-3: #fcd34d;
+  --vp-c-warning-soft: rgba(245, 158, 11, 0.14);
+
+  --vp-c-danger-1: #ef4444;
+  --vp-c-danger-2: #f87171;
+  --vp-c-danger-3: #fca5a5;
+  --vp-c-danger-soft: rgba(239, 68, 68, 0.14);
+
+  --vp-c-info-1: #3b82f6;
+  --vp-c-info-2: #60a5fa;
+  --vp-c-info-3: #93c5fd;
+  --vp-c-info-soft: rgba(59, 130, 246, 0.14);
+
+  /* ===== Shadows ===== */
+  --vp-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --vp-shadow-2: 0 3px 12px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.07);
+  --vp-shadow-3: 0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --vp-shadow-4: 0 14px 44px rgba(0, 0, 0, 0.12), 0 3px 9px rgba(0, 0, 0, 0.12);
+  --vp-shadow-5: 0 18px 56px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.16);
+
+  /* ===== Z-index ===== */
+  --vp-z-index-local-nav: 10;
+  --vp-z-index-nav: 20;
+  --vp-z-index-layout: 30;
+  --vp-z-index-backdrop: 40;
+  --vp-z-index-sidebar: 50;
+  --vp-z-index-menu: 60;
+  --vp-z-index-modal: 70;
+  --vp-z-index-notification: 80;
+  --vp-z-index-tooltip: 90;
+
+  /* ===== Layout ===== */
+  --vp-layout-max-width: 1280px;
+
+  /* ===== Transitions ===== */
+  --vp-t-color: 0.3s ease;
+  --vp-t-transform: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== Typography ===== */
+  --vp-font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --vp-font-family-mono: 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace;
+
+  /* ===== Border Radius ===== */
+  --vp-border-radius-sm: 6px;
+  --vp-border-radius-md: 8px;
+  --vp-border-radius-lg: 12px;
+  --vp-border-radius-xl: 16px;
+
+  /* ===== Spacing ===== */
+  --vp-space-xs: 4px;
+  --vp-space-sm: 8px;
+  --vp-space-md: 16px;
+  --vp-space-lg: 24px;
+  --vp-space-xl: 32px;
+  --vp-space-2xl: 48px;
+}
+
+/* ===== Dark Theme ===== */
+[data-theme="dark"] {
+  /* Background Colors */
+  --vp-c-bg: #1a1a1f;
+  --vp-c-bg-alt: #0f0f14;
+  --vp-c-bg-elv: #22222a;
+  --vp-c-bg-soft: #252529;
+
+  /* Text Colors */
+  --vp-c-text-1: #f6f6f7;
+  --vp-c-text-2: #c9cdd4;
+  --vp-c-text-3: #8e96a3;
+
+  /* Border & Divider */
+  --vp-c-border: #3c3f44;
+  --vp-c-divider: #3c3f44;
+  --vp-c-gutter: #3c3f44;
+
+  /* Gray Colors */
+  --vp-c-gray-1: #515c67;
+  --vp-c-gray-2: #414853;
+  --vp-c-gray-3: #32363f;
+  --vp-c-gray-soft: rgba(101, 117, 133, 0.16);
+
+  /* Brand Colors - Slightly brighter in dark mode */
+  --vp-c-purple-gradient-1: #7c8fea;
+  --vp-c-purple-gradient-2: #8d7fe2;
+  --vp-c-purple-gradient-3: #8b5bc7;
+  --vp-c-purple-gradient-soft: rgba(124, 143, 234, 0.18);
+
+  --vp-c-brand-1: var(--vp-c-purple-gradient-1);
+  --vp-c-brand-2: var(--vp-c-purple-gradient-2);
+  --vp-c-brand-3: var(--vp-c-purple-gradient-3);
+  --vp-c-brand-soft: var(--vp-c-purple-gradient-soft);
+
+  /* State Colors - Adjusted for dark mode */
+  --vp-c-default-1: #9ca3af;
+  --vp-c-default-2: #6b7280;
+  --vp-c-default-3: #4b5563;
+
+  --vp-c-success-1: #34d399;
+  --vp-c-success-2: #10b981;
+  --vp-c-success-3: #059669;
+
+  --vp-c-warning-1: #fbbf24;
+  --vp-c-warning-2: #f59e0b;
+  --vp-c-warning-3: #d97706;
+
+  --vp-c-danger-1: #f87171;
+  --vp-c-danger-2: #ef4444;
+  --vp-c-danger-3: #dc2626;
+
+  --vp-c-info-1: #60a5fa;
+  --vp-c-info-2: #3b82f6;
+  --vp-c-info-3: #2563eb;
+
+  /* Shadows - Softer in dark mode */
+  --vp-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --vp-shadow-2: 0 3px 12px rgba(0, 0, 0, 0.32);
+  --vp-shadow-3: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --vp-shadow-4: 0 14px 44px rgba(0, 0, 0, 0.56);
+  --vp-shadow-5: 0 18px 56px rgba(0, 0, 0, 0.64);
+}

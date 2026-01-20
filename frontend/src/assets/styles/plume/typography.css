@@ -1,0 +1,98 @@
+/**
+ * VuePress Theme Plume Typography
+ * Typography system with consistent spacing and sizing
+ */
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-size: 28px;
+  line-height: 36px;
+  margin-bottom: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+h2:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+h3 {
+  font-size: 24px;
+  line-height: 32px;
+  margin-bottom: 16px;
+}
+
+h4 {
+  font-size: 20px;
+  line-height: 28px;
+  margin-bottom: 12px;
+}
+
+h5 {
+  font-size: 18px;
+  line-height: 24px;
+  margin-bottom: 12px;
+}
+
+h6 {
+  font-size: 16px;
+  line-height: 24px;
+  margin-bottom: 12px;
+}
+
+p {
+  margin-bottom: 16px;
+  line-height: 1.75;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+em,
+i {
+  font-style: italic;
+}
+
+code {
+  padding: 3px 6px;
+  font-size: 0.875em;
+  background-color: var(--vp-c-bg-soft);
+  border-radius: 4px;
+  color: var(--vp-c-text-1);
+}
+
+pre code {
+  padding: 0;
+  background-color: transparent;
+}
+
+blockquote {
+  margin: 16px 0;
+  padding-left: 16px;
+  border-left: 4px solid var(--vp-c-brand-1);
+  color: var(--vp-c-text-2);
+}
+
+ul,
+ol {
+  padding-left: 20px;
+  margin-bottom: 16px;
+}
+
+li {
+  margin-bottom: 8px;
+}
+
+hr {
+  margin: 24px 0;
+  border: none;
+  border-top: 1px solid var(--vp-c-divider);
+}

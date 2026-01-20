@@ -1,0 +1,47 @@
+/**
+ * Element Plus Variable Overrides
+ * Override Element Plus design tokens with Plume variables
+ */
+
+// Primary colors - using our brand colors
+$--color-primary: var(--vp-c-brand-1);
+$--color-primary-light-3: var(--vp-c-brand-2);
+$--color-primary-light-5: var(--vp-c-brand-soft);
+
+// Success, warning, danger, info colors
+$--color-success: var(--vp-c-success-1);
+$--color-warning: var(--vp-c-warning-1);
+$--color-danger: var(--vp-c-danger-1);
+$--color-info: var(--vp-c-info-1);
+
+// Text colors
+$--color-text-primary: var(--vp-c-text-1);
+$--color-text-regular: var(--vp-c-text-2);
+$--color-text-secondary: var(--vp-c-text-3);
+$--color-text-placeholder: var(--vp-c-text-3);
+
+// Background colors
+$--background-color-base: var(--vp-c-bg);
+$--background-color: var(--vp-c-bg-soft);
+
+// Border colors
+$--border-color-base: var(--vp-c-border);
+$--border-color-light: var(--vp-c-border);
+$--border-color-lighter: var(--vp-c-border);
+$--border-color-extra-light: var(--vp-c-border);
+
+// Border radius
+$--border-radius-base: 8px;
+$--border-radius-small: 6px;
+$--border-radius-large: 12px;
+
+// Shadows
+$--box-shadow-base: var(--vp-shadow-1);
+$--box-shadow-light: var(--vp-shadow-2);
+
+// Font
+$--font-size-base: 16px;
+$--font-family: var(--vp-font-family-base);
+
+// Transitions
+$--all-transition: all var(--vp-t-color);

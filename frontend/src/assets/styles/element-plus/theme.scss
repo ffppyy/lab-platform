@@ -1,0 +1,22 @@
+/**
+ * Element Plus Theme Customization
+ * Additional theme customizations for Element Plus
+ */
+
+// Import variable overrides
+@import './override-vars.scss';
+
+// Global Element Plus customizations
+.el-button,
+.el-input,
+.el-select,
+.el-textarea,
+.el-radio,
+.el-checkbox {
+  font-family: var(--vp-font-family-base);
+}
+
+// Ensure smooth transitions
+* {
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
