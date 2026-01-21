@@ -63,6 +63,8 @@ public class SecurityConfig {
             .antMatchers("/doc.html", "/webjars/**", "/swagger-resources/**", "/v2/api-docs/**", "/swagger-ui.html").permitAll()
             // 文件上传允许所有请求
             .antMatchers("/file/**").permitAll()
+            // WebSocket 允许所有请求（认证在消息中通过 userId 处理）
+            .antMatchers("/ws/**").permitAll()
             // 其他所有请求需要认证
             .anyRequest().authenticated()
         );

@@ -45,6 +45,10 @@
           <el-icon><Present /></el-icon>
           <span>生日祝福</span>
         </el-menu-item>
+        <el-menu-item index="/snowball" style="display: none !important;">
+          <el-icon><IceCream /></el-icon>
+          <span>打雪仗</span>
+        </el-menu-item>
       </el-menu>
 
       <!-- 用户信息区域 -->
@@ -112,6 +116,8 @@ import {
   Setting,
   SwitchButton,
   ArrowDown,
+  Bell,
+  IceCream
   Bell,
   Moon,
   Sunny

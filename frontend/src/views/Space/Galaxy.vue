@@ -18,7 +18,7 @@
         </el-button>
       </el-button-group>
       <div class="zoom-tip">💡 拖拽移动 | Ctrl + 滚轮缩放 | 双击复位</div>
-      <div class="zoom-tip">🖱️ 单击星球定位 | 双击星球查看详情</div>
+      <div class="zoom-tip">🖱️ 单击大星球定位 | 双击大星球查看详情 | 点击小球查看成员主页</div>
     </div>
 
     <!-- 星球容器 - 虚拟画布 -->
@@ -78,6 +78,7 @@
             :style="getSatelliteStyle(index, getGroupMembers(group.id).length, group)"
             @mouseenter="handleMouseEnter(member.userId, $event)"
             @mouseleave="handleMouseLeave(member.userId, $event)"
+            @click="handleMemberClick(member.userId, $event)"
           >
             <!-- 小球（成员头像） -->
             <div
@@ -665,6 +666,12 @@ const goToUser = (userId) => {
   router.push(`/user/${userId}`)
 }
 
+// 点击小星球跳转到用户主页
+const handleMemberClick = (userId, event) => {
+  event.stopPropagation() // 阻止冒泡，避免触发画布拖拽
+  goToUser(userId)
+}
+
 // 悬浮框鼠标进入 - 取消隐藏定时器，保持悬浮框显示
 const handleTooltipEnter = () => {
   // 取消隐藏定时器
@@ -1028,6 +1035,10 @@ const resetView = () => {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: auto;
   z-index: 20;
+
+  &:active {
+    transform: translate(-50%, -50%) scale(1.15) !important;
+  }
 
   &.paused {
     animation-play-state: paused !important;
