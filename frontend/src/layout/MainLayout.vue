@@ -117,8 +117,7 @@ import {
   SwitchButton,
   ArrowDown,
   Bell,
-  IceCream
-  Bell,
+  IceCream,
   Moon,
   Sunny
 } from '@element-plus/icons-vue'
