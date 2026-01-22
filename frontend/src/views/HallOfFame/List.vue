@@ -744,8 +744,27 @@ const topCities = computed(() => {
   }))
 })
 
-// China map GeoJSON URL
-const CHINA_MAP_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'
+// China map GeoJSON URLs (多个备用源)
+const CHINA_MAP_URLS = [
+  'https://fastly.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data/asset/geo/china.json',
+  'https://cdn.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data/asset/geo/china.json',
+  '/china-map.json' // 本地备用
+]
+
+// 尝试从多个源获取地图数据
+const fetchMapData = async () => {
+  for (const url of CHINA_MAP_URLS) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) {
+        return await response.json()
+      }
+    } catch (e) {
+      console.warn(`地图源 ${url} 加载失败，尝试下一个...`)
+    }
+  }
+  throw new Error('所有地图源都无法访问')
+}
 
 // Initialize ECharts Map
 const initMap = async () => {
@@ -755,8 +774,7 @@ const initMap = async () => {
 
   try {
     // Fetch China map GeoJSON
-    const response = await fetch(CHINA_MAP_URL)
-    const chinaGeoJSON = await response.json()
+    const chinaGeoJSON = await fetchMapData()
 
     // Register map
     echarts.registerMap('china', chinaGeoJSON)
