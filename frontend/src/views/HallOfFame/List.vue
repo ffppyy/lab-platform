@@ -964,34 +964,36 @@ onMounted(() => {
 
 <style scoped lang="scss">
 /**
- * Hall of Fame Page - Prestigious Achievement Style
- * Design: Elegant turquoise theme with golden accents
+ * Hall of Fame Page - Glass Morphism Style
+ * Design: Dark elegant theme with golden accents
  */
 
 .hall-of-fame-page {
-  --hof-primary: var(--vp-c-brand-1);
-  --hof-primary-soft: rgba(80, 134, 161, 0.12);
-  --hof-primary-light: var(--vp-c-brand-2);
-  --hof-gold: #d4a84b;
-  --hof-gold-soft: rgba(212, 168, 75, 0.15);
+  --hof-gold: #d4a853;
+  --hof-gold-bright: #f0c674;
+  --hof-gold-soft: rgba(212, 168, 83, 0.12);
+  --hof-gold-glow: rgba(212, 168, 83, 0.3);
   --hof-bg: var(--vp-c-bg);
   --hof-bg-soft: var(--vp-c-bg-soft);
   --hof-text: var(--vp-c-text-1);
   --hof-text-2: var(--vp-c-text-2);
   --hof-text-3: var(--vp-c-text-3);
   --hof-border: var(--vp-c-border);
-  --hof-shadow: 0 8px 32px rgba(80, 134, 161, 0.12);
+  --hof-card-bg: rgba(255, 255, 255, 0.03);
+  --hof-card-border: rgba(255, 255, 255, 0.08);
+  --hof-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   --hof-radius: 16px;
 
   min-height: 100vh;
   background: var(--hof-bg);
 }
 
-// Hero Section
+// Hero Section - Dark Glass Style
 .hero-section {
   position: relative;
   padding: 80px 24px 60px;
-  background: linear-gradient(135deg, var(--hof-primary) 0%, var(--hof-primary-light) 100%);
+  background:
+    linear-gradient(135deg, rgba(20, 20, 30, 0.95) 0%, rgba(30, 25, 40, 0.95) 100%);
   overflow: hidden;
 }
 
@@ -999,36 +1001,44 @@ onMounted(() => {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 80%, rgba(212, 168, 83, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(168, 85, 247, 0.06) 0%, transparent 40%),
+    radial-gradient(ellipse 50% 30% at 50% 50%, rgba(100, 216, 232, 0.04) 0%, transparent 50%);
 }
 
 .floating-orb {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(212, 168, 83, 0.08);
   animation: float 20s infinite ease-in-out;
+  filter: blur(40px);
 
   &.orb-1 {
-    width: 300px;
-    height: 300px;
-    top: -100px;
-    right: -50px;
+    width: 400px;
+    height: 400px;
+    top: -150px;
+    right: -100px;
     animation-delay: 0s;
+    background: rgba(212, 168, 83, 0.1);
   }
 
   &.orb-2 {
-    width: 200px;
-    height: 200px;
-    bottom: -50px;
-    left: 10%;
+    width: 300px;
+    height: 300px;
+    bottom: -100px;
+    left: 5%;
     animation-delay: -5s;
+    background: rgba(168, 85, 247, 0.08);
   }
 
   &.orb-3 {
-    width: 150px;
-    height: 150px;
-    top: 30%;
-    left: 60%;
+    width: 200px;
+    height: 200px;
+    top: 40%;
+    left: 55%;
     animation-delay: -10s;
+    background: rgba(100, 216, 232, 0.06);
   }
 }
 
@@ -1081,24 +1091,32 @@ onMounted(() => {
 }
 
 .stat-card {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(212, 168, 83, 0.2);
   border-radius: 16px;
   padding: 24px 40px;
   min-width: 140px;
+  transition: all 0.3s ease;
+
+  &:hover {
+    border-color: rgba(212, 168, 83, 0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(212, 168, 83, 0.15);
+  }
 
   .stat-number {
     font-size: 42px;
     font-weight: 700;
-    color: #fff;
+    color: var(--hof-gold-bright);
     line-height: 1;
     margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(212, 168, 83, 0.5);
   }
 
   .stat-label {
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.75);
     letter-spacing: 1px;
   }
 }
@@ -1111,7 +1129,11 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(20px);
+
+  [data-theme="dark"] & {
+    background: rgba(var(--vp-c-bg-rgb), 0.8);
+  }
 }
 
 .filter-container {
@@ -1161,12 +1183,15 @@ onMounted(() => {
 }
 
 .search-btn {
-  background: var(--hof-primary);
-  border-color: var(--hof-primary);
+  background: var(--hof-gold);
+  border-color: var(--hof-gold);
+  color: #1a1a2e;
+  font-weight: 600;
 
   &:hover {
-    background: var(--hof-primary-light);
-    border-color: var(--hof-primary-light);
+    background: var(--hof-gold-bright);
+    border-color: var(--hof-gold-bright);
+    box-shadow: 0 4px 15px var(--hof-gold-glow);
   }
 }
 
@@ -1212,19 +1237,34 @@ onMounted(() => {
 }
 
 .featured-card {
-  background: linear-gradient(135deg, var(--hof-gold-soft), transparent);
-  border: 1px solid rgba(212, 168, 75, 0.3);
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
   border-radius: var(--hof-radius);
   padding: 24px;
   cursor: pointer;
   transition: all 0.3s ease;
   display: flex;
   gap: 16px;
+  position: relative;
+  overflow: hidden;
+
+  // 金色角标背景
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, transparent 50%, rgba(212, 168, 83, 0.1) 50%);
+    pointer-events: none;
+  }
 
   &:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 32px rgba(212, 168, 75, 0.2);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
     border-color: var(--hof-gold);
+    background: rgba(212, 168, 83, 0.05);
   }
 
   .featured-avatar {
@@ -1275,7 +1315,7 @@ onMounted(() => {
       align-items: center;
       gap: 6px;
       font-size: 14px;
-      color: var(--hof-primary);
+      color: var(--hof-gold);
       font-weight: 500;
       margin-bottom: 4px;
 
@@ -1320,8 +1360,8 @@ onMounted(() => {
 .company-card {
   flex-shrink: 0;
   width: 160px;
-  background: var(--hof-bg-soft);
-  border: 1px solid var(--hof-border);
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
   border-radius: 12px;
   padding: 20px 16px;
   text-align: center;
@@ -1329,9 +1369,10 @@ onMounted(() => {
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: var(--hof-primary);
-    box-shadow: var(--hof-shadow);
+    border-color: rgba(212, 168, 83, 0.3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
+    background: rgba(212, 168, 83, 0.03);
   }
 
   .company-logo-wrapper {
@@ -1351,14 +1392,14 @@ onMounted(() => {
     .company-placeholder {
       width: 64px;
       height: 64px;
-      background: var(--hof-primary-soft);
+      background: var(--hof-gold-soft);
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 24px;
       font-weight: 700;
-      color: var(--hof-primary);
+      color: var(--hof-gold);
     }
   }
 
@@ -1396,17 +1437,18 @@ onMounted(() => {
 }
 
 .alumni-card {
-  background: var(--hof-bg-soft);
-  border: 1px solid var(--hof-border);
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
   border-radius: var(--hof-radius);
   padding: 20px;
   cursor: pointer;
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: var(--hof-primary);
-    box-shadow: var(--hof-shadow);
+    border-color: rgba(212, 168, 83, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
+    background: rgba(212, 168, 83, 0.03);
   }
 
   .card-header {
@@ -1481,7 +1523,7 @@ onMounted(() => {
 
         .company-name {
           font-weight: 500;
-          color: var(--hof-primary);
+          color: var(--hof-gold);
         }
       }
 
@@ -1509,7 +1551,7 @@ onMounted(() => {
       color: var(--hof-text-3);
 
       .edu-item {
-        background: var(--hof-primary-soft);
+        background: var(--hof-gold-soft);
         padding: 2px 8px;
         border-radius: 4px;
       }
@@ -1570,7 +1612,7 @@ onMounted(() => {
       cursor: pointer;
 
       &:hover > td {
-        background: var(--hof-primary-soft) !important;
+        background: rgba(212, 168, 83, 0.08) !important;
       }
 
       &.featured-row > td {
@@ -1656,12 +1698,12 @@ onMounted(() => {
       transition: all 0.3s ease;
 
       &:hover {
-        color: var(--hof-primary);
+        color: var(--hof-gold);
       }
 
       &.is-active {
-        background: var(--hof-primary);
-        color: #fff;
+        background: var(--hof-gold);
+        color: #1a1a2e;
       }
     }
   }
@@ -1670,9 +1712,10 @@ onMounted(() => {
 // Detail Dialog
 .alumni-detail-dialog {
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, var(--hof-primary), var(--hof-primary-light));
+    background: linear-gradient(135deg, rgba(30, 25, 40, 0.98) 0%, rgba(40, 35, 55, 0.98) 100%);
     padding: 20px 24px;
     margin: 0;
+    border-bottom: 1px solid rgba(212, 168, 83, 0.2);
 
     .el-dialog__title {
       color: #fff;
@@ -1686,7 +1729,7 @@ onMounted(() => {
         color: rgba(255, 255, 255, 0.8);
 
         &:hover {
-          color: #fff;
+          color: var(--hof-gold);
         }
       }
     }
@@ -1714,7 +1757,8 @@ onMounted(() => {
       height: 100px;
       border-radius: 50%;
       object-fit: cover;
-      border: 4px solid var(--hof-primary-soft);
+      border: 4px solid var(--hof-gold-soft);
+      box-shadow: 0 0 20px var(--hof-gold-glow);
     }
   }
 
@@ -1788,8 +1832,8 @@ onMounted(() => {
       }
 
       &.phd {
-        border-color: var(--hof-primary);
-        background: var(--hof-primary);
+        border-color: var(--hof-gold);
+        background: var(--hof-gold);
       }
     }
 
@@ -1837,7 +1881,7 @@ onMounted(() => {
       h4 {
         font-size: 18px;
         font-weight: 600;
-        color: var(--hof-primary);
+        color: var(--hof-gold);
         margin-bottom: 8px;
       }
 
@@ -1901,8 +1945,8 @@ onMounted(() => {
       transition: all 0.3s ease;
 
       &:hover {
-        background: var(--hof-primary-soft);
-        color: var(--hof-primary);
+        background: var(--hof-gold-soft);
+        color: var(--hof-gold);
       }
     }
   }
@@ -2060,8 +2104,9 @@ onMounted(() => {
   .can-claim {
     text-align: center;
     padding: 16px;
-    background: var(--hof-primary-soft);
+    background: var(--hof-gold-soft);
     border-radius: 12px;
+    border: 1px dashed rgba(212, 168, 83, 0.3);
 
     .claim-hint {
       font-size: 14px;
@@ -2074,9 +2119,10 @@ onMounted(() => {
 // Claim Search Dialog
 .claim-search-dialog {
   :deep(.el-dialog__header) {
-    background: var(--hof-primary);
+    background: linear-gradient(135deg, rgba(30, 25, 40, 0.98) 0%, rgba(40, 35, 55, 0.98) 100%);
     padding: 16px 20px;
     margin: 0;
+    border-bottom: 1px solid rgba(212, 168, 83, 0.2);
 
     .el-dialog__title {
       color: #fff;
@@ -2087,7 +2133,7 @@ onMounted(() => {
       color: rgba(255, 255, 255, 0.8);
 
       &:hover {
-        color: #fff;
+        color: var(--hof-gold);
       }
     }
   }
@@ -2145,8 +2191,8 @@ onMounted(() => {
       transition: all 0.3s ease;
 
       &:hover {
-        border-color: var(--hof-primary);
-        background: var(--hof-primary-soft);
+        border-color: rgba(212, 168, 83, 0.3);
+        background: var(--hof-gold-soft);
       }
 
       .unclaimed-info {
@@ -2177,7 +2223,7 @@ onMounted(() => {
           }
 
           .unclaimed-company {
-            color: var(--hof-primary);
+            color: var(--hof-gold);
             font-weight: 500;
           }
         }
