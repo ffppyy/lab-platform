@@ -105,6 +105,47 @@
       </div>
     </div>
 
+    <!-- Alumni Distribution Map -->
+    <section class="map-section" v-if="!hasActiveFilters">
+      <div class="map-container">
+        <div class="map-header">
+          <div class="map-title-group">
+            <span class="map-icon">🌏</span>
+            <h2 class="map-title">校友足迹</h2>
+            <p class="map-subtitle">遍布全国各地的杰出校友</p>
+          </div>
+          <div class="map-legend">
+            <div class="legend-item" v-for="item in mapLegend" :key="item.label">
+              <span class="legend-dot" :style="{ background: item.color }"></span>
+              <span class="legend-label">{{ item.label }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="map-wrapper">
+          <div ref="mapChartRef" class="map-chart"></div>
+          <!-- Top Cities Ranking -->
+          <div class="city-ranking">
+            <h3 class="ranking-title">热门城市 TOP 5</h3>
+            <div class="ranking-list">
+              <div
+                v-for="(city, index) in topCities"
+                :key="city.name"
+                class="ranking-item"
+                :style="{ animationDelay: `${index * 0.1}s` }"
+              >
+                <span class="ranking-number" :class="{ 'top-three': index < 3 }">{{ index + 1 }}</span>
+                <span class="ranking-name">{{ city.name }}</span>
+                <div class="ranking-bar-wrapper">
+                  <div class="ranking-bar" :style="{ width: `${city.percentage}%` }"></div>
+                </div>
+                <span class="ranking-count">{{ city.value }}人</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Filter Section -->
     <section class="filter-section">
       <div class="filter-container">
@@ -678,7 +719,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { alumniAPI } from '@/api'
 import { useUserStore } from '@/store/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -686,8 +727,15 @@ import {
   Search, Grid, List, Briefcase, Location,
   Message, Link, Monitor, Check, Close, ArrowRight
 } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
 
 const userStore = useUserStore()
+
+// Map related
+const mapChartRef = ref(null)
+let mapChart = null
+const locationData = ref([])
+const mapLoading = ref(false)
 
 // Data
 const loading = ref(false)
@@ -743,6 +791,235 @@ const getParticleStyle = (n) => {
     opacity: random(0.3, 0.8),
     transform: `scale(${random(0.5, 1.5)})`
   }
+}
+
+// Map Legend
+const mapLegend = [
+  { label: '1-5人', color: 'rgba(212, 168, 83, 0.3)' },
+  { label: '6-15人', color: 'rgba(212, 168, 83, 0.5)' },
+  { label: '16-30人', color: 'rgba(212, 168, 83, 0.7)' },
+  { label: '30人以上', color: 'rgba(212, 168, 83, 1)' }
+]
+
+// Top Cities computed
+const topCities = computed(() => {
+  if (!locationData.value || locationData.value.length === 0) {
+    // Demo data when no real data
+    return [
+      { name: '北京', value: 42, percentage: 100 },
+      { name: '上海', value: 35, percentage: 83 },
+      { name: '深圳', value: 28, percentage: 67 },
+      { name: '杭州', value: 18, percentage: 43 },
+      { name: '广州', value: 12, percentage: 29 }
+    ]
+  }
+  const sorted = [...locationData.value].sort((a, b) => b.value - a.value).slice(0, 5)
+  const max = sorted[0]?.value || 1
+  return sorted.map(item => ({
+    ...item,
+    percentage: Math.round((item.value / max) * 100)
+  }))
+})
+
+// China map GeoJSON URL
+const CHINA_MAP_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'
+
+// Initialize ECharts Map
+const initMap = async () => {
+  if (!mapChartRef.value) return
+
+  mapLoading.value = true
+
+  try {
+    // Fetch China map GeoJSON
+    const response = await fetch(CHINA_MAP_URL)
+    const chinaGeoJSON = await response.json()
+
+    // Register map
+    echarts.registerMap('china', chinaGeoJSON)
+
+    // Initialize chart
+    mapChart = echarts.init(mapChartRef.value)
+
+    // Generate demo data (in real app, this would come from API)
+    const demoData = generateDemoLocationData()
+    locationData.value = demoData
+
+    // Set chart options
+    const option = {
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: 'rgba(13, 13, 20, 0.9)',
+        borderColor: 'rgba(212, 168, 83, 0.3)',
+        borderWidth: 1,
+        padding: [12, 16],
+        textStyle: {
+          color: '#fff',
+          fontSize: 13
+        },
+        formatter: (params) => {
+          if (params.data && params.data.value) {
+            return `<div style="font-weight: 600; margin-bottom: 4px; color: #d4a853;">${params.name}</div>
+                    <div>校友人数: <span style="color: #f0c674; font-weight: 600;">${params.data.value}</span> 位</div>`
+          }
+          return `<div style="color: #888;">${params.name}</div><div style="color: #666;">暂无数据</div>`
+        }
+      },
+      geo: {
+        map: 'china',
+        roam: true,
+        zoom: 1.2,
+        center: [104, 36],
+        scaleLimit: {
+          min: 0.8,
+          max: 3
+        },
+        label: {
+          show: false
+        },
+        itemStyle: {
+          areaColor: 'rgba(30, 30, 50, 0.8)',
+          borderColor: 'rgba(212, 168, 83, 0.2)',
+          borderWidth: 1,
+          shadowColor: 'rgba(0, 0, 0, 0.3)',
+          shadowBlur: 10
+        },
+        emphasis: {
+          label: {
+            show: true,
+            color: '#fff',
+            fontSize: 12
+          },
+          itemStyle: {
+            areaColor: 'rgba(212, 168, 83, 0.3)',
+            borderColor: '#d4a853',
+            borderWidth: 2
+          }
+        },
+        select: {
+          label: {
+            show: true,
+            color: '#d4a853'
+          },
+          itemStyle: {
+            areaColor: 'rgba(212, 168, 83, 0.4)'
+          }
+        }
+      },
+      series: [
+        {
+          name: '校友分布',
+          type: 'map',
+          map: 'china',
+          geoIndex: 0,
+          data: demoData
+        },
+        {
+          name: '校友热点',
+          type: 'effectScatter',
+          coordinateSystem: 'geo',
+          data: demoData.filter(d => d.value > 5).map(d => ({
+            name: d.name,
+            value: [...(getCityCoord(d.name) || [0, 0]), d.value]
+          })),
+          symbolSize: (val) => Math.min(Math.max(val[2] * 1.5, 8), 30),
+          showEffectOn: 'render',
+          rippleEffect: {
+            brushType: 'stroke',
+            scale: 3,
+            period: 4
+          },
+          label: {
+            show: false
+          },
+          itemStyle: {
+            color: '#d4a853',
+            shadowBlur: 10,
+            shadowColor: 'rgba(212, 168, 83, 0.5)'
+          },
+          emphasis: {
+            scale: true
+          },
+          zlevel: 1
+        }
+      ]
+    }
+
+    mapChart.setOption(option)
+
+    // Handle resize
+    window.addEventListener('resize', handleMapResize)
+
+  } catch (error) {
+    console.error('初始化地图失败:', error)
+  } finally {
+    mapLoading.value = false
+  }
+}
+
+// City coordinates for scatter effect
+const getCityCoord = (cityName) => {
+  const coords = {
+    '北京': [116.46, 39.92],
+    '上海': [121.48, 31.22],
+    '深圳': [114.07, 22.62],
+    '广州': [113.23, 23.16],
+    '杭州': [120.19, 30.26],
+    '成都': [104.06, 30.67],
+    '武汉': [114.31, 30.52],
+    '南京': [118.78, 32.04],
+    '西安': [108.95, 34.27],
+    '天津': [117.2, 39.13],
+    '苏州': [120.62, 31.32],
+    '重庆': [106.54, 29.59],
+    '长沙': [112.94, 28.23],
+    '青岛': [120.33, 36.07],
+    '郑州': [113.65, 34.76],
+    '厦门': [118.1, 24.46],
+    '合肥': [117.27, 31.86],
+    '济南': [117.0, 36.65],
+    '福州': [119.3, 26.08],
+    '大连': [121.62, 38.92],
+    '宁波': [121.56, 29.86],
+    '无锡': [120.29, 31.59],
+    '东莞': [113.75, 23.04],
+    '佛山': [113.11, 23.02],
+    '珠海': [113.52, 22.3]
+  }
+  return coords[cityName]
+}
+
+// Generate demo location data
+const generateDemoLocationData = () => {
+  const provinces = [
+    { name: '北京', value: 42 },
+    { name: '上海', value: 35 },
+    { name: '广东', value: 48 },
+    { name: '浙江', value: 28 },
+    { name: '江苏', value: 22 },
+    { name: '四川', value: 15 },
+    { name: '湖北', value: 12 },
+    { name: '陕西', value: 10 },
+    { name: '山东', value: 8 },
+    { name: '福建', value: 7 },
+    { name: '天津', value: 6 },
+    { name: '重庆', value: 5 },
+    { name: '湖南', value: 4 },
+    { name: '河南', value: 3 },
+    { name: '安徽', value: 3 },
+    { name: '辽宁', value: 2 },
+    { name: '江西', value: 2 },
+    { name: '河北', value: 1 },
+    { name: '云南', value: 1 },
+    { name: '海南', value: 1 }
+  ]
+  return provinces
+}
+
+// Handle map resize
+const handleMapResize = () => {
+  mapChart?.resize()
 }
 
 // Computed
@@ -1017,6 +1294,20 @@ onMounted(() => {
   fetchGraduationYears()
   fetchStatistics()
   fetchMyClaim()
+
+  // Initialize map after DOM is ready
+  nextTick(() => {
+    initMap()
+  })
+})
+
+onUnmounted(() => {
+  // Cleanup map
+  if (mapChart) {
+    mapChart.dispose()
+    mapChart = null
+  }
+  window.removeEventListener('resize', handleMapResize)
 })
 </script>
 
@@ -1565,6 +1856,253 @@ onMounted(() => {
         margin: 0;
       }
     }
+  }
+}
+
+// ============================================
+// MAP SECTION - Alumni Distribution
+// ============================================
+.map-section {
+  background: linear-gradient(180deg, var(--hof-hero-dark) 0%, var(--hof-hero-accent) 100%);
+  padding: 60px 24px 80px;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.02;
+    pointer-events: none;
+  }
+}
+
+.map-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.map-title-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  .map-icon {
+    font-size: 36px;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
+  }
+
+  .map-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 600;
+    color: #fff;
+    margin: 0;
+  }
+
+  .map-subtitle {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+    width: 100%;
+    padding-left: 52px;
+  }
+}
+
+.map-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(212, 168, 83, 0.5);
+    }
+
+    .legend-label {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+}
+
+.map-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 32px;
+  align-items: start;
+}
+
+.map-chart {
+  width: 100%;
+  height: 500px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+// City Ranking Panel
+.city-ranking {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+
+  .ranking-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    margin: 0 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &::before {
+      content: '🏙️';
+      font-size: 18px;
+    }
+  }
+
+  .ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ranking-item {
+    display: grid;
+    grid-template-columns: 28px 60px 1fr 50px;
+    align-items: center;
+    gap: 12px;
+    animation: slideInRight 0.5s ease-out both;
+
+    .ranking-number {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+
+      &.top-three {
+        background: linear-gradient(135deg, var(--hof-gold) 0%, var(--hof-gold-bright) 100%);
+        color: #1a1a2e;
+      }
+    }
+
+    .ranking-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .ranking-bar-wrapper {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+
+      .ranking-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--hof-gold) 0%, var(--hof-gold-bright) 100%);
+        border-radius: 3px;
+        transition: width 1s ease-out;
+      }
+    }
+
+    .ranking-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--hof-gold);
+      text-align: right;
+    }
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+// Map Responsive
+@media (max-width: 960px) {
+  .map-wrapper {
+    grid-template-columns: 1fr;
+  }
+
+  .map-chart {
+    height: 400px;
+  }
+
+  .city-ranking {
+    order: -1;
+
+    .ranking-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .ranking-item {
+      grid-template-columns: 24px 1fr 40px;
+
+      .ranking-bar-wrapper {
+        display: none;
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .map-section {
+    padding: 40px 16px 60px;
+  }
+
+  .map-title-group {
+    .map-title {
+      font-size: 24px;
+    }
+
+    .map-subtitle {
+      padding-left: 0;
+    }
+  }
+
+  .map-chart {
+    height: 300px;
   }
 }
 

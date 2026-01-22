@@ -24,6 +24,8 @@ frontend/.env.*.local
 
 # 模板
 vuepress-theme-plume/
+pengzhanbo.cn/
+docs/
 
 # 数据库
 database/*.db
