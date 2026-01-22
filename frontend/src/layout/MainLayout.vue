@@ -264,23 +264,10 @@ const handleCommand = async (command) => {
   .brand-title {
     font-size: 20px;
     font-weight: 700;
-    background: linear-gradient(135deg,
-      #667eea 0%,
-      #764ba2 50%,
-      #f093fb 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    background-size: 200% 200%;
+    color: var(--vp-c-text-1);
     letter-spacing: 1px;
     margin: 0;
-
-    // 添加发光效果
-    filter: drop-shadow(0 0 8px rgba(102, 126, 234, 0.3));
-
-    // 渐变流动动画
-    animation: nav-gradient-flow 6s ease infinite;
+    transition: color var(--vp-t-color);
   }
 }
 

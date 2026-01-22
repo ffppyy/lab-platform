@@ -579,7 +579,7 @@ const handleRegister = async () => {
   left: 0;
   width: 50%;
   height: 2px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
+  background: rgba(255, 255, 255, 0.8);
   border-radius: 2px;
   transition: transform 0.3s ease;
 
@@ -604,7 +604,7 @@ const handleRegister = async () => {
     --el-input-bg-color: rgba(255, 255, 255, 0.08);
     --el-input-border-color: rgba(255, 255, 255, 0.15);
     --el-input-hover-border-color: rgba(255, 255, 255, 0.3);
-    --el-input-focus-border-color: #667eea;
+    --el-input-focus-border-color: rgba(255, 255, 255, 0.6);
     --el-input-text-color: rgba(255, 255, 255, 0.95);
     --el-input-placeholder-color: rgba(255, 255, 255, 0.5);
   }
@@ -621,8 +621,8 @@ const handleRegister = async () => {
     }
 
     &.is-focus {
-      border-color: #667eea;
-      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
     }
   }
 
@@ -647,10 +647,11 @@ const handleRegister = async () => {
 .submit-btn {
   width: 100%;
   height: 48px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.95);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 4px;
@@ -666,13 +667,15 @@ const handleRegister = async () => {
     left: -100%;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
     transition: left 0.5s ease;
   }
 
   &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.5);
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 
     &::before {
       left: 100%;
@@ -685,11 +688,7 @@ const handleRegister = async () => {
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.8;
-  }
-
-  &.loading {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    opacity: 0.6;
   }
 }
 
@@ -735,13 +734,14 @@ const handleRegister = async () => {
   font-size: 14px;
 
   a {
-    color: #667eea;
+    color: rgba(255, 255, 255, 0.9);
     cursor: pointer;
-    transition: color 0.3s ease;
+    transition: all 0.3s ease;
+    border-bottom: 1px solid transparent;
 
     &:hover {
-      color: #8b9ff0;
-      text-decoration: underline;
+      color: white;
+      border-bottom-color: rgba(255, 255, 255, 0.5);
     }
   }
 }
