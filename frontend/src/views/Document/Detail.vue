@@ -1,8 +1,8 @@
 <template>
-  <div class="document-detail">
+  <div class="document-detail" v-loading="loading" element-loading-text="加载文档中...">
     <div class="header">
       <el-button @click="goToList" :icon="ArrowLeft">返回列表</el-button>
-      <h1>{{ document.title }}</h1>
+      <h1>{{ document.title || '加载中...' }}</h1>
       <div class="header-actions">
         <el-button
           @click="toggleFavorite"
@@ -47,7 +47,9 @@
     <div class="content" v-if="!viewingVersion">
       <div class="meta">
         <div class="author-info" v-if="document.authorNickname || document.authorUsername">
-          <el-avatar :size="32" :src="document.authorAvatar" />
+          <el-avatar :size="32" :src="document.authorAvatar">
+            {{ (document.authorNickname || document.authorUsername || '?').charAt(0) }}
+          </el-avatar>
           <span class="author-name">{{ document.authorNickname || document.authorUsername }}</span>
         </div>
         <span><el-icon><View /></el-icon> {{ document.viewCount }}</span>
@@ -82,7 +84,9 @@
       <!-- 评论列表 -->
       <div v-if="comments.length > 0" class="comments-list">
         <div v-for="comment in comments" :key="comment.id" class="comment-item">
-          <el-avatar :size="40" :src="comment.avatar" />
+          <el-avatar :size="40" :src="comment.avatar">
+            {{ (comment.nickname || comment.username || '?').charAt(0) }}
+          </el-avatar>
           <div class="comment-content">
             <div class="comment-header">
               <span class="comment-author">{{ comment.nickname || comment.username }}</span>
@@ -491,6 +495,7 @@ const displayVersions = computed(() => allCompareVersions.value)
 const renderedEditContent = ref('')
 const saving = ref(false)
 
+const loading = ref(true)
 const userVote = ref(null)
 const isFavorited = ref(false)
 const comments = ref([])
@@ -639,27 +644,41 @@ const initMarkdown = async () => {
 }
 
 onMounted(async () => {
-  // 先初始化 markdown
-  await initMarkdown()
-  await loadDocument()
-  await loadVersions()
-  await loadUserVote()
-  await loadFavoriteStatus()
-  await loadComments()
+  loading.value = true
+  try {
+    // 先初始化 markdown
+    await initMarkdown()
+    await loadDocument()
+    await loadVersions()
+    await loadUserVote()
+    await loadFavoriteStatus()
+    await loadComments()
+  } finally {
+    loading.value = false
+  }
 })
 
 const loadDocument = async () => {
   try {
     const id = route.params.id
     const res = await docAPI.getDocument(id)
+
+    // 确保数据存在
+    if (!res.data) {
+      console.error('文档数据为空')
+      ElMessage.error('文档不存在或已被删除')
+      return
+    }
+
     document.value = res.data
 
     // 等待 DOM 更新
     await nextTick()
 
     // 渲染 markdown
-    if (md.value) {
-      const rendered = md.value.render(document.value.content || '')
+    if (md.value && document.value) {
+      const content = document.value.content || ''
+      const rendered = md.value.render(content)
       renderedContent.value = rendered
     }
 
@@ -667,7 +686,7 @@ const loadDocument = async () => {
     await nextTick()
   } catch (error) {
     console.error('加载文档失败:', error)
-    ElMessage.error('加载文档失败')
+    ElMessage.error('加载文档失败: ' + (error.message || '未知错误'))
   }
 }
 
@@ -698,6 +717,7 @@ const loadFavoriteStatus = async () => {
     const res = await docAPI.checkDocFavorited(id)
     isFavorited.value = res.code === 200 && res.data === true
   } catch (error) {
+    // 接口可能不存在，静默处理，默认为未收藏
     isFavorited.value = false
   }
 }
@@ -1509,12 +1529,33 @@ const formatDateTime = (date) => {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Document Detail Page - Scholarly Elegance Style
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .document-detail {
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px;
+  padding: 32px 24px;
   min-height: calc(100vh - 100px);
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+  background: transparent;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .header {
@@ -1522,19 +1563,29 @@ const formatDateTime = (date) => {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 24px;
-  margin-bottom: 40px;
-  padding: 30px 40px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin-bottom: 28px;
+  padding: 28px 32px;
+  background: linear-gradient(135deg, var(--scholarly-paper) 0%, var(--scholarly-paper-dark) 100%);
+  border-radius: 20px;
+  box-shadow: var(--scholarly-shadow);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 32px;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--scholarly-gold), transparent);
+    border-radius: 2px;
+  }
 
   h1 {
-    font-size: 32px;
-    font-weight: 700;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-family: var(--scholarly-serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin: 0;
     text-align: center;
   }
@@ -1545,22 +1596,24 @@ const formatDateTime = (date) => {
 
     .el-button {
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+      border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(201, 169, 98, 0.2);
       transition: all 0.3s ease;
 
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
+        box-shadow: 0 4px 12px rgba(201, 169, 98, 0.3);
       }
     }
   }
 }
 
 .vote-section {
-  background: #fff;
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
   border-radius: 16px;
   padding: 24px 32px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
   margin-bottom: 24px;
   display: flex;
   flex-direction: column;
@@ -1576,25 +1629,23 @@ const formatDateTime = (date) => {
       align-items: center;
       gap: 10px;
       padding: 12px 24px;
-      border: 2px solid #e0e0e0;
+      border: 1px solid var(--scholarly-border);
       border-radius: 25px;
       background: #fff;
       cursor: pointer;
       transition: all 0.3s ease;
       user-select: none;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 
       &:hover {
-        border-color: #667eea;
-        background: linear-gradient(135deg, #f0f7ff 0%, #e8f0ff 100%);
+        border-color: var(--scholarly-gold);
+        background: var(--scholarly-gold-soft);
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.2);
       }
 
       &.active {
-        border-color: #667eea;
-        background: linear-gradient(135deg, #e6f7ff 0%, #d9e8ff 100%);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        border-color: var(--scholarly-gold);
+        background: var(--scholarly-gold-soft);
+        box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
 
         .vote-icon {
           transform: scale(1.2);
@@ -1609,35 +1660,35 @@ const formatDateTime = (date) => {
       .vote-label {
         font-size: 15px;
         font-weight: 600;
-        color: #333;
+        color: var(--scholarly-ink);
       }
 
       .vote-count {
         font-size: 14px;
         font-weight: 600;
-        color: #667eea;
+        color: var(--scholarly-gold);
         background: #fff;
         padding: 3px 10px;
         border-radius: 12px;
         min-width: 30px;
         text-align: center;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
       }
     }
   }
 
   .vote-hint {
     font-size: 14px;
-    color: #666;
+    color: var(--vp-c-text-3);
     font-style: italic;
   }
 }
 
 .content {
-  background: #fff;
-  border-radius: 16px;
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
+  border-radius: 20px;
   padding: 48px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
 
   &.version-view {
     border: 2px solid #e6a23c;
@@ -1650,16 +1701,16 @@ const formatDateTime = (date) => {
   align-items: center;
   margin-bottom: 24px;
   padding-bottom: 24px;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 1px solid var(--scholarly-border);
 }
 
 .meta {
   display: flex;
-  gap: 30px;
+  gap: 24px;
   padding-bottom: 24px;
   margin-bottom: 24px;
-  border-bottom: 2px solid #f0f0f0;
-  color: #999;
+  border-bottom: 1px solid var(--scholarly-border);
+  color: var(--vp-c-text-3);
   font-size: 14px;
   flex-wrap: wrap;
   align-items: center;
@@ -1668,21 +1719,20 @@ const formatDateTime = (date) => {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 12px;
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    padding: 6px 14px;
+    background: var(--scholarly-gold-soft);
     border-radius: 20px;
-    border: 1px solid rgba(102, 126, 234, 0.2);
+    border: 1px solid rgba(201, 169, 98, 0.2);
     transition: all 0.3s ease;
 
     &:hover {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+      background: rgba(201, 169, 98, 0.2);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
     }
 
     .author-name {
       font-weight: 600;
-      color: #667eea;
+      color: var(--scholarly-gold);
       font-size: 14px;
     }
   }
@@ -1694,7 +1744,7 @@ const formatDateTime = (date) => {
     transition: color 0.3s ease;
 
     &:hover {
-      color: #667eea;
+      color: var(--scholarly-gold);
     }
 
     .el-icon {

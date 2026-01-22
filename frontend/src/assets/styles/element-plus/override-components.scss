@@ -251,7 +251,7 @@
   }
 }
 
-// Message Component
+// Message Component - Turquoise Brand Style
 .el-message {
   border-radius: var(--vp-border-radius-md);
   box-shadow: var(--vp-shadow-3);
@@ -260,37 +260,53 @@
   min-width: 300px;
 
   &.el-message--success {
-    background: var(--vp-c-success-1);
+    background: linear-gradient(135deg, var(--vp-c-brand-1), var(--vp-c-brand-2));
     color: #fff;
 
     .el-message__icon {
+      color: #fff;
+    }
+
+    .el-message__content {
       color: #fff;
     }
   }
 
   &.el-message--warning {
-    background: var(--vp-c-warning-1);
+    background: linear-gradient(135deg, var(--vp-c-warning-1), var(--vp-c-warning-2));
     color: #fff;
 
     .el-message__icon {
+      color: #fff;
+    }
+
+    .el-message__content {
       color: #fff;
     }
   }
 
   &.el-message--error {
-    background: var(--vp-c-danger-1);
+    background: linear-gradient(135deg, var(--vp-c-danger-1), var(--vp-c-danger-2));
     color: #fff;
 
     .el-message__icon {
       color: #fff;
     }
+
+    .el-message__content {
+      color: #fff;
+    }
   }
 
   &.el-message--info {
-    background: var(--vp-c-info-1);
+    background: linear-gradient(135deg, var(--vp-c-brand-1), var(--vp-c-brand-2));
     color: #fff;
 
     .el-message__icon {
+      color: #fff;
+    }
+
+    .el-message__content {
       color: #fff;
     }
   }

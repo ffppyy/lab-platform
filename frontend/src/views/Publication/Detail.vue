@@ -31,19 +31,27 @@
 
           <!-- 认领按钮 -->
           <div class="claim-actions" v-if="currentUserId">
-            <el-button
+            <button
               v-if="!hasClaimed"
-              type="primary"
+              class="claim-btn"
               @click="openClaimDialog"
-              :icon="User"
             >
-              认领这篇论文
-            </el-button>
+              <span class="claim-btn-bg"></span>
+              <span class="claim-btn-content">
+                <svg class="claim-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M19 8v6M22 11h-6"/>
+                </svg>
+                认领这篇论文
+              </span>
+            </button>
             <el-button
               v-else
               type="danger"
               @click="handleCancelClaim"
               plain
+              class="cancel-claim-btn"
             >
               取消认领
             </el-button>
@@ -364,7 +372,7 @@ const handleCancelClaim = async () => {
 }
 
 const goBack = () => {
-  router.push('/publications')
+  router.push('/app/publications')
 }
 
 const formatDate = (date) => {
@@ -416,47 +424,90 @@ const User = {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Publication Detail Page - Scholarly Elegance Style
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .publication-detail-page {
-  padding: 30px;
-  max-width: 900px;
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
+  padding: 32px 24px;
+  max-width: 1400px;
   margin: 0 auto;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .content {
-  background: #fff;
-  border-radius: 12px;
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
+  border-radius: 20px;
   padding: 40px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
 }
 
 .back-btn {
   margin-bottom: 20px;
+  border-radius: 20px;
+  border-color: var(--scholarly-border);
+  color: var(--scholarly-ink);
+
+  &:hover {
+    color: var(--scholarly-gold);
+    border-color: var(--scholarly-gold);
+  }
 }
 
 .paper-header {
-  margin-bottom: 40px;
-  padding-bottom: 30px;
-  border-bottom: 1px solid #eee;
+  margin-bottom: 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--scholarly-border);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--scholarly-gold), transparent);
+    border-radius: 2px;
+  }
 
   .type-tag {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   .title {
-    font-size: 32px;
-    font-weight: 700;
-    color: #333;
+    font-family: var(--scholarly-serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin: 0 0 20px 0;
-    line-height: 1.4;
+    line-height: 1.5;
   }
 
   .meta-info {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 16px;
     align-items: center;
     font-size: 14px;
-    color: #666;
+    color: var(--vp-c-text-2);
 
     > div {
       display: flex;
@@ -466,20 +517,95 @@ const User = {
 
     .claim-actions {
       margin-left: auto;
+
+      .claim-btn {
+        position: relative;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        overflow: hidden;
+        background: transparent;
+        isolation: isolate;
+
+        .claim-btn-bg {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(135deg, #c9a962 0%, #e8d5a3 50%, #c9a962 100%);
+          background-size: 200% 200%;
+          border-radius: 50px;
+          z-index: -1;
+          animation: shimmer 3s ease-in-out infinite;
+          box-shadow:
+            0 4px 15px rgba(201, 169, 98, 0.4),
+            inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .claim-btn-content {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #2c3e50;
+          text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .claim-icon {
+          width: 18px;
+          height: 18px;
+          stroke: #2c3e50;
+        }
+
+        &:hover {
+          transform: translateY(-2px);
+
+          .claim-btn-bg {
+            box-shadow:
+              0 8px 25px rgba(201, 169, 98, 0.5),
+              inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            animation: shimmer 1.5s ease-in-out infinite;
+          }
+        }
+
+        &:active {
+          transform: translateY(0);
+
+          .claim-btn-bg {
+            box-shadow:
+              0 2px 10px rgba(201, 169, 98, 0.3),
+              inset 0 2px 4px rgba(0, 0, 0, 0.1);
+          }
+        }
+
+        transition: transform 0.2s ease;
+      }
+
+      @keyframes shimmer {
+        0%, 100% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+      }
+
+      .cancel-claim-btn {
+        border-radius: 50px;
+        padding: 10px 20px;
+      }
     }
   }
 }
 
 .claims-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
   padding: 20px;
-  background: #f9f9f9;
-  border-radius: 8px;
+  background: var(--scholarly-gold-soft);
+  border-radius: 12px;
+  border: 1px solid rgba(201, 169, 98, 0.2);
 
   h3 {
+    font-family: var(--scholarly-serif);
     font-size: 18px;
-    color: #333;
-    margin-bottom: 15px;
+    color: var(--scholarly-ink);
+    margin-bottom: 14px;
   }
 
   .claims-list {
@@ -488,8 +614,9 @@ const User = {
     gap: 10px;
 
     .claim-tag {
-      padding: 8px 15px;
+      padding: 8px 14px;
       font-size: 14px;
+      border-radius: 16px;
 
       .claim-badge {
         margin-left: 5px;
@@ -503,16 +630,17 @@ const User = {
 .form-tip {
   margin-left: 10px;
   font-size: 12px;
-  color: #999;
+  color: var(--vp-c-text-3);
 }
 
 .authors-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 
   h3 {
+    font-family: var(--scholarly-serif);
     font-size: 18px;
-    color: #333;
-    margin-bottom: 15px;
+    color: var(--scholarly-ink);
+    margin-bottom: 14px;
   }
 
   .authors-list {
@@ -521,8 +649,9 @@ const User = {
     gap: 10px;
 
     .author-tag {
-      padding: 8px 15px;
+      padding: 8px 14px;
       font-size: 14px;
+      border-radius: 16px;
 
       .lab-badge {
         margin-left: 5px;
@@ -534,29 +663,35 @@ const User = {
 }
 
 .abstract-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 
   h3 {
+    font-family: var(--scholarly-serif);
     font-size: 18px;
-    color: #333;
-    margin-bottom: 15px;
+    color: var(--scholarly-ink);
+    margin-bottom: 14px;
   }
 
   .abstract {
-    font-size: 16px;
-    line-height: 1.8;
-    color: #555;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--scholarly-ink);
     text-align: justify;
+    padding: 20px;
+    background: var(--scholarly-paper);
+    border-radius: 12px;
+    border-left: 3px solid var(--scholarly-gold);
   }
 }
 
 .keywords-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 
   h3 {
+    font-family: var(--scholarly-serif);
     font-size: 18px;
-    color: #333;
-    margin-bottom: 15px;
+    color: var(--scholarly-ink);
+    margin-bottom: 14px;
   }
 
   .keywords {
@@ -565,46 +700,49 @@ const User = {
     gap: 10px;
 
     .keyword-tag {
-      background: #f0f9ff;
-      border-color: #b3d8ff;
-      color: #409eff;
+      background: var(--scholarly-gold-soft);
+      border-color: rgba(201, 169, 98, 0.2);
+      color: var(--scholarly-gold);
+      border-radius: 16px;
+      padding: 6px 14px;
     }
   }
 }
 
 .links-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 
   h3 {
+    font-family: var(--scholarly-serif);
     font-size: 18px;
-    color: #333;
-    margin-bottom: 15px;
+    color: var(--scholarly-ink);
+    margin-bottom: 14px;
   }
 
   .links-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 15px;
+    gap: 12px;
 
     .link-item {
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 12px 16px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
+      border: 1px solid var(--scholarly-border);
+      border-radius: 12px;
       text-decoration: none;
-      color: #333;
+      color: var(--scholarly-ink);
       transition: all 0.3s ease;
       font-size: 14px;
+      background: #fff;
 
       &:hover {
-        border-color: #409eff;
-        color: #409eff;
-        background: #f0f9ff;
+        border-color: var(--scholarly-gold);
+        color: var(--scholarly-gold);
+        background: var(--scholarly-gold-soft);
       }
 
-      // DOI链接特殊样式 - 允许更宽的宽度以显示完整DOI
       &.link-item-doi {
         min-width: 300px;
         flex: 1 1 300px;
@@ -621,8 +759,8 @@ const User = {
 .stats-section {
   display: flex;
   gap: 30px;
-  padding-top: 30px;
-  border-top: 1px solid #eee;
+  padding-top: 24px;
+  border-top: 1px solid var(--scholarly-border);
 
   .stat-item {
     display: flex;
@@ -631,18 +769,18 @@ const User = {
 
     .stat-icon {
       font-size: 24px;
-      color: #409eff;
+      color: var(--scholarly-gold);
     }
 
     .stat-value {
       font-size: 24px;
-      font-weight: 700;
-      color: #333;
+      font-weight: 600;
+      color: var(--scholarly-ink);
     }
 
     .stat-label {
       font-size: 14px;
-      color: #999;
+      color: var(--vp-c-text-3);
     }
   }
 }

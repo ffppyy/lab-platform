@@ -563,76 +563,149 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
+// Scholarly Elegance Design System
 .user-homepage {
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-gold-glow: rgba(201, 169, 98, 0.4);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
   max-width: 900px;
   margin: 0 auto;
-  padding: 30px;
+  padding: 32px;
+  background: var(--scholarly-paper);
+  min-height: 100vh;
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// 用户信息卡片 - Scholarly Elegance Style
 .user-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
-  padding: 30px;
+  background: linear-gradient(135deg, var(--scholarly-ink) 0%, #1a252f 100%);
+  border-radius: 20px;
+  padding: 36px;
   display: flex;
-  gap: 20px;
-  color: white;
-  margin-bottom: 30px;
-  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+  gap: 28px;
+  color: var(--scholarly-paper);
+  margin-bottom: 32px;
+  box-shadow: 0 12px 40px rgba(44, 62, 80, 0.2);
+  position: relative;
+  overflow: hidden;
+  animation: fadeInUp 0.6s ease-out;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, var(--scholarly-gold-soft) 0%, transparent 70%);
+    opacity: 0.6;
+  }
+
+  :deep(.el-avatar) {
+    border: 3px solid var(--scholarly-gold);
+    box-shadow: 0 0 20px var(--scholarly-gold-glow);
+    flex-shrink: 0;
+  }
 
   .user-info {
     flex: 1;
+    position: relative;
+    z-index: 1;
 
     h2 {
-      margin: 0 0 10px 0;
-      font-size: 24px;
+      margin: 0 0 12px 0;
+      font-family: var(--scholarly-serif);
+      font-size: 28px;
       font-weight: 600;
+      color: var(--scholarly-paper);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
     }
 
     .real-name {
-      margin: 0 0 8px 0;
+      margin: 0 0 10px 0;
       font-size: 14px;
-      color: rgba(255, 255, 255, 0.9);
+      color: var(--scholarly-gold);
       font-weight: 500;
     }
 
     .bio {
-      margin: 0 0 15px 0;
-      opacity: 0.95;
-      line-height: 1.6;
+      margin: 0 0 18px 0;
+      opacity: 0.9;
+      line-height: 1.7;
       font-size: 15px;
+      color: rgba(250, 248, 245, 0.85);
     }
 
     .stats {
       display: flex;
-      gap: 25px;
+      gap: 28px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(201, 169, 98, 0.2);
 
       .stat-item {
         font-size: 14px;
-        opacity: 0.9;
+        color: rgba(250, 248, 245, 0.8);
 
         strong {
-          font-size: 20px;
+          font-size: 22px;
           font-weight: 600;
-          margin-right: 5px;
+          margin-right: 6px;
+          color: var(--scholarly-gold);
         }
       }
     }
   }
 }
 
+// 内容标签页 - Scholarly Elegance Style
 .content-tabs {
-  background: #fff;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: var(--scholarly-paper);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
+  animation: fadeInUp 0.6s ease-out 0.1s backwards;
 
   :deep(.el-tabs__header) {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid rgba(44, 62, 80, 0.08);
   }
 
   :deep(.el-tabs__item) {
+    font-family: var(--scholarly-serif);
     font-size: 16px;
     font-weight: 500;
+    color: rgba(44, 62, 80, 0.6);
+    transition: all 0.3s ease;
+
+    &:hover {
+      color: var(--scholarly-gold);
+    }
+
+    &.is-active {
+      color: var(--scholarly-gold);
+    }
+  }
+
+  :deep(.el-tabs__active-bar) {
+    background: var(--scholarly-gold);
   }
 }
 
@@ -642,123 +715,146 @@ onMounted(async () => {
 
 .content-list {
   .content-item {
-    padding: 20px;
-    border-radius: 12px;
-    background: #f8f9fa;
-    margin-bottom: 15px;
-    transition: all 0.3s;
+    padding: 22px;
+    border-radius: 14px;
+    background: var(--scholarly-paper-dark);
+    margin-bottom: 16px;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
 
     &:hover {
-      background: #f0f2f5;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      background: #fff;
+      box-shadow: 0 6px 20px rgba(44, 62, 80, 0.08);
+      border-color: rgba(201, 169, 98, 0.2);
     }
 
     &.document-item {
       cursor: pointer;
 
       &:hover {
-        border-left: 3px solid #667eea;
+        border-left: 3px solid var(--scholarly-gold);
+        padding-left: 19px;
       }
     }
   }
 }
 
+// 文档项目样式 - Scholarly Elegance
 .document-item {
   .document-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 
     .document-title {
       margin: 0;
+      font-family: var(--scholarly-serif);
       font-size: 18px;
       font-weight: 600;
-      color: #333;
+      color: var(--scholarly-ink);
       flex: 1;
-      line-height: 1.4;
+      line-height: 1.5;
+      transition: color 0.3s ease;
     }
 
     .document-time {
       font-size: 13px;
-      color: #999;
-      margin-left: 15px;
+      color: rgba(44, 62, 80, 0.5);
+      margin-left: 16px;
       white-space: nowrap;
     }
   }
 
+  &:hover .document-title {
+    color: var(--scholarly-gold);
+  }
+
   .document-preview {
-    color: #666;
-    line-height: 1.6;
+    color: rgba(44, 62, 80, 0.7);
+    line-height: 1.7;
     font-size: 14px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   .document-meta {
     display: flex;
-    gap: 20px;
+    gap: 22px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(44, 62, 80, 0.06);
 
     .meta-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-size: 13px;
-      color: #999;
+      color: rgba(44, 62, 80, 0.5);
 
       &.favorited {
-        color: #f5a623;
+        color: var(--scholarly-gold);
       }
     }
   }
 }
 
+// 树洞项目样式 - Scholarly Elegance
 .treehole-item {
   .treehole-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+
+    :deep(.el-tag) {
+      background: var(--scholarly-gold-soft);
+      border-color: rgba(201, 169, 98, 0.3);
+    }
   }
 
   .treehole-time {
     font-size: 13px;
-    color: #999;
+    color: rgba(44, 62, 80, 0.5);
   }
 
   .treehole-content {
-    color: #333;
-    line-height: 1.8;
+    color: var(--scholarly-ink);
+    line-height: 1.85;
     font-size: 15px;
     white-space: pre-wrap;
     word-break: break-word;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   .treehole-stats {
     display: flex;
-    gap: 20px;
-    padding-top: 12px;
-    border-top: 1px solid #e0e0e0;
+    gap: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(44, 62, 80, 0.06);
 
     .stat-item {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-size: 13px;
-      color: #666;
+      color: rgba(44, 62, 80, 0.6);
 
       &.favorited {
-        color: #f5a623;
+        color: var(--scholarly-gold);
       }
     }
   }
 }
 
+// 帖子和评论头部样式 - Scholarly Elegance
 .post-header,
 .comment-header {
   display: flex;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 14px;
+
+  :deep(.el-avatar) {
+    border: 2px solid rgba(201, 169, 98, 0.3);
+  }
 
   .post-meta,
   .comment-meta {
@@ -769,81 +865,118 @@ onMounted(async () => {
     .post-author,
     .comment-author {
       font-weight: 600;
-      color: #333;
+      color: var(--scholarly-ink);
       font-size: 15px;
     }
 
     .post-time,
     .comment-time {
       font-size: 13px;
-      color: #999;
-      margin-top: 2px;
+      color: rgba(44, 62, 80, 0.5);
+      margin-top: 3px;
     }
   }
 }
 
 .post-content,
 .comment-content {
-  color: #333;
-  line-height: 1.8;
+  color: var(--scholarly-ink);
+  line-height: 1.85;
   font-size: 15px;
   white-space: pre-wrap;
   word-break: break-word;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .post-actions {
   display: flex;
-  gap: 20px;
-  padding-top: 12px;
-  border-top: 1px solid #e0e0e0;
+  gap: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(44, 62, 80, 0.06);
 
   .action-item {
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 14px;
-    color: #666;
+    color: rgba(44, 62, 80, 0.6);
     cursor: pointer;
-    transition: color 0.3s;
+    transition: color 0.3s ease;
 
     &:hover {
-      color: #667eea;
+      color: var(--scholarly-gold);
     }
 
     &.favorited {
-      color: #f5a623;
+      color: var(--scholarly-gold);
     }
   }
 }
 
+// 评论项目样式 - Scholarly Elegance
 .comment-item {
   .comment-target {
-    margin-top: 12px;
-    padding: 12px;
+    margin-top: 14px;
+    padding: 14px;
     background: #fff;
-    border-radius: 8px;
-    border-left: 3px solid #667eea;
+    border-radius: 10px;
+    border-left: 3px solid var(--scholarly-gold);
     font-size: 14px;
+    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.04);
 
     .target-label {
-      color: #999;
+      color: rgba(44, 62, 80, 0.5);
     }
 
     .target-content {
-      color: #666;
-      margin-right: 10px;
+      color: rgba(44, 62, 80, 0.7);
+      margin-right: 12px;
     }
 
     .view-link {
       font-size: 13px;
+      color: var(--scholarly-gold);
+
+      &:hover {
+        color: #b8963e;
+      }
     }
   }
 }
 
+// 分页样式 - Scholarly Elegance
 .pagination {
   display: flex;
   justify-content: center;
-  margin-top: 30px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(44, 62, 80, 0.06);
+
+  :deep(.el-pagination) {
+    .el-pager li {
+      &.is-active {
+        background: var(--scholarly-gold);
+        color: #fff;
+      }
+
+      &:hover:not(.is-active) {
+        color: var(--scholarly-gold);
+      }
+    }
+
+    .btn-prev,
+    .btn-next {
+      &:hover {
+        color: var(--scholarly-gold);
+      }
+    }
+  }
+}
+
+// 空状态样式
+:deep(.el-empty) {
+  .el-empty__description {
+    color: rgba(44, 62, 80, 0.5);
+  }
 }
 </style>

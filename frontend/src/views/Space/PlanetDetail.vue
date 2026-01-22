@@ -203,10 +203,56 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
+// Scholarly Cosmos Design System
 .planet-detail {
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-gold-glow: rgba(201, 169, 98, 0.4);
+  --scholarly-ink: #faf8f5;
+  --scholarly-paper: rgba(250, 248, 245, 0.95);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+  --cosmos-deep: #0d0d1a;
+  --cosmos-mid: #1a1a2e;
+  --cosmos-light: #2d2d44;
+
   min-height: 100vh;
-  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+  background: linear-gradient(180deg, var(--cosmos-deep) 0%, var(--cosmos-mid) 50%, var(--cosmos-light) 100%);
   position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, var(--scholarly-gold), rgba(0,0,0,0)),
+      radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1px 1px at 90px 40px, rgba(201, 169, 98, 0.6), rgba(0,0,0,0)),
+      radial-gradient(2px 2px at 160px 120px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1px 1px at 230px 80px, var(--scholarly-gold), rgba(0,0,0,0));
+    background-size: 250px 200px;
+    opacity: 0.4;
+    pointer-events: none;
+    animation: twinkle 4s ease-in-out infinite;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .content {
@@ -214,160 +260,188 @@ onMounted(async () => {
   padding-top: 60px;
   max-width: 1200px;
   margin: 0 auto;
+  position: relative;
+  z-index: 1;
 }
 
-// 团队信息卡片
+// 团队信息卡片 - Scholarly Cosmos Style
 .team-info-card {
-  margin-bottom: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 24px;
+  background: rgba(13, 13, 26, 0.8);
+  border: 1px solid rgba(201, 169, 98, 0.2);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  animation: fadeInUp 0.6s ease-out;
 
   :deep(.el-card__body) {
     background: transparent;
+    padding: 28px;
   }
 
   .team-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(201, 169, 98, 0.15);
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: 15px;
+      gap: 16px;
     }
 
     .back-button-inline {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: white;
+      background: rgba(201, 169, 98, 0.1);
+      border: 1px solid rgba(201, 169, 98, 0.3);
+      color: var(--scholarly-gold);
       transition: all 0.3s ease;
       flex-shrink: 0;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.2);
-        transform: scale(1.1);
+        background: rgba(201, 169, 98, 0.2);
+        border-color: var(--scholarly-gold);
+        transform: scale(1.05);
+        box-shadow: 0 0 12px var(--scholarly-gold-glow);
       }
     }
 
     .team-name {
+      font-family: var(--scholarly-serif);
       font-size: 32px;
-      font-weight: 700;
-      color: white;
+      font-weight: 600;
+      color: var(--scholarly-ink);
       margin: 0;
+      text-shadow: 0 0 20px rgba(201, 169, 98, 0.3);
     }
 
     .team-meta {
       display: flex;
-      gap: 10px;
+      gap: 12px;
+
+      :deep(.el-tag) {
+        background: rgba(201, 169, 98, 0.15);
+        border-color: rgba(201, 169, 98, 0.3);
+        color: var(--scholarly-gold);
+        font-weight: 500;
+      }
     }
   }
 
   .team-description {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 
     .description-label {
+      font-family: var(--scholarly-serif);
       font-size: 14px;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.7);
-      margin-bottom: 10px;
+      color: var(--scholarly-gold);
+      margin-bottom: 12px;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 2px;
     }
 
     .description-content {
       font-size: 15px;
-      color: rgba(255, 255, 255, 0.9);
-      line-height: 1.8;
-      padding: 15px;
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 8px;
-      border-left: 3px solid #667eea;
+      color: rgba(250, 248, 245, 0.85);
+      line-height: 1.9;
+      padding: 18px;
+      background: rgba(201, 169, 98, 0.05);
+      border-radius: 10px;
+      border-left: 3px solid var(--scholarly-gold);
     }
   }
 
   .team-direction {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    background: rgba(102, 126, 234, 0.1);
-    border-radius: 8px;
-    color: white;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(201, 169, 98, 0.08);
+    border-radius: 10px;
+    border: 1px solid rgba(201, 169, 98, 0.15);
+    color: rgba(250, 248, 245, 0.9);
     font-size: 15px;
 
     .el-icon {
-      font-size: 18px;
-      color: #667eea;
+      font-size: 20px;
+      color: var(--scholarly-gold);
     }
   }
 }
 
-// 团队成果卡片
+// 团队成果卡片 - Scholarly Cosmos Style
 .team-achievements-card {
-  margin-bottom: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 24px;
+  background: rgba(13, 13, 26, 0.8);
+  border: 1px solid rgba(201, 169, 98, 0.2);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  animation: fadeInUp 0.6s ease-out 0.1s backwards;
 
   :deep(.el-card__body) {
     background: transparent;
+    padding: 24px;
   }
 
   :deep(.el-card__header) {
-    background: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: white;
+    background: rgba(201, 169, 98, 0.05);
+    border-bottom: 1px solid rgba(201, 169, 98, 0.15);
+    color: var(--scholarly-ink);
+    padding: 18px 24px;
   }
 
   .publications-list {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 16px;
   }
 
   .publication-item {
-    padding: 20px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    padding: 22px;
+    background: rgba(201, 169, 98, 0.03);
+    border: 1px solid rgba(201, 169, 98, 0.12);
+    border-radius: 12px;
     transition: all 0.3s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      background: rgba(201, 169, 98, 0.08);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), 0 0 20px var(--scholarly-gold-soft);
+      border-color: rgba(201, 169, 98, 0.25);
     }
 
     .pub-title {
+      font-family: var(--scholarly-serif);
       font-size: 17px;
       font-weight: 600;
-      color: white;
-      margin-bottom: 10px;
-      line-height: 1.5;
+      color: var(--scholarly-ink);
+      margin-bottom: 12px;
+      line-height: 1.6;
     }
 
     .pub-meta {
       display: flex;
-      gap: 15px;
-      margin-bottom: 10px;
+      gap: 16px;
+      margin-bottom: 12px;
       font-size: 13px;
 
       .pub-venue {
-        color: #667eea;
+        color: var(--scholarly-gold);
         font-weight: 500;
       }
 
       .pub-date {
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(250, 248, 245, 0.5);
       }
     }
 
     .pub-abstract {
       font-size: 14px;
-      color: rgba(255, 255, 255, 0.7);
-      line-height: 1.6;
-      margin-bottom: 12px;
+      color: rgba(250, 248, 245, 0.7);
+      line-height: 1.7;
+      margin-bottom: 14px;
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
@@ -376,23 +450,35 @@ onMounted(async () => {
 
     .pub-tags {
       display: flex;
-      gap: 8px;
+      gap: 10px;
+
+      :deep(.el-tag) {
+        background: rgba(201, 169, 98, 0.1);
+        border-color: rgba(201, 169, 98, 0.2);
+        color: rgba(250, 248, 245, 0.8);
+      }
     }
   }
 }
 
+// 成员列表卡片 - Scholarly Cosmos Style
 .members-list-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 13, 26, 0.8);
+  border: 1px solid rgba(201, 169, 98, 0.2);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  animation: fadeInUp 0.6s ease-out 0.2s backwards;
 
   :deep(.el-card__body) {
     background: transparent;
+    padding: 24px;
   }
 
   :deep(.el-card__header) {
-    background: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: white;
+    background: rgba(201, 169, 98, 0.05);
+    border-bottom: 1px solid rgba(201, 169, 98, 0.15);
+    color: var(--scholarly-ink);
+    padding: 18px 24px;
   }
 }
 
@@ -400,8 +486,16 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font-family: var(--scholarly-serif);
   font-size: 18px;
   font-weight: 600;
+  color: var(--scholarly-ink);
+
+  :deep(.el-tag) {
+    background: rgba(201, 169, 98, 0.15);
+    border-color: rgba(201, 169, 98, 0.3);
+    color: var(--scholarly-gold);
+  }
 }
 
 .members-grid {
@@ -411,48 +505,60 @@ onMounted(async () => {
 }
 
 .member-card {
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  padding: 24px 20px;
+  border: 1px solid rgba(201, 169, 98, 0.15);
+  border-radius: 14px;
   text-align: center;
   cursor: pointer;
   transition: all 0.3s ease;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(201, 169, 98, 0.03);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    transform: translateY(-5px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    background: rgba(201, 169, 98, 0.08);
+    transform: translateY(-6px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 0 24px var(--scholarly-gold-soft);
+    border-color: rgba(201, 169, 98, 0.3);
+
+    .member-avatar {
+      box-shadow: 0 0 16px var(--scholarly-gold-glow);
+    }
   }
 
   .member-avatar {
-    margin-bottom: 12px;
-    border: 3px solid rgba(102, 126, 234, 0.3);
+    margin-bottom: 14px;
+    border: 3px solid var(--scholarly-gold);
+    box-shadow: 0 0 12px rgba(201, 169, 98, 0.3);
+    transition: box-shadow 0.3s ease;
   }
 
   .member-name {
+    font-family: var(--scholarly-serif);
     font-size: 16px;
     font-weight: 600;
-    color: white;
-    margin-bottom: 8px;
+    color: var(--scholarly-ink);
+    margin-bottom: 10px;
   }
 
   .member-meta {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    margin-bottom: 10px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(250, 248, 245, 0.65);
 
     .grade {
-      padding: 2px 8px;
-      background: rgba(102, 126, 234, 0.3);
-      border-radius: 10px;
+      padding: 3px 10px;
+      background: rgba(201, 169, 98, 0.2);
+      border-radius: 12px;
+      color: var(--scholarly-gold);
+      font-weight: 500;
     }
 
     .direction {
       font-size: 12px;
+      opacity: 0.8;
     }
   }
 
@@ -460,14 +566,23 @@ onMounted(async () => {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(250, 248, 245, 0.75);
+    padding-top: 10px;
+    border-top: 1px solid rgba(201, 169, 98, 0.1);
 
     .el-icon {
-      font-size: 14px;
-      color: #f5ba5a;
+      font-size: 15px;
+      color: var(--scholarly-gold);
     }
+  }
+}
+
+// Empty state styling
+:deep(.el-empty) {
+  .el-empty__description {
+    color: rgba(250, 248, 245, 0.6);
   }
 }
 </style>

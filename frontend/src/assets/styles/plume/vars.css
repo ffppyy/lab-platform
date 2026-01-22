@@ -1,7 +1,7 @@
 /**
  * VuePress Theme Plume Variables (Official)
  * Complete design system from vuepress-theme-plume
- * Customized with purple brand colors for lab-platform
+ * Using turquoise brand colors (pengzhanbo.cn style)
  */
 
 /**
@@ -22,7 +22,7 @@
 /**
  * Colors: Palette
  *
- * Custom purple brand colors for lab-platform theme
+ * VuePress Theme Plume default colors (pengzhanbo.cn style)
  * -------------------------------------------------------------------------- */
 :root {
   --vp-c-gray-1: #dddde3;
@@ -30,11 +30,11 @@
   --vp-c-gray-3: #ebebef;
   --vp-c-gray-soft: rgb(142 150 170 / 0.14);
 
-  /* Custom Purple Brand Colors (lab-platform) */
-  --vp-c-purple-gradient-1: #667eea;
-  --vp-c-purple-gradient-2: #7c6fe2;
-  --vp-c-purple-gradient-3: #764ba2;
-  --vp-c-purple-gradient-soft: rgba(102, 126, 234, 0.14);
+  /* Turquoise Brand Colors (Plume default) */
+  --vp-c-turquoise-1: #5086a1;
+  --vp-c-turquoise-2: #6aa1b7;
+  --vp-c-turquoise-3: #8cccd5;
+  --vp-c-turquoise-soft: rgb(131 208 218 / 0.314);
 
   --vp-c-green-1: #18794e;
   --vp-c-green-2: #299764;
@@ -51,10 +51,16 @@
   --vp-c-red-3: #e0575b;
   --vp-c-red-soft: rgb(244 63 94 / 0.14);
 
-  --vp-c-purple-1: var(--vp-c-purple-gradient-1);
-  --vp-c-purple-2: var(--vp-c-purple-gradient-2);
-  --vp-c-purple-3: var(--vp-c-purple-gradient-3);
-  --vp-c-purple-soft: var(--vp-c-purple-gradient-soft);
+  --vp-c-purple-1: #8b5cf6;
+  --vp-c-purple-2: #a78bfa;
+  --vp-c-purple-3: #c4b5fd;
+  --vp-c-purple-soft: rgb(139 92 246 / 0.14);
+
+  /* Info Color - Use turquoise brand color */
+  --vp-c-info-1: var(--vp-c-turquoise-1);
+  --vp-c-info-2: var(--vp-c-turquoise-2);
+  --vp-c-info-3: var(--vp-c-turquoise-3);
+  --vp-c-info-soft: var(--vp-c-turquoise-soft);
 
   --vp-c-sponsor: #db2777;
 }
@@ -65,11 +71,11 @@
   --vp-c-gray-3: #32363f;
   --vp-c-gray-soft: rgb(101 117 133 / 0.16);
 
-  /* Brighter purple for dark mode */
-  --vp-c-purple-gradient-1: #7c8fea;
-  --vp-c-purple-gradient-2: #8d7fe2;
-  --vp-c-purple-gradient-3: #8b5bc7;
-  --vp-c-purple-gradient-soft: rgba(124, 143, 234, 0.18);
+  /* Turquoise Colors (inverted brightness for dark mode) */
+  --vp-c-turquoise-1: #8cccd5;
+  --vp-c-turquoise-2: #6aa1b7;
+  --vp-c-turquoise-3: #5086a1;
+  --vp-c-turquoise-soft: rgb(131 208 218 / 0.314);
 
   --vp-c-green-1: #3dd68c;
   --vp-c-green-2: #30a46c;
@@ -86,10 +92,16 @@
   --vp-c-red-3: #b62a3c;
   --vp-c-red-soft: rgb(244 63 94 / 0.16);
 
-  --vp-c-purple-1: var(--vp-c-purple-gradient-1);
-  --vp-c-purple-2: var(--vp-c-purple-gradient-2);
-  --vp-c-purple-3: var(--vp-c-purple-gradient-3);
-  --vp-c-purple-soft: var(--vp-c-purple-gradient-soft);
+  --vp-c-purple-1: #c4b5fd;
+  --vp-c-purple-2: #a78bfa;
+  --vp-c-purple-3: #8b5cf6;
+  --vp-c-purple-soft: rgb(139 92 246 / 0.16);
+
+  /* Info Color - Use turquoise brand color (dark mode) */
+  --vp-c-info-1: var(--vp-c-turquoise-1);
+  --vp-c-info-2: var(--vp-c-turquoise-2);
+  --vp-c-info-3: var(--vp-c-turquoise-3);
+  --vp-c-info-soft: var(--vp-c-turquoise-soft);
 }
 
 /**
@@ -148,7 +160,7 @@
 /**
  * Colors: Function
  *
- * Using custom purple brand colors instead of turquoise
+ * Using turquoise as brand color (Plume default)
  * -------------------------------------------------------------------------- */
 :root {
   --vp-c-default-1: var(--vp-c-gray-1);
@@ -156,11 +168,11 @@
   --vp-c-default-3: var(--vp-c-gray-3);
   --vp-c-default-soft: var(--vp-c-gray-soft);
 
-  /* Using purple as brand color */
-  --vp-c-brand-1: var(--vp-c-purple-1);
-  --vp-c-brand-2: var(--vp-c-purple-2);
-  --vp-c-brand-3: var(--vp-c-purple-3);
-  --vp-c-brand-soft: var(--vp-c-purple-soft);
+  /* Using turquoise as brand color (pengzhanbo.cn style) */
+  --vp-c-brand-1: var(--vp-c-turquoise-1);
+  --vp-c-brand-2: var(--vp-c-turquoise-2);
+  --vp-c-brand-3: var(--vp-c-turquoise-3);
+  --vp-c-brand-soft: var(--vp-c-turquoise-soft);
 
   --vp-c-brand: var(--vp-c-brand-1);
 

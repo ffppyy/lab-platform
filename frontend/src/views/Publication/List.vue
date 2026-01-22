@@ -8,10 +8,10 @@
       </el-button>
     </div>
 
-    <div class="content">
+    <div class="content" v-loading="loading" element-loading-text="加载中...">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="网格视图" name="grid">
-          <div v-loading="loading" class="grid-view">
+          <div class="grid-view">
             <div
               v-for="pub in publications"
               :key="pub.id"
@@ -41,7 +41,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="列表视图" name="list">
-          <el-table :data="publications" v-loading="loading" @row-click="row => viewDetail(row)">
+          <el-table :data="publications" @row-click="row => viewDetail(row)">
             <el-table-column prop="title" label="标题" width="300" />
             <el-table-column label="作者" width="200">
               <template #default="{ row }">
@@ -70,8 +70,10 @@
         v-model:current-page="pageNum"
         v-model:page-size="pageSize"
         :total="total"
-        layout="prev, pager, next"
-        @current-change="fetchPublications"
+        :page-sizes="[12, 24, 36]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handlePageChange"
+        @size-change="handleSizeChange"
       />
     </div>
 
@@ -246,15 +248,31 @@ const fetchPublications = async () => {
       pageNum: pageNum.value,
       pageSize: pageSize.value
     })
-    publications.value = res.data.records
-    total.value = res.data.total
+    if (res.code === 200 && res.data) {
+      publications.value = res.data.records || []
+      total.value = res.data.total || 0
+    }
+  } catch (error) {
+    console.error('获取论文列表失败:', error)
+    publications.value = []
   } finally {
     loading.value = false
   }
 }
 
+const handlePageChange = (page) => {
+  pageNum.value = page
+  fetchPublications()
+}
+
+const handleSizeChange = (size) => {
+  pageSize.value = size
+  pageNum.value = 1 // 切换每页数量时回到第一页
+  fetchPublications()
+}
+
 const viewDetail = (pub) => {
-  router.push(`/publications/${pub.id}`)
+  router.push(`/app/publications/${pub.id}`)
 }
 
 const handleAdd = async () => {
@@ -431,200 +449,196 @@ const getTypeColor = (type) => {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Publications Page - Scholarly Elegance Style
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .publications-page {
-  padding: 35px;
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
+  padding: 32px 24px;
   max-width: 1300px;
   margin: 0 auto;
-  animation: fadeIn 0.6s ease-out;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 35px;
-  padding: 30px;
-  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  margin-bottom: 28px;
+  padding: 28px 32px;
+  background: linear-gradient(135deg, var(--scholarly-paper) 0%, var(--scholarly-paper-dark) 100%);
   border-radius: 20px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--scholarly-shadow);
   position: relative;
-  overflow: hidden;
 
-  &::before {
+  &::after {
     content: '';
     position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 250px;
-    height: 250px;
-    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    bottom: 0;
+    left: 32px;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--scholarly-gold), transparent);
+    border-radius: 2px;
   }
 
   h1 {
-    font-size: 32px;
-    font-weight: 800;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    position: relative;
-    z-index: 1;
-    letter-spacing: 1px;
+    font-family: var(--scholarly-serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    &::before {
+      content: '📄';
+      font-size: 26px;
+    }
   }
 
   .el-button {
-    padding: 14px 28px;
-    font-weight: 700;
-    font-size: 15px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    letter-spacing: 0.5px;
-    border: none;
-    position: relative;
-    z-index: 1;
+    padding: 12px 24px;
+    font-weight: 600;
+    border-radius: 20px;
+    background: var(--scholarly-gold);
+    border-color: var(--scholarly-gold);
+    box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
 
     &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-
-    &:active {
-      transform: translateY(-1px);
+      background: #d4af37;
+      border-color: #d4af37;
+      transform: translateY(-2px);
     }
   }
 }
 
 .content {
-  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
   border-radius: 20px;
-  padding: 35px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  animation: slideInRight 0.6s ease-out;
+  padding: 32px;
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
 }
 
 .grid-view {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 25px;
+  gap: 20px;
 }
 
 .pub-card {
-  padding: 25px;
-  border: 2px solid #e8e8e8;
+  padding: 24px;
+  border: 1px solid var(--scholarly-border);
   border-radius: 16px;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s ease;
   cursor: pointer;
-  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  background: linear-gradient(135deg, #fff, var(--scholarly-paper));
   position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-    transform: scaleX(0);
-    transition: transform 0.4s ease;
-  }
 
   &:hover {
-    box-shadow: 0 12px 35px rgba(102, 126, 234, 0.2);
-    transform: translateY(-6px);
-    border-color: transparent;
-
-    &::before {
-      transform: scaleX(1);
-    }
+    border-color: var(--scholarly-gold);
+    box-shadow: 0 4px 20px rgba(201, 169, 98, 0.12);
+    transform: translateY(-4px);
   }
 
   .pub-type {
     margin-bottom: 12px;
 
     .el-tag {
-      padding: 8px 16px;
-      font-weight: 700;
-      border-radius: 20px;
-      font-size: 13px;
-      letter-spacing: 0.5px;
+      padding: 6px 14px;
+      font-weight: 500;
+      border-radius: 16px;
+      font-size: 12px;
     }
   }
 
   .pub-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: #333;
+    font-family: var(--scholarly-serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin-bottom: 12px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     line-height: 1.6;
-    letter-spacing: 0.3px;
   }
 
   .pub-authors {
     font-size: 13px;
-    color: #666;
-    margin-bottom: 12px;
+    color: var(--vp-c-text-2);
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     gap: 6px;
     line-height: 1.5;
-    font-weight: 500;
   }
 
   .pub-venue {
-    font-size: 14px;
-    color: #666;
-    margin-bottom: 12px;
+    font-size: 13px;
+    color: var(--scholarly-gold);
+    margin-bottom: 10px;
     font-weight: 500;
+    font-style: italic;
   }
 
   .pub-date {
-    font-size: 13px;
-    color: #999;
+    font-size: 12px;
+    color: var(--vp-c-text-3);
     display: flex;
     align-items: center;
     gap: 6px;
     margin-bottom: 8px;
-    font-weight: 500;
   }
 
   .pub-citation {
     font-size: 13px;
-    color: #667eea;
-    font-weight: 700;
+    color: var(--scholarly-gold);
+    font-weight: 600;
   }
 }
 
 .el-pagination {
-  margin-top: 35px;
+  margin-top: 28px;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
 
   :deep(.el-pager li),
   :deep(.btn-prev),
   :deep(.btn-next) {
-    border-radius: 10px;
-    font-weight: 700;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    margin: 0 4px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    margin: 0 3px;
 
     &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      color: var(--scholarly-gold);
+      box-shadow: 0 2px 8px rgba(201, 169, 98, 0.2);
     }
 
     &.is-active {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      background: var(--scholarly-gold);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
     }
   }
 }
@@ -634,7 +648,47 @@ const getTypeColor = (type) => {
   transition: all 0.3s ease;
 
   &:hover {
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.03) 0%, rgba(118, 75, 162, 0.03) 100%);
+    background: var(--scholarly-gold-soft);
   }
+}
+
+.doi-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #e6a23c;
+  font-size: 13px;
+}
+
+// 自定义加载动画样式
+.content {
+  :deep(.el-loading-mask) {
+    background-color: rgba(250, 248, 245, 0.9);
+    border-radius: 20px;
+  }
+
+  :deep(.el-loading-spinner) {
+    .path {
+      stroke: var(--scholarly-gold);
+    }
+
+    .el-loading-text {
+      color: var(--scholarly-ink);
+      font-family: var(--scholarly-serif);
+      font-size: 14px;
+      margin-top: 10px;
+    }
+  }
+}
+
+// 列表为空时的提示
+.grid-view:empty::after {
+  content: '暂无论文数据';
+  display: block;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--vp-c-text-3);
+  font-size: 15px;
 }
 </style>

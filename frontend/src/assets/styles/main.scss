@@ -1,7 +1,7 @@
 /**
  * Main Stylesheet Entry Point
  * VuePress Theme Plume Style System (Official)
- * Fully integrated with lab-platform purple brand
+ * Fully integrated with pengzhanbo.cn turquoise brand style
  */
 
 // ========================================
@@ -22,6 +22,13 @@
 @import './plume/utilities.css';      // Additional utilities
 
 // ========================================
+// 2.5. Pengzhanbo.cn Custom Styles
+// ========================================
+// Note: pengzhanbo-custom.css already imports Ma-Shan-Zheng, Londrina-Sketch, and landing.css
+@import './plume/Pacifico.css';             // Artistic font: Pacifico
+@import './plume/pengzhanbo-custom.css';    // Custom theme (fonts, dot pattern bg, landing effects)
+
+// ========================================
 // 3. Element Plus Customization
 // ========================================
 @import './element-plus/override-vars.scss';
@@ -29,10 +36,9 @@
 @import './element-plus/override-components.scss';
 
 // ========================================
-// 4. Layout Styles
+// 4. Layout Styles (Top Navigation - pengzhanbo.cn style)
 // ========================================
-@import './layout/sidebar.scss';
-@import './layout/main-content.scss';
+// Layout styles are now in MainLayout.vue scoped styles
 
 // ========================================
 // 5. Animations & Dark Mode

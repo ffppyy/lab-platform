@@ -26,8 +26,8 @@
       <img :src="previewImage" @click.stop />
     </div>
 
-    <div class="content">
-      <div v-loading="loading" class="moments">
+    <div class="content" v-loading="loading" element-loading-text="加载中...">
+      <div class="moments">
         <div
           v-for="moment in moments"
           :key="moment.id"
@@ -37,11 +37,11 @@
             <el-avatar
               :size="50"
               :src="moment.avatar"
-              :style="!moment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+              :style="'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);'"
               :class="{ clickable: moment.isAnonymous !== 1 && moment.userId }"
               @click="goToUserHomepage(moment)"
             >
-              {{ !moment.avatar ? '匿' : '' }}
+              {{ (moment.nickname || moment.username || '匿').charAt(0) }}
             </el-avatar>
             <div class="user-info">
               <div
@@ -122,9 +122,9 @@
                   <el-avatar
                     :size="32"
                     :src="comment.avatar"
-                    :style="!comment.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+                    :style="'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);'"
                   >
-                    {{ !comment.avatar ? '匿' : '' }}
+                    {{ (comment.nickname || comment.username || '匿').charAt(0) }}
                   </el-avatar>
                   <span class="comment-user">{{ comment.nickname || comment.username }}</span>
                   <span class="comment-time">{{ formatTime(comment.createdAt) }}</span>
@@ -176,9 +176,9 @@
                       <el-avatar
                         :size="24"
                         :src="reply.avatar"
-                        :style="!reply.avatar ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);' : ''"
+                        :style="'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);'"
                       >
-                        {{ !reply.avatar ? '匿' : '' }}
+                        {{ (reply.nickname || reply.username || '匿').charAt(0) }}
                       </el-avatar>
                       <span class="reply-user">
                         {{ reply.nickname || reply.username }}
@@ -251,8 +251,10 @@
         v-model:current-page="pageNum"
         v-model:page-size="pageSize"
         :total="total"
-        layout="prev, pager, next"
-        @current-change="fetchMoments"
+        :page-sizes="[20, 40, 60]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handlePageChange"
+        @size-change="handleSizeChange"
       />
     </div>
 
@@ -377,12 +379,8 @@ const publishForm = ref({
   images: [] // 存储图片URL数组
 })
 
-onMounted(async () => {
-  await fetchMoments()
-  await checkAllFavorited()
-  await fetchAllCommentCounts()
-  await fetchAllReactionStats()
-  await fetchAllMyReactions()
+onMounted(() => {
+  fetchMoments()
 })
 
 const fetchMoments = async () => {
@@ -393,15 +391,35 @@ const fetchMoments = async () => {
       pageNum: pageNum.value,
       pageSize: pageSize.value
     })
-    console.log('获取动态成功:', res)
-    moments.value = res.data.records
-    total.value = res.data.total
+    moments.value = res.data.records || []
+    total.value = res.data.total || 0
+
+    // 异步获取附加数据（不阻塞列表显示）
+    if (moments.value.length > 0) {
+      Promise.all([
+        checkAllFavorited(),
+        fetchAllCommentCounts(),
+        fetchAllReactionStats(),
+        fetchAllMyReactions()
+      ])
+    }
   } catch (error) {
     console.error('获取动态失败:', error)
     ElMessage.error('获取动态失败')
   } finally {
     loading.value = false
   }
+}
+
+const handlePageChange = (page) => {
+  pageNum.value = page
+  fetchMoments()
+}
+
+const handleSizeChange = (size) => {
+  pageSize.value = size
+  pageNum.value = 1
+  fetchMoments()
 }
 
 const handleSearch = async () => {
@@ -414,9 +432,10 @@ const checkAllFavorited = async () => {
   const momentIds = moments.value.map(m => m.id)
   try {
     const res = await momentAPI.checkFavorited(momentIds)
-    favoritedIds.value = new Set(res.data)
+    favoritedIds.value = new Set(res.data || [])
   } catch (error) {
-    console.error('检查收藏状态失败', error)
+    // 静默处理
+    favoritedIds.value = new Set()
   }
 }
 
@@ -426,42 +445,42 @@ const fetchAllCommentCounts = async () => {
   try {
     const res = await momentAPI.getCommentCounts(momentIds)
     commentCountsMap.value = res.data || {}
-    console.log('获取评论数统计:', commentCountsMap.value)
   } catch (error) {
-    console.error('获取评论数失败', error)
+    // 接口可能不存在，静默处理
+    commentCountsMap.value = {}
   }
 }
 
 const fetchAllReactionStats = async () => {
   if (moments.value.length === 0) return
 
-  for (const moment of moments.value) {
+  // 并行获取所有动态的反应统计
+  await Promise.all(moments.value.map(async (moment) => {
     try {
       const res = await momentAPI.getReactionStats(moment.id)
       const stats = {}
-      res.data.forEach(item => {
+      ;(res.data || []).forEach(item => {
         stats[item.reaction_type] = item.count
       })
       reactionStatsMap.value[moment.id] = stats
     } catch (error) {
-      console.error(`获取动态 ${moment.id} 反应统计失败`, error)
       reactionStatsMap.value[moment.id] = {}
     }
-  }
+  }))
 }
 
 const fetchAllMyReactions = async () => {
   if (moments.value.length === 0) return
 
-  for (const moment of moments.value) {
+  // 并行获取所有动态的我的反应
+  await Promise.all(moments.value.map(async (moment) => {
     try {
       const res = await momentAPI.getMyReaction(moment.id)
       myReactionsMap.value[moment.id] = res.data
     } catch (error) {
-      console.error(`获取动态 ${moment.id} 我的反应失败`, error)
       myReactionsMap.value[moment.id] = null
     }
-  }
+  }))
 }
 
 const getReactionCount = (momentId, reactionType) => {
@@ -481,7 +500,7 @@ const goToUserHomepage = (moment) => {
     return
   }
   // 跳转到用户个人主页
-  router.push(`/homepage/${moment.userId}`)
+  router.push(`/app/homepage/${moment.userId}`)
 }
 
 const handleReaction = async (momentId, reactionType) => {
@@ -944,49 +963,71 @@ const handleDeleteMoment = async (momentId) => {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Timeline Page - Scholarly Elegance Style
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .timeline-page {
-  padding: 35px;
-  max-width: 850px;
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
+  padding: 32px 24px;
+  max-width: 1400px;
   margin: 0 auto;
-  animation: fadeIn 0.6s ease-out;
+  min-height: calc(100vh - 100px);
+  background: transparent;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 35px;
-  padding: 30px;
-  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  margin-bottom: 28px;
+  padding: 28px 32px;
+  background: linear-gradient(135deg, var(--scholarly-paper) 0%, var(--scholarly-paper-dark) 100%);
   border-radius: 20px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--scholarly-shadow);
   position: relative;
-  overflow: hidden;
 
-  // 添加装饰性背景
-  &::before {
+  &::after {
     content: '';
     position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 250px;
-    height: 250px;
-    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    bottom: 0;
+    left: 32px;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--scholarly-gold), transparent);
+    border-radius: 2px;
   }
 
   h1 {
-    font-size: 32px;
-    font-weight: 800;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    position: relative;
-    z-index: 1;
-    letter-spacing: 1px;
+    font-family: var(--scholarly-serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    &::before {
+      content: '📝';
+      font-size: 26px;
+    }
   }
 
   .header-actions {
@@ -998,40 +1039,33 @@ const handleDeleteMoment = async (momentId) => {
   }
 
   .el-button {
-    padding: 14px 28px;
-    font-weight: 700;
-    font-size: 15px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    letter-spacing: 0.5px;
-    border: none;
-    position: relative;
-    z-index: 1;
+    padding: 12px 24px;
+    font-weight: 600;
+    border-radius: 20px;
+    background: var(--scholarly-gold);
+    border-color: var(--scholarly-gold);
+    box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
 
     &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-
-    &:active {
-      transform: translateY(-1px);
+      background: #d4af37;
+      border-color: #d4af37;
+      transform: translateY(-2px);
     }
   }
 }
 
 .content {
-  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
   border-radius: 20px;
-  padding: 35px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  animation: slideInRight 0.6s ease-out;
+  padding: 32px;
+  box-shadow: var(--scholarly-shadow);
+  border: 1px solid var(--scholarly-border);
 }
 
 .moments {
   .moment-card {
-    padding: 25px 0;
-    border-bottom: 2px solid #f0f0f0;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--scholarly-border);
     transition: all 0.3s ease;
 
     &:last-child {
@@ -1039,73 +1073,71 @@ const handleDeleteMoment = async (momentId) => {
     }
 
     &:hover {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
-      border-radius: 12px;
-      padding-left: 15px;
-      padding-right: 15px;
+      background: var(--scholarly-gold-soft);
+      border-radius: 16px;
+      padding-left: 20px;
+      padding-right: 20px;
     }
   }
 
   .moment-header {
     display: flex;
-    gap: 18px;
-    margin-bottom: 18px;
+    gap: 16px;
+    margin-bottom: 16px;
 
     .el-avatar {
-      border: 3px solid #f0f0f0;
+      border: 3px solid var(--scholarly-gold);
       transition: all 0.3s ease;
+      flex-shrink: 0;
 
       &.clickable {
         cursor: pointer;
       }
 
       &:hover {
-        border-color: #667eea;
+        border-color: #d4af37;
         transform: scale(1.05);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        box-shadow: 0 4px 12px rgba(201, 169, 98, 0.3);
       }
     }
 
     .user-info {
       .username {
-        font-weight: 700;
-        color: #333;
+        font-family: var(--scholarly-serif);
+        font-weight: 600;
+        color: var(--scholarly-ink);
         font-size: 16px;
-        letter-spacing: 0.5px;
 
         &.clickable {
           cursor: pointer;
           transition: all 0.3s ease;
 
           &:hover {
-            color: #667eea;
-            text-decoration: underline;
+            color: var(--scholarly-gold);
           }
         }
       }
 
       .time {
         font-size: 13px;
-        color: #999;
-        margin-top: 6px;
-        font-weight: 500;
+        color: var(--vp-c-text-3);
+        margin-top: 4px;
       }
     }
   }
 
   .moment-content {
-    color: #333;
+    color: var(--scholarly-ink);
     line-height: 1.8;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     font-size: 15px;
-    letter-spacing: 0.3px;
   }
 
   .moment-images {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 
     img {
       width: 100%;
@@ -1113,86 +1145,82 @@ const handleDeleteMoment = async (momentId) => {
       object-fit: cover;
       border-radius: 12px;
       cursor: pointer;
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 
       &:hover {
-        transform: scale(1.05);
-        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        transform: scale(1.03);
+        box-shadow: 0 8px 20px rgba(201, 169, 98, 0.2);
       }
     }
   }
 
   .moment-topic {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 
     .el-tag {
-      padding: 8px 16px;
-      font-weight: 600;
-      border-radius: 20px;
-      font-size: 13px;
-      letter-spacing: 0.5px;
+      padding: 6px 14px;
+      font-weight: 500;
+      border-radius: 16px;
+      background: var(--scholarly-gold-soft);
+      color: var(--scholarly-gold);
+      border-color: rgba(201, 169, 98, 0.2);
     }
   }
 
   .moment-reactions {
-    margin: 18px 0;
-    padding: 12px 0;
-    border-top: 2px solid #f5f5f5;
-    border-bottom: 2px solid #f5f5f5;
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
+    margin: 16px 0;
+    padding: 14px 16px;
+    background: var(--scholarly-paper);
     border-radius: 12px;
-    padding: 12px 18px;
+    border: 1px solid var(--scholarly-border);
 
     .reactions-bar {
       display: flex;
-      gap: 18px;
+      gap: 12px;
       flex-wrap: wrap;
 
       .reaction-item {
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 16px;
-        border-radius: 25px;
-        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        padding: 8px 14px;
+        border-radius: 20px;
+        background: #fff;
         cursor: pointer;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        border: 2px solid transparent;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border: 1px solid var(--scholarly-border);
 
         &:hover {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          transform: translateY(-2px) scale(1.05);
-          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+          background: var(--scholarly-gold);
+          border-color: var(--scholarly-gold);
+          transform: translateY(-2px);
 
-          .emoji, .count {
+          .count {
             color: #fff;
           }
         }
 
         &.active {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          border-color: #667eea;
-          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-          transform: scale(1.05);
+          background: var(--scholarly-gold);
+          border-color: var(--scholarly-gold);
+          box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
 
-          .emoji, .count {
+          .count {
             color: #fff;
           }
         }
 
         .emoji {
-          font-size: 22px;
+          font-size: 20px;
           line-height: 1;
-          transition: color 0.3s ease;
         }
 
         .count {
-          font-size: 14px;
-          font-weight: 700;
-          color: #666;
-          min-width: 20px;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--scholarly-ink);
+          min-width: 16px;
           text-align: center;
           transition: color 0.3s ease;
         }
@@ -1202,74 +1230,69 @@ const handleDeleteMoment = async (momentId) => {
 
   .moment-actions {
     display: flex;
-    gap: 35px;
-    color: #999;
+    gap: 24px;
+    color: var(--vp-c-text-3);
 
     span {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      font-weight: 600;
+      transition: all 0.3s ease;
+      font-weight: 500;
       font-size: 14px;
-      padding: 8px 12px;
+      padding: 6px 12px;
       border-radius: 8px;
 
       &:hover {
-        color: #667eea;
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
-        transform: translateY(-2px);
+        color: var(--scholarly-gold);
+        background: var(--scholarly-gold-soft);
       }
 
       &.favorited {
-        color: #f56c6c;
+        color: #e74c3c;
 
         &:hover {
-          color: #f56c6c;
-          background: linear-gradient(135deg, rgba(245, 108, 108, 0.1) 0%, rgba(245, 108, 108, 0.05) 100%);
+          background: rgba(231, 76, 60, 0.1);
         }
       }
 
       &.delete-action {
-        color: #f56c6c;
+        color: #e74c3c;
 
         &:hover {
-          color: #f56c6c;
-          background: linear-gradient(135deg, rgba(245, 108, 108, 0.1) 0%, rgba(245, 108, 108, 0.05) 100%);
-          transform: translateY(-2px);
+          background: rgba(231, 76, 60, 0.1);
         }
       }
 
       .el-icon {
-        font-size: 18px;
+        font-size: 16px;
       }
     }
   }
 
   .comments-section {
-    margin-top: 25px;
-    padding-top: 25px;
-    border-top: 2px solid #f0f0f0;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--scholarly-border);
 
     .comments-list {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
 
       .comment-item {
         display: flex;
         flex-direction: column;
         gap: 10px;
-        margin-bottom: 18px;
+        margin-bottom: 14px;
         padding: 16px;
-        background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%);
+        background: var(--scholarly-paper);
         border-radius: 12px;
-        position: relative;
         transition: all 0.3s ease;
-        border: 2px solid transparent;
+        border: 1px solid var(--scholarly-border);
 
         &:hover {
-          border-color: rgba(102, 126, 234, 0.2);
-          box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+          border-color: var(--scholarly-gold);
+          box-shadow: 0 4px 12px rgba(201, 169, 98, 0.1);
         }
 
         .comment-header {
@@ -1278,66 +1301,63 @@ const handleDeleteMoment = async (momentId) => {
           gap: 12px;
 
           .el-avatar {
-            border: 2px solid #fff;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 2px solid var(--scholarly-gold);
+            flex-shrink: 0;
           }
 
           .comment-user {
-            font-weight: 700;
-            color: #333;
+            font-family: var(--scholarly-serif);
+            font-weight: 600;
+            color: var(--scholarly-ink);
             font-size: 14px;
-            letter-spacing: 0.5px;
           }
 
           .comment-time {
             font-size: 12px;
-            color: #999;
+            color: var(--vp-c-text-3);
             margin-left: auto;
-            font-weight: 500;
           }
         }
 
         .comment-content {
-          color: #666;
+          color: var(--scholarly-ink);
           font-size: 14px;
           line-height: 1.7;
           padding-left: 48px;
-          font-weight: 500;
         }
 
         .comment-actions {
           display: flex;
           align-items: center;
-          gap: 18px;
+          gap: 16px;
           padding-left: 48px;
 
           .reply-btn {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             font-size: 13px;
-            color: #999;
+            color: var(--vp-c-text-3);
             cursor: pointer;
             transition: all 0.3s ease;
-            font-weight: 600;
-            padding: 6px 12px;
+            font-weight: 500;
+            padding: 6px 10px;
             border-radius: 6px;
 
             &:hover {
-              color: #667eea;
-              background: rgba(102, 126, 234, 0.1);
+              color: var(--scholarly-gold);
+              background: var(--scholarly-gold-soft);
             }
           }
 
           .delete-icon {
             cursor: pointer;
-            color: #999;
-            font-size: 16px;
+            color: var(--vp-c-text-3);
+            font-size: 15px;
             transition: all 0.3s ease;
 
             &:hover {
-              color: #f56c6c;
-              transform: scale(1.1);
+              color: #e74c3c;
             }
           }
         }
@@ -1348,24 +1368,21 @@ const handleDeleteMoment = async (momentId) => {
         }
 
         .replies-list {
-          margin-top: 15px;
+          margin-top: 12px;
           margin-left: 48px;
-          padding-left: 20px;
-          border-left: 3px solid;
-          border-image: linear-gradient(180deg, #667eea 0%, #764ba2 100%) 1;
+          padding-left: 16px;
+          border-left: 3px solid var(--scholarly-gold);
 
           .reply-item {
             padding: 12px;
             margin-bottom: 10px;
-            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            background: #fff;
             border-radius: 10px;
-            position: relative;
             transition: all 0.3s ease;
-            border: 2px solid transparent;
+            border: 1px solid var(--scholarly-border);
 
             &:hover {
-              border-color: rgba(102, 126, 234, 0.15);
-              box-shadow: 0 3px 12px rgba(102, 126, 234, 0.1);
+              border-color: var(--scholarly-gold);
             }
 
             &:last-child {
@@ -1379,42 +1396,41 @@ const handleDeleteMoment = async (momentId) => {
               margin-bottom: 8px;
 
               .el-avatar {
-                border: 2px solid #fff;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+                border: 2px solid var(--scholarly-gold);
+                flex-shrink: 0;
               }
 
               .reply-user {
-                font-weight: 700;
-                color: #333;
+                font-family: var(--scholarly-serif);
+                font-weight: 600;
+                color: var(--scholarly-ink);
                 font-size: 13px;
-                letter-spacing: 0.5px;
 
                 .reply-to {
-                  font-weight: 500;
+                  font-weight: 400;
                   font-size: 12px;
-                  color: #999;
+                  color: var(--vp-c-text-3);
                 }
               }
 
               .reply-time {
                 font-size: 11px;
-                color: #999;
+                color: var(--vp-c-text-3);
                 margin-left: auto;
               }
             }
 
             .reply-content {
-              color: #666;
+              color: var(--scholarly-ink);
               font-size: 13px;
               line-height: 1.7;
               padding-left: 38px;
-              font-weight: 500;
             }
 
             .reply-actions {
               display: flex;
               align-items: center;
-              gap: 15px;
+              gap: 12px;
               padding-left: 38px;
               margin-top: 8px;
 
@@ -1423,28 +1439,27 @@ const handleDeleteMoment = async (momentId) => {
                 align-items: center;
                 gap: 4px;
                 font-size: 12px;
-                color: #999;
+                color: var(--vp-c-text-3);
                 cursor: pointer;
                 transition: all 0.3s ease;
-                font-weight: 600;
-                padding: 5px 10px;
+                font-weight: 500;
+                padding: 4px 8px;
                 border-radius: 6px;
 
                 &:hover {
-                  color: #667eea;
-                  background: rgba(102, 126, 234, 0.1);
+                  color: var(--scholarly-gold);
+                  background: var(--scholarly-gold-soft);
                 }
               }
 
               .delete-icon {
                 cursor: pointer;
-                color: #999;
+                color: var(--vp-c-text-3);
                 font-size: 14px;
                 transition: all 0.3s ease;
 
                 &:hover {
-                  color: #f56c6c;
-                  transform: scale(1.1);
+                  color: #e74c3c;
                 }
               }
             }
@@ -1458,14 +1473,14 @@ const handleDeleteMoment = async (momentId) => {
     }
 
     .comment-input {
-      margin-top: 18px;
+      margin-top: 16px;
 
       .anonymous-option {
         margin-top: 8px;
         font-size: 13px;
 
         :deep(.el-checkbox__label) {
-          color: #666;
+          color: var(--vp-c-text-2);
         }
       }
     }
@@ -1476,7 +1491,7 @@ const handleDeleteMoment = async (momentId) => {
         font-size: 12px;
 
         :deep(.el-checkbox__label) {
-          color: #999;
+          color: var(--vp-c-text-3);
         }
       }
     }
@@ -1484,26 +1499,27 @@ const handleDeleteMoment = async (momentId) => {
 }
 
 .el-pagination {
-  margin-top: 35px;
+  margin-top: 28px;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
 
   :deep(.el-pager li),
   :deep(.btn-prev),
   :deep(.btn-next) {
-    border-radius: 10px;
-    font-weight: 700;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    margin: 0 4px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    margin: 0 3px;
 
     &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      color: var(--scholarly-gold);
+      box-shadow: 0 2px 8px rgba(201, 169, 98, 0.2);
     }
 
     &.is-active {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      background: var(--scholarly-gold);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
     }
   }
 }
@@ -1594,6 +1610,27 @@ const handleDeleteMoment = async (momentId) => {
     max-height: 90%;
     object-fit: contain;
     cursor: default;
+  }
+}
+
+// 自定义加载动画样式
+.content {
+  :deep(.el-loading-mask) {
+    background-color: rgba(250, 248, 245, 0.9);
+    border-radius: 20px;
+  }
+
+  :deep(.el-loading-spinner) {
+    .path {
+      stroke: var(--scholarly-gold);
+    }
+
+    .el-loading-text {
+      color: var(--scholarly-ink);
+      font-family: var(--scholarly-serif);
+      font-size: 14px;
+      margin-top: 10px;
+    }
   }
 }
 </style>

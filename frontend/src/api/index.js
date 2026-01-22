@@ -95,6 +95,7 @@ export const docAPI = {
   // 文档收藏相关
   addDocFavorite: (documentId) => request.post(`/doc/documents/${documentId}/favorite`),
   removeDocFavorite: (documentId) => request.delete(`/doc/documents/${documentId}/favorite`),
+  checkDocFavorited: (documentId) => request.get(`/doc/documents/${documentId}/favorite/check`),
   getUserDocFavorites: (userId, params) => request.get(`/doc/favorites/user/${userId}`, { params })
 }
 
@@ -181,4 +182,33 @@ export const notificationAPI = {
   getUnreadCount: () => request.get('/notification/unread-count'),
   markAsRead: (id) => request.put(`/notification/${id}/read`),
   markAllAsRead: () => request.put('/notification/read-all')
+}
+
+// 名人堂相关 (校友去向)
+export const alumniAPI = {
+  // 校友相关
+  getAlumniList: (params) => request.get('/alumni/list', { params }),
+  getAlumniDetail: (id) => request.get(`/alumni/${id}`),
+  getFeaturedAlumni: (limit = 6) => request.get('/alumni/featured', { params: { limit } }),
+  getStatistics: () => request.get('/alumni/statistics'),
+  getGraduationYears: () => request.get('/alumni/graduation-years'),
+  getByGroup: (groupId) => request.get(`/alumni/group/${groupId}`),
+  getByCompany: (companyId) => request.get(`/alumni/company/${companyId}`),
+  createAlumni: (data, userId) => request.post('/alumni', data, { params: { userId } }),
+  updateAlumni: (id, data) => request.put(`/alumni/${id}`, data),
+  deleteAlumni: (id) => request.delete(`/alumni/${id}`),
+  // 认领相关
+  claimAlumni: (id, userId) => request.post(`/alumni/${id}/claim`, null, { params: { userId } }),
+  cancelClaim: (id, userId) => request.delete(`/alumni/${id}/claim`, { params: { userId } }),
+  checkClaimStatus: (id, userId) => request.get(`/alumni/${id}/claim-status`, { params: { userId } }),
+  getMyClaim: (userId) => request.get('/alumni/my-claim', { params: { userId } }),
+  getUnclaimedAlumni: (params) => request.get('/alumni/unclaimed', { params }),
+  // 企业相关
+  getCompanyList: () => request.get('/alumni/company/list'),
+  getFamousCompanies: () => request.get('/alumni/company/famous'),
+  getCompaniesWithAlumni: () => request.get('/alumni/company/with-alumni'),
+  searchCompany: (keyword) => request.get('/alumni/company/search', { params: { keyword } }),
+  getCompanyDetail: (id) => request.get(`/alumni/company/${id}`),
+  createCompany: (data) => request.post('/alumni/company', data),
+  updateCompany: (id, data) => request.put(`/alumni/company/${id}`, data)
 }

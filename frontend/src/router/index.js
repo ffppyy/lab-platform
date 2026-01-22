@@ -10,13 +10,15 @@ const routes = [
   },
   {
     path: '/',
+    name: 'Home',
+    component: () => import('@/views/Home.vue'),
+    meta: { title: '首页', requiresAuth: true }
+  },
+  {
+    path: '/app',
     component: () => import('@/layout/MainLayout.vue'),
     meta: { requiresAuth: true },
     children: [
-      {
-        path: '',
-        redirect: '/space'
-      },
       {
         path: 'space',
         name: 'Space',
@@ -76,6 +78,12 @@ const routes = [
         name: 'PublicationDetail',
         component: () => import('@/views/Publication/Detail.vue'),
         meta: { title: '论文详情' }
+      },
+      {
+        path: 'hall-of-fame',
+        name: 'HallOfFame',
+        component: () => import('@/views/HallOfFame/List.vue'),
+        meta: { title: '名人堂' }
       },
       {
         path: 'birthday',

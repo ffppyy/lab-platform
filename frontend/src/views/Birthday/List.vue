@@ -271,169 +271,185 @@ const formatTime = (time) => {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Birthday Page - Scholarly Elegance Style
+ * Refined academic aesthetic with warm gold tones
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .birthday-page {
-  padding: 35px;
-  max-width: 950px;
+  --scholarly-gold: #c9a962;
+  --scholarly-gold-soft: rgba(201, 169, 98, 0.15);
+  --scholarly-ink: #2c3e50;
+  --scholarly-paper: #faf8f5;
+  --scholarly-paper-dark: #f5f2ed;
+  --scholarly-shadow: 0 4px 24px rgba(44, 62, 80, 0.08);
+  --scholarly-border: rgba(44, 62, 80, 0.08);
+  --scholarly-serif: 'Noto Serif SC', 'Songti SC', serif;
+
+  padding: 32px 24px;
+  max-width: 960px;
   margin: 0 auto;
-  animation: fadeIn 0.6s ease-out;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .header {
-  margin-bottom: 35px;
-  padding: 30px;
-  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  margin-bottom: 28px;
+  padding: 28px 32px;
+  background: linear-gradient(135deg, var(--scholarly-paper) 0%, var(--scholarly-paper-dark) 100%);
   border-radius: 20px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--scholarly-shadow);
   position: relative;
-  overflow: hidden;
 
-  &::before {
+  &::after {
     content: '';
     position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 250px;
-    height: 250px;
-    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    bottom: 0;
+    left: 32px;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--scholarly-gold), transparent);
+    border-radius: 2px;
   }
 
   h1 {
-    font-size: 32px;
-    font-weight: 800;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    position: relative;
-    z-index: 1;
-    letter-spacing: 1px;
+    font-family: var(--scholarly-serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    &::before {
+      content: '🎂';
+      font-size: 28px;
+    }
   }
 }
 
 .content {
-  background: linear-gradient(135deg, #fff 0%, #fafbfc 100%);
+  background: linear-gradient(180deg, var(--scholarly-paper) 0%, #fff 100%);
   border-radius: 20px;
-  padding: 35px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  animation: slideInRight 0.6s ease-out;
+  padding: 32px;
+  border: 1px solid var(--scholarly-border);
+  box-shadow: var(--scholarly-shadow);
 }
 
 .today-section, .settings-section, .history-section {
-  margin-bottom: 45px;
+  margin-bottom: 36px;
 
   &:last-child {
     margin-bottom: 0;
   }
 
   h2 {
-    font-size: 24px;
-    font-weight: 700;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 25px;
-    letter-spacing: 1px;
+    font-family: var(--scholarly-serif);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--scholarly-ink);
+    margin: 0 0 24px 0;
+    padding-bottom: 14px;
+    border-bottom: 2px solid transparent;
+    border-image: linear-gradient(90deg, var(--scholarly-gold), transparent) 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    &::before {
+      content: '§';
+      color: var(--scholarly-gold);
+      font-size: 20px;
+      font-weight: 400;
+    }
   }
 }
 
 .today-section {
   .birthday-cards {
     display: flex;
-    gap: 25px;
-    justify-content: center;
+    gap: 24px;
     flex-wrap: wrap;
   }
 
   .birthday-card {
     text-align: center;
-    padding: 40px 30px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    padding: 28px 24px;
+    background: linear-gradient(135deg, #fff, var(--scholarly-paper));
+    border: 1px solid var(--scholarly-border);
     border-radius: 20px;
-    color: #fff;
-    min-width: 220px;
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    min-width: 200px;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
 
     &::before {
-      content: '';
+      content: '✨';
       position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-      pointer-events: none;
-      z-index: 0;
+      top: 12px;
+      right: 12px;
+      font-size: 20px;
+      opacity: 0.5;
     }
 
     &:hover {
-      transform: translateY(-8px) scale(1.05);
-      box-shadow: 0 12px 35px rgba(102, 126, 234, 0.5);
+      border-color: var(--scholarly-gold);
+      box-shadow: 0 8px 32px rgba(201, 169, 98, 0.2);
+      transform: translateY(-4px);
+    }
 
-      &::before {
-        opacity: 1;
-      }
+    .el-avatar {
+      border: 4px solid var(--scholarly-gold);
+      box-shadow: 0 4px 16px rgba(201, 169, 98, 0.25);
     }
 
     .name {
-      font-size: 20px;
-      font-weight: 700;
-      margin: 18px 0;
-      letter-spacing: 1px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .avatar {
-      font-size: 60px;
-      position: relative;
-      z-index: 1;
-    }
-
-    // 确保按钮可点击
-    .el-button {
-      position: relative;
-      z-index: 10 !important;
-      pointer-events: auto !important;
+      font-family: var(--scholarly-serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--scholarly-ink);
+      margin: 16px 0;
     }
   }
 
   .no-birthday {
     text-align: center;
-    padding: 50px;
-    color: #999;
+    padding: 60px 24px;
+    color: var(--vp-c-text-3);
+    background: var(--scholarly-paper);
+    border-radius: 16px;
 
     .icon {
-      font-size: 72px;
-      margin-bottom: 15px;
-      opacity: 0.5;
+      font-size: 56px;
+      margin-bottom: 16px;
+      color: var(--scholarly-gold);
+      opacity: 0.6;
     }
 
     p {
-      font-size: 17px;
-      font-weight: 500;
+      font-size: 15px;
+      margin: 0;
+      font-style: italic;
     }
   }
 }
 
 .settings-section {
-  padding: 25px;
-  background: linear-gradient(135deg, #f8f9fa 0%, #f0f2f5 100%);
-  border-radius: 16px;
-  border: 2px solid #e8e8e8;
-  transition: all 0.3s ease;
+  padding: 28px;
+  background: linear-gradient(135deg, var(--scholarly-paper), var(--scholarly-paper-dark));
+  border-radius: 20px;
+  border: 1px solid var(--scholarly-border);
 
-  &:hover {
-    border-color: rgba(102, 126, 234, 0.3);
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+  h2 {
+    margin-top: 0;
+    padding-top: 0;
   }
 
   .birthday-selectors {
@@ -442,45 +458,39 @@ const formatTime = (time) => {
     gap: 12px;
 
     .separator {
-      font-size: 18px;
+      font-size: 16px;
+      color: var(--scholarly-gold);
       font-weight: 600;
-      color: #667eea;
     }
   }
 }
 
 .wish-list {
   .wish-item {
-    padding: 25px;
-    border-bottom: 2px solid #f0f0f0;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff, var(--scholarly-paper));
+    border-radius: 16px;
+    border-left: 4px solid var(--scholarly-gold);
     transition: all 0.3s ease;
 
     &:last-child {
-      border-bottom: none;
+      margin-bottom: 0;
     }
 
     &:hover {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.02) 0%, rgba(118, 75, 162, 0.02) 100%);
-      border-radius: 12px;
-      padding-left: 30px;
-      padding-right: 30px;
-      margin-left: -5px;
-      margin-right: -5px;
+      box-shadow: 0 4px 20px rgba(44, 62, 80, 0.08);
+      transform: translateX(4px);
     }
 
     .wish-header {
       display: flex;
-      gap: 15px;
-      margin-bottom: 15px;
+      gap: 14px;
+      margin-bottom: 14px;
 
       .el-avatar {
-        border: 3px solid #f0f0f0;
-        transition: all 0.3s ease;
-
-        &:hover {
-          border-color: #667eea;
-          transform: scale(1.05);
-        }
+        border: 3px solid var(--scholarly-gold);
+        flex-shrink: 0;
       }
 
       .wish-info {
@@ -489,40 +499,98 @@ const formatTime = (time) => {
         gap: 6px;
 
         .wish-sender {
-          font-weight: 700;
-          color: #333;
+          font-family: var(--scholarly-serif);
+          font-weight: 600;
+          color: var(--scholarly-ink);
           font-size: 15px;
-          letter-spacing: 0.5px;
         }
 
         .wish-time {
-          font-size: 13px;
-          color: #999;
-          font-weight: 500;
+          font-size: 12px;
+          color: var(--vp-c-text-3);
         }
       }
     }
 
     .wish-content {
-      padding-left: 57px;
-      color: #666;
-      line-height: 1.8;
-      font-size: 15px;
-      font-weight: 500;
+      padding-left: 54px;
+      color: var(--vp-c-text-2);
+      line-height: 1.75;
+      font-size: 14px;
+      font-style: italic;
+      position: relative;
+
+      &::before {
+        content: '"';
+        position: absolute;
+        left: 40px;
+        top: -8px;
+        font-family: var(--scholarly-serif);
+        font-size: 28px;
+        color: var(--scholarly-gold);
+        opacity: 0.4;
+      }
     }
   }
 }
 
+// Element Plus 适配 Scholarly 主题
 :deep(.el-button) {
+  border-radius: 20px;
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
   &.el-button--primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border: none;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    --el-button-bg-color: var(--scholarly-gold);
+    --el-button-border-color: var(--scholarly-gold);
+    --el-button-hover-bg-color: #d4af37;
+    --el-button-hover-border-color: #d4af37;
+    box-shadow: 0 2px 8px rgba(201, 169, 98, 0.3);
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+      box-shadow: 0 4px 16px rgba(201, 169, 98, 0.4);
     }
+  }
+}
+
+:deep(.el-form-item__label) {
+  font-family: var(--scholarly-serif);
+  font-weight: 600;
+  color: var(--scholarly-ink);
+}
+
+:deep(.el-input__wrapper),
+:deep(.el-select__wrapper) {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px var(--scholarly-border) inset;
+  transition: all 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--scholarly-gold) inset;
+  }
+}
+
+:deep(.el-switch.is-checked .el-switch__core) {
+  background-color: var(--scholarly-gold);
+  border-color: var(--scholarly-gold);
+}
+
+:deep(.el-dialog) {
+  border-radius: 20px;
+  overflow: hidden;
+
+  .el-dialog__header {
+    background: linear-gradient(135deg, var(--scholarly-paper), var(--scholarly-paper-dark));
+    border-bottom: 1px solid var(--scholarly-border);
+    padding: 20px 24px;
+  }
+
+  .el-dialog__title {
+    font-family: var(--scholarly-serif);
+    font-weight: 600;
+    color: var(--scholarly-ink);
   }
 }
 </style>

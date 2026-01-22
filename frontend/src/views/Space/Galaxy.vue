@@ -3,6 +3,9 @@
     <!-- 星空背景 -->
     <div class="starfield"></div>
 
+    <!-- 页面标题 -->
+    <div class="galaxy-title">星际空间</div>
+
     <!-- 缩放控制 -->
     <div class="zoom-controls">
       <el-button-group>
@@ -610,7 +613,7 @@ const handlePlanetDbClick = (groupId, event) => {
   }
 
   // 跳转到星球详情页
-  router.push(`/planet/${groupId}`)
+  router.push(`/app/planet/${groupId}`)
 }
 
 // 移动视图中心到指定星球
@@ -659,11 +662,11 @@ const moveViewToPlanet = (groupId) => {
 }
 
 const goToPlanet = (id) => {
-  router.push(`/planet/${id}`)
+  router.push(`/app/planet/${id}`)
 }
 
 const goToUser = (userId) => {
-  router.push(`/user/${userId}`)
+  router.push(`/app/user/${userId}`)
 }
 
 // 点击小星球跳转到用户主页
@@ -810,36 +813,122 @@ const resetView = () => {
 </script>
 
 <style scoped lang="scss">
+/**
+ * Galaxy Page - Immersive Cosmic Observatory
+ * A stunning visualization of academic cosmos with nebula effects
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+
 .galaxy-container {
+  // 新版变量
+  --stellar-gold: #d4a853;
+  --stellar-gold-bright: #f0c674;
+  --stellar-gold-soft: rgba(212, 168, 83, 0.12);
+  --stellar-gold-glow: rgba(212, 168, 83, 0.5);
+  --stellar-cyan: #64d8e8;
+  --stellar-purple: #a855f7;
+  --stellar-pink: #ec4899;
+  --cosmos-void: #050510;
+  --cosmos-deep: #0a0a1a;
+  --cosmos-nebula: #1a1030;
+  --scholarly-serif: 'Cinzel', 'Noto Serif SC', serif;
+  --nav-height: 64px;
+
+  // 兼容旧变量名
+  --scholarly-gold: #d4a853;
+  --scholarly-gold-soft: rgba(212, 168, 83, 0.12);
+  --scholarly-gold-glow: rgba(212, 168, 83, 0.5);
+
   position: relative;
   width: 100%;
-  height: 100vh;
-  background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3e 50%, #2a1a4e 100%);
+  height: calc(100vh - var(--nav-height));
+  background:
+    radial-gradient(ellipse 120% 80% at 20% 80%, rgba(100, 216, 232, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 100% 60% at 80% 20%, rgba(168, 85, 247, 0.1) 0%, transparent 40%),
+    radial-gradient(ellipse 80% 50% at 50% 50%, rgba(212, 168, 83, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, var(--cosmos-void) 0%, var(--cosmos-deep) 40%, var(--cosmos-nebula) 100%);
   overflow: hidden;
-  animation: fadeIn 0.8s ease-out;
 }
 
+// 多层星空背景
 .starfield {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  background-image:
-    radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 50px 160px, #ddd, rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 130px 80px, #fff, rgba(0,0,0,0)),
-    radial-gradient(2px 2px at 160px 120px, #ddd, rgba(0,0,0,0));
-  background-repeat: repeat;
-  background-size: 200px 200px;
-  animation: twinkle 5s infinite;
+  width: 200%;
+  height: 200%;
   pointer-events: none;
+
+  // 远景星星 - 小而密集
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 20% 50%, var(--stellar-gold-bright), transparent),
+      radial-gradient(1px 1px at 30% 10%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 40% 80%, var(--stellar-cyan), transparent),
+      radial-gradient(1px 1px at 50% 30%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1px 1px at 60% 70%, var(--stellar-gold), transparent),
+      radial-gradient(1px 1px at 70% 40%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 80% 90%, var(--stellar-purple), transparent),
+      radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 15% 85%, var(--stellar-gold-bright), transparent),
+      radial-gradient(1px 1px at 25% 15%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 35% 55%, var(--stellar-cyan), transparent),
+      radial-gradient(1px 1px at 45% 35%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1px 1px at 55% 95%, var(--stellar-gold), transparent),
+      radial-gradient(1px 1px at 65% 25%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1px 1px at 75% 75%, var(--stellar-purple), transparent),
+      radial-gradient(1px 1px at 85% 5%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 95% 45%, var(--stellar-gold-bright), transparent);
+    background-size: 400px 400px;
+    animation: drift-slow 120s linear infinite;
+    opacity: 0.9;
+  }
+
+  // 中景星星 - 中等大小
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+      radial-gradient(2px 2px at 5% 15%, var(--stellar-gold-bright), transparent),
+      radial-gradient(2px 2px at 25% 45%, rgba(255,255,255,0.9), transparent),
+      radial-gradient(2px 2px at 45% 85%, var(--stellar-cyan), transparent),
+      radial-gradient(2px 2px at 65% 25%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(2px 2px at 85% 65%, var(--stellar-gold), transparent),
+      radial-gradient(2px 2px at 15% 75%, var(--stellar-purple), transparent),
+      radial-gradient(2px 2px at 35% 5%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(2px 2px at 55% 55%, var(--stellar-gold-bright), transparent),
+      radial-gradient(2px 2px at 75% 95%, var(--stellar-cyan), transparent),
+      radial-gradient(2px 2px at 95% 35%, rgba(255,255,255,0.9), transparent);
+    background-size: 600px 600px;
+    animation: drift-medium 90s linear infinite reverse, twinkle 4s ease-in-out infinite;
+    opacity: 0.8;
+  }
+}
+
+@keyframes drift-slow {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-200px, -200px); }
+}
+
+@keyframes drift-medium {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-150px, -100px); }
 }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 1; }
+  0%, 100% { opacity: 0.8; }
   50% { opacity: 0.5; }
 }
 
@@ -854,6 +943,28 @@ const resetView = () => {
   &:active {
     cursor: grabbing;
   }
+
+  // 星云效果层
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(ellipse 60% 40% at 30% 70%, rgba(168, 85, 247, 0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 70% 30%, rgba(100, 216, 232, 0.12) 0%, transparent 50%),
+      radial-gradient(ellipse 40% 50% at 50% 50%, rgba(212, 168, 83, 0.08) 0%, transparent 40%);
+    pointer-events: none;
+    animation: nebula-pulse 15s ease-in-out infinite;
+    z-index: 1;
+  }
+}
+
+@keyframes nebula-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
 }
 
 // 虚拟画布
@@ -863,13 +974,12 @@ const resetView = () => {
   left: 50%;
   width: 3000px;
   height: 3000px;
-  margin-top: -1500px; // 负高度的一半
-  margin-left: -1500px; // 负宽度的一半
+  margin-top: -1500px;
+  margin-left: -1500px;
   transform-origin: center center;
   transition: transform 0.1s ease-out;
   will-change: transform;
-  // 调试边框（可选）
-  // border: 2px dashed rgba(255, 255, 255, 0.1);
+  z-index: 10;
 }
 
 .planet-wrapper {
@@ -910,66 +1020,87 @@ const resetView = () => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow:
-    inset -30px -30px 50px rgba(0, 0, 0, 0.4),
-    0 0 80px rgba(255, 255, 255, 0.2),
-    0 0 120px rgba(102, 126, 234, 0.3);
-  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: float 6s ease-in-out infinite;
   z-index: 10;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: planet-float 8s ease-in-out infinite;
 
+  // 核心发光
+  box-shadow:
+    inset -20px -20px 40px rgba(0, 0, 0, 0.5),
+    inset 10px 10px 30px rgba(255, 255, 255, 0.1),
+    0 0 60px var(--stellar-gold-glow),
+    0 0 100px rgba(212, 168, 83, 0.3),
+    0 0 140px rgba(212, 168, 83, 0.15);
+
+  // 大气层光晕
   &::before {
     content: '';
     position: absolute;
-    top: 15px;
-    left: 25px;
-    width: 50px;
-    height: 25px;
-    background: rgba(255, 255, 255, 0.4);
+    inset: -20px;
     border-radius: 50%;
-    filter: blur(8px);
-    transition: all 0.5s ease;
+    background: radial-gradient(circle,
+      rgba(212, 168, 83, 0.2) 0%,
+      rgba(212, 168, 83, 0.1) 30%,
+      transparent 70%);
+    animation: atmosphere-pulse 4s ease-in-out infinite;
+    pointer-events: none;
   }
 
+  // 表面高光
   &::after {
     content: '';
     position: absolute;
-    top: -10px;
-    left: -10px;
-    right: -10px;
-    bottom: -10px;
+    top: 8%;
+    left: 15%;
+    width: 35%;
+    height: 20%;
+    background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.4) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      transparent 100%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
-    opacity: 0;
-    transition: opacity 0.5s ease;
+    filter: blur(4px);
+    pointer-events: none;
   }
 
   &:hover {
-    transform: scale(1.15) translateY(-10px);
+    transform: scale(1.2) translateY(-15px);
     box-shadow:
-      inset -30px -30px 50px rgba(0, 0, 0, 0.4),
-      0 0 120px rgba(255, 255, 255, 0.5),
-      0 0 180px rgba(102, 126, 234, 0.6),
-      0 20px 60px rgba(0, 0, 0, 0.4);
+      inset -20px -20px 40px rgba(0, 0, 0, 0.5),
+      inset 10px 10px 30px rgba(255, 255, 255, 0.15),
+      0 0 80px var(--stellar-gold-glow),
+      0 0 150px rgba(212, 168, 83, 0.5),
+      0 0 200px rgba(212, 168, 83, 0.25),
+      0 30px 60px rgba(0, 0, 0, 0.5);
 
     &::before {
-      background: rgba(255, 255, 255, 0.6);
-      transform: scale(1.2);
-    }
-
-    &::after {
-      opacity: 1;
+      inset: -30px;
+      background: radial-gradient(circle,
+        rgba(212, 168, 83, 0.35) 0%,
+        rgba(212, 168, 83, 0.15) 40%,
+        transparent 70%);
     }
   }
 }
 
-@keyframes float {
+@keyframes planet-float {
   0%, 100% {
     transform: translateY(0) rotate(0deg);
   }
-  50% {
-    transform: translateY(-20px) rotate(2deg);
+  25% {
+    transform: translateY(-15px) rotate(1deg);
   }
+  50% {
+    transform: translateY(-25px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-10px) rotate(-1deg);
+  }
+}
+
+@keyframes atmosphere-pulse {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
 }
 
 .planet-image-overlay {
@@ -1023,16 +1154,37 @@ const resetView = () => {
   left: 50%;
   width: 320px;
   height: 320px;
-  border: 1px dashed rgba(255, 255, 255, 0.15);
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
+
+  // 轨道光环效果
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow:
+    inset 0 0 20px rgba(212, 168, 83, 0.1),
+    0 0 1px rgba(212, 168, 83, 0.3);
+
+  // 轨道虚线效果
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: 1px dashed rgba(212, 168, 83, 0.2);
+    animation: orbit-glow 8s linear infinite;
+  }
+}
+
+@keyframes orbit-glow {
+  0%, 100% { border-color: rgba(212, 168, 83, 0.15); }
+  50% { border-color: rgba(212, 168, 83, 0.35); }
 }
 
 .member-satellite {
   position: absolute;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: auto;
   z-index: 20;
 
@@ -1044,82 +1196,116 @@ const resetView = () => {
     animation-play-state: paused !important;
   }
 
+  // 轨迹光点
   &::before {
     content: '';
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 4px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.6);
+    width: 6px;
+    height: 6px;
+    background: radial-gradient(circle, var(--stellar-gold-bright) 0%, var(--stellar-gold) 50%, transparent 100%);
     border-radius: 50%;
     transform: translate(-50%, -50%);
+    opacity: 0;
     transition: all 0.3s ease;
+  }
+
+  // 尾迹效果
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--stellar-gold-glow), transparent);
+    transform: translate(-100%, -50%);
+    opacity: 0.4;
+    filter: blur(1px);
+    pointer-events: none;
   }
 
   .member-avatar {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid rgba(255, 255, 255, 0.6);
-    box-shadow: 0 0 12px rgba(102, 126, 234, 0.5);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid var(--stellar-gold);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     animation: counter-rotate 60s linear infinite;
     border-radius: 50%;
-    background-color: #667eea;
+    background: linear-gradient(135deg, var(--stellar-gold) 0%, #e8c97a 100%);
     overflow: hidden;
     position: relative;
 
+    // 头像发光
+    box-shadow:
+      0 0 15px var(--stellar-gold-glow),
+      0 0 30px rgba(212, 168, 83, 0.2),
+      inset 0 0 10px rgba(255, 255, 255, 0.1);
+
     .avatar-text {
       color: white;
+      font-family: var(--scholarly-serif);
       font-weight: 700;
-      font-size: 18px;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      font-size: 16px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      letter-spacing: 1px;
     }
   }
 
   &:hover {
     z-index: 100;
-    transform: translate(-50%, -50%) scale(1.3) !important;
+    transform: translate(-50%, -50%) scale(1.4) !important;
 
     &::before {
-      width: 6px;
-      height: 6px;
-      background: rgba(102, 126, 234, 0.8);
+      opacity: 1;
+      width: 10px;
+      height: 10px;
+    }
+
+    &::after {
+      opacity: 0;
     }
 
     .member-avatar {
-      box-shadow: 0 0 25px rgba(102, 126, 234, 1);
       animation-play-state: paused;
-      border-color: #667eea;
+      border-color: var(--stellar-gold-bright);
+      box-shadow:
+        0 0 25px var(--stellar-gold),
+        0 0 50px var(--stellar-gold-glow),
+        0 0 80px rgba(212, 168, 83, 0.3),
+        inset 0 0 15px rgba(255, 255, 255, 0.2);
     }
   }
 }
 
 @keyframes counter-rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
 }
 
 // 成员悬浮框
 .member-tooltip {
   position: fixed;
-  width: 320px;
-  background: linear-gradient(135deg, rgba(30, 30, 50, 0.98) 0%, rgba(40, 40, 70, 0.98) 100%);
-  backdrop-filter: blur(20px);
-  border-radius: 16px;
+  width: 340px;
+  background:
+    linear-gradient(135deg, rgba(10, 10, 20, 0.95) 0%, rgba(20, 15, 35, 0.95) 100%);
+  backdrop-filter: blur(25px) saturate(180%);
+  border-radius: 20px;
   padding: 0;
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(102, 126, 234, 0.3);
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  z-index: 10000;
-  animation: tooltipFadeIn 0.3s ease-out;
+  z-index: 200;
+  animation: tooltip-emerge 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   pointer-events: auto;
 
+  // 外层光晕
+  box-shadow:
+    0 25px 80px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(212, 168, 83, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+  // 顶部金色光带
   &::before {
     content: '';
     position: absolute;
@@ -1127,47 +1313,88 @@ const resetView = () => {
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    background: linear-gradient(90deg,
+      transparent 0%,
+      var(--stellar-gold) 20%,
+      var(--stellar-gold-bright) 50%,
+      var(--stellar-gold) 80%,
+      transparent 100%);
+  }
+
+  // 边框光效
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    border: 1px solid rgba(212, 168, 83, 0.25);
+    pointer-events: none;
   }
 }
 
-@keyframes tooltipFadeIn {
+@keyframes tooltip-emerge {
   from {
     opacity: 0;
+    transform: translateY(10px) scale(0.95);
   }
   to {
     opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
 .tooltip-header {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 20px;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 16px;
+  padding: 24px;
+  background:
+    linear-gradient(135deg,
+      rgba(212, 168, 83, 0.12) 0%,
+      rgba(212, 168, 83, 0.04) 100%);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.15);
+  position: relative;
+
+  // 背景纹理
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 2px 2px, rgba(212, 168, 83, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
 
   .el-avatar {
-    border: 3px solid rgba(102, 126, 234, 0.5);
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    border: 3px solid var(--stellar-gold);
+    box-shadow:
+      0 0 20px var(--stellar-gold-glow),
+      0 8px 25px rgba(0, 0, 0, 0.4);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
   }
 
   .member-info {
     flex: 1;
+    position: relative;
+    z-index: 1;
 
     .member-name {
-      font-size: 18px;
-      font-weight: 700;
+      font-family: var(--scholarly-serif);
+      font-size: 20px;
+      font-weight: 600;
       color: #fff;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
       letter-spacing: 0.5px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
     }
 
     .member-title {
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.7);
+      color: var(--stellar-gold-bright);
       font-weight: 500;
+      letter-spacing: 0.5px;
     }
   }
 }
@@ -1181,13 +1408,13 @@ const resetView = () => {
     gap: 10px;
     margin-bottom: 15px;
     padding: 10px 12px;
-    background: rgba(102, 126, 234, 0.1);
+    background: var(--scholarly-gold-soft);
     border-radius: 8px;
-    border-left: 3px solid #667eea;
+    border-left: 3px solid var(--scholarly-gold);
 
     .el-icon {
       font-size: 18px;
-      color: #667eea;
+      color: var(--scholarly-gold);
     }
 
     span {
@@ -1212,12 +1439,12 @@ const resetView = () => {
   .motto-label,
   .quotes-label,
   .publications-label {
+    font-family: var(--scholarly-serif);
     font-size: 12px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.6);
+    font-weight: 600;
+    color: var(--scholarly-gold);
     margin-bottom: 8px;
     letter-spacing: 1px;
-    text-transform: uppercase;
   }
 
   .bio-content {
@@ -1240,9 +1467,9 @@ const resetView = () => {
     color: rgba(255, 255, 255, 0.9);
     line-height: 1.6;
     padding: 10px 12px;
-    background: rgba(102, 126, 234, 0.08);
+    background: var(--scholarly-gold-soft);
     border-radius: 6px;
-    border-left: 3px solid #667eea;
+    border-left: 3px solid var(--scholarly-gold);
     font-style: italic;
   }
 
@@ -1262,9 +1489,9 @@ const resetView = () => {
 
   .publication-item {
     padding: 10px 12px;
-    background: rgba(102, 126, 234, 0.08);
+    background: var(--scholarly-gold-soft);
     border-radius: 6px;
-    border-left: 3px solid #667eea;
+    border-left: 3px solid var(--scholarly-gold);
   }
 
   .publication-title {
@@ -1303,14 +1530,15 @@ const resetView = () => {
   }
 
   .motto-content {
+    font-family: var(--scholarly-serif);
     font-size: 15px;
-    color: #f093fb;
+    color: var(--scholarly-gold);
     line-height: 1.6;
     font-style: italic;
     padding: 12px;
-    background: linear-gradient(135deg, rgba(240, 147, 251, 0.1) 0%, rgba(102, 126, 234, 0.1) 100%);
+    background: var(--scholarly-gold-soft);
     border-radius: 8px;
-    border-left: 3px solid #f093fb;
+    border-left: 3px solid var(--scholarly-gold);
   }
 }
 
@@ -1320,14 +1548,14 @@ const resetView = () => {
   justify-content: space-between;
   padding: 15px 20px;
   background: rgba(0, 0, 0, 0.2);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(201, 169, 98, 0.2);
 
   .activity-score {
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    color: #f5ba5a;
+    color: var(--scholarly-gold);
     font-weight: 600;
 
     .el-icon {
@@ -1339,13 +1567,14 @@ const resetView = () => {
     padding: 8px 16px;
     font-size: 13px;
     font-weight: 600;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--scholarly-gold) 0%, #d4af37 100%);
     border: none;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 4px 12px var(--scholarly-gold-glow);
+    border-radius: 20px;
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
+      box-shadow: 0 6px 18px var(--scholarly-gold-glow);
     }
   }
 }
@@ -1354,13 +1583,13 @@ const resetView = () => {
 .planet-tooltip {
   position: fixed;
   width: 280px;
-  background: linear-gradient(135deg, rgba(30, 30, 50, 0.98) 0%, rgba(40, 40, 70, 0.98) 100%);
+  background: linear-gradient(135deg, rgba(20, 20, 30, 0.98) 0%, rgba(30, 30, 45, 0.98) 100%);
   backdrop-filter: blur(20px);
   border-radius: 16px;
   padding: 0;
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(102, 126, 234, 0.3);
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  z-index: 10000;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5), 0 0 30px var(--scholarly-gold-glow);
+  border: 1px solid rgba(201, 169, 98, 0.3);
+  z-index: 200;
   animation: tooltipFadeIn 0.3s ease-out;
   overflow: hidden;
   pointer-events: auto;
@@ -1372,7 +1601,7 @@ const resetView = () => {
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    background: linear-gradient(90deg, var(--scholarly-gold) 0%, #d4af37 50%, #e8c97a 100%);
   }
 }
 
@@ -1381,8 +1610,8 @@ const resetView = () => {
   align-items: center;
   gap: 15px;
   padding: 20px;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, var(--scholarly-gold-soft) 0%, rgba(201, 169, 98, 0.08) 100%);
+  border-bottom: 1px solid rgba(201, 169, 98, 0.2);
 }
 
 .planet-tooltip-icon {
@@ -1392,12 +1621,13 @@ const resetView = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  border: 3px solid var(--scholarly-gold);
+  box-shadow: 0 4px 15px var(--scholarly-gold-glow);
   flex-shrink: 0;
-  background-color: #667eea;
+  background: linear-gradient(135deg, var(--scholarly-gold) 0%, #d4af37 100%);
 
   span {
+    font-family: var(--scholarly-serif);
     font-size: 24px;
     font-weight: 700;
     color: #fff;
@@ -1410,16 +1640,16 @@ const resetView = () => {
 }
 
 .planet-tooltip-name {
+  font-family: var(--scholarly-serif);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   margin-bottom: 5px;
-  letter-spacing: 0.5px;
 }
 
 .planet-tooltip-count {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--scholarly-gold);
   font-weight: 500;
 }
 
@@ -1434,55 +1664,100 @@ const resetView = () => {
   padding: 12px;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 8px;
-  border-left: 3px solid #667eea;
+  border-left: 3px solid var(--scholarly-gold);
 }
 
 // 缩放控制
 .zoom-controls {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 1000;
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 100;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-end;
 
   .el-button-group {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    padding: 5px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    background: rgba(10, 10, 20, 0.8);
+    backdrop-filter: blur(20px) saturate(180%);
+    padding: 6px;
+    border-radius: 24px;
+    border: 1px solid rgba(212, 168, 83, 0.2);
+    box-shadow:
+      0 10px 40px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
     .el-button {
-      background: rgba(102, 126, 234, 0.2);
+      background: transparent;
       border: none;
-      color: white;
+      color: rgba(255, 255, 255, 0.9);
       font-weight: 600;
-      transition: all 0.3s ease;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 18px;
+      margin: 0 2px;
 
       &:hover:not(:disabled) {
-        background: rgba(102, 126, 234, 0.4);
-        transform: scale(1.1);
+        background: var(--stellar-gold-soft);
+        color: var(--stellar-gold-bright);
+        transform: scale(1.05);
+        box-shadow: 0 0 20px var(--stellar-gold-glow);
       }
 
       &:disabled {
-        opacity: 0.4;
+        opacity: 0.3;
         cursor: not-allowed;
       }
     }
   }
 
   .zoom-tip {
-    font-size: 12px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.7);
-    background: rgba(0, 0, 0, 0.3);
-    padding: 8px 12px;
-    border-radius: 8px;
-    backdrop-filter: blur(10px);
+    background: rgba(10, 10, 20, 0.7);
+    padding: 10px 16px;
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
     font-weight: 500;
+    border: 1px solid rgba(212, 168, 83, 0.15);
+    letter-spacing: 0.3px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+
+    &:first-of-type {
+      animation: tip-glow 3s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes tip-glow {
+  0%, 100% { border-color: rgba(212, 168, 83, 0.15); }
+  50% { border-color: rgba(212, 168, 83, 0.35); }
+}
+
+// 页面标题
+.galaxy-title {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  font-family: var(--scholarly-serif);
+  font-size: 28px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 30px var(--stellar-gold-glow),
+    0 4px 20px rgba(0, 0, 0, 0.5);
+
+  &::after {
+    content: '';
+    display: block;
+    width: 60%;
+    height: 2px;
+    margin: 12px auto 0;
+    background: linear-gradient(90deg, transparent, var(--stellar-gold), transparent);
   }
 }
 </style>
