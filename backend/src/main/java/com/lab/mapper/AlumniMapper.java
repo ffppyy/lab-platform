@@ -118,4 +118,14 @@ public interface AlumniMapper extends BaseMapper<Alumni> {
      */
     @Update("UPDATE alumni SET view_count = view_count + 1 WHERE id = #{id}")
     int incrementViewCount(@Param("id") Long id);
+
+    /**
+     * 按工作地点统计（用于地图展示）
+     */
+    @Select("SELECT work_location as location, COUNT(*) as count " +
+            "FROM alumni " +
+            "WHERE is_public = 1 AND work_location IS NOT NULL AND work_location != '' " +
+            "GROUP BY work_location " +
+            "ORDER BY count DESC")
+    List<Map<String, Object>> countByLocation();
 }

@@ -1,145 +1,78 @@
 <template>
   <div class="hall-of-fame-page">
-    <!-- Hero Section -->
+    <!-- Hero Section - pengzhanbo.cn Style -->
     <section class="hero-section">
-      <!-- Background Effects -->
-      <div class="hero-bg">
-        <div class="gradient-orb orb-1"></div>
-        <div class="gradient-orb orb-2"></div>
-        <div class="gradient-orb orb-3"></div>
-        <div class="noise-overlay"></div>
-        <div class="grid-pattern"></div>
-      </div>
-
-      <!-- Floating Particles -->
-      <div class="particles">
-        <span v-for="n in 20" :key="n" class="particle" :style="getParticleStyle(n)"></span>
-      </div>
-
-      <!-- Hero Content -->
+      <div class="hero-grid-bg"></div>
       <div class="hero-content">
-        <!-- Animated Trophy -->
-        <div class="trophy-wrapper">
-          <div class="trophy-glow"></div>
-          <div class="trophy-icon">
-            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M20 8h24v4H20V8z" fill="currentColor" opacity="0.3"/>
-              <path d="M16 12h32v8c0 8.837-7.163 16-16 16s-16-7.163-16-16v-8z" fill="currentColor"/>
-              <path d="M16 14c-4 0-8 2-8 8s4 10 8 10v-4c-2 0-4-3-4-6s2-4 4-4v-4z" fill="currentColor" opacity="0.6"/>
-              <path d="M48 14c4 0 8 2 8 8s-4 10-8 10v-4c2 0 4-3 4-6s-2-4-4-4v-4z" fill="currentColor" opacity="0.6"/>
-              <path d="M28 36h8v6h-8v-6z" fill="currentColor" opacity="0.8"/>
-              <path d="M22 42h20v4H22v-4z" fill="currentColor"/>
-              <path d="M18 46h28v6H18v-6z" fill="currentColor" opacity="0.9"/>
-              <circle cx="32" cy="22" r="6" fill="#1a1a2e" opacity="0.3"/>
-              <path d="M30 20l2 1.5 2-1.5v4l-2 1.5-2-1.5v-4z" fill="#fff" opacity="0.8"/>
-            </svg>
-          </div>
-          <div class="trophy-shine"></div>
+        <div class="hero-badge">
+          <span class="badge-icon">🏆</span>
+          <span class="badge-text">Hall of Fame</span>
         </div>
-
-        <!-- Title Group -->
-        <div class="title-group">
-          <p class="hero-label">HALL OF FAME</p>
-          <h1 class="hero-title">
-            <span class="title-line">荣耀</span>
-            <span class="title-line accent">名人堂</span>
-          </h1>
-          <p class="hero-subtitle">
-            记录每一位毕业生的精彩去向<br/>
-            见证实验室的辉煌传承
-          </p>
-        </div>
+        <h1 class="hero-title">名人堂</h1>
+        <p class="hero-subtitle">记录实验室杰出校友的成长轨迹与荣耀时刻</p>
 
         <!-- Stats Cards -->
         <div class="hero-stats" v-if="statistics">
-          <div class="stat-card" v-for="(stat, index) in heroStats" :key="index" :style="{ animationDelay: `${index * 0.1}s` }">
-            <div class="stat-icon">{{ stat.icon }}</div>
-            <div class="stat-value">
-              <span class="stat-number">{{ stat.value }}</span>
-              <span class="stat-suffix">{{ stat.suffix }}</span>
+          <div class="stat-card" v-for="(stat, index) in heroStats" :key="index">
+            <span class="stat-icon">{{ stat.icon }}</span>
+            <div class="stat-info">
+              <span class="stat-value">{{ stat.value }}<small>{{ stat.suffix }}</small></span>
+              <span class="stat-label">{{ stat.label }}</span>
             </div>
-            <div class="stat-label">{{ stat.label }}</div>
-            <div class="stat-decoration"></div>
           </div>
         </div>
-
-        <!-- CTA / Claim Section -->
-        <div class="hero-actions" v-if="currentUserId">
-          <div v-if="myClaimedAlumni" class="claimed-banner" @click="viewDetail(myClaimedAlumni)">
-            <div class="claimed-badge">
-              <span class="badge-icon">✓</span>
-              已认领
-            </div>
-            <img :src="myClaimedAlumni.avatar || getDefaultAvatar(myClaimedAlumni.gender)" class="claimed-avatar" />
-            <div class="claimed-info">
-              <span class="claimed-name">{{ myClaimedAlumni.name }}</span>
-              <span class="claimed-detail">{{ getDegreeLabel(myClaimedAlumni.highestDegree) }} · {{ myClaimedAlumni.graduationYear }}届</span>
-            </div>
-            <el-icon class="claimed-arrow"><ArrowRight /></el-icon>
-          </div>
-          <button v-else class="claim-cta" @click="openClaimDialog">
-            <span class="cta-icon">🔍</span>
-            <span class="cta-text">认领我的名人堂记录</span>
-            <span class="cta-arrow">→</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Scroll Indicator -->
-      <div class="scroll-indicator">
-        <div class="scroll-line"></div>
-        <span>向下滚动</span>
       </div>
     </section>
 
-    <!-- 我的认领卡片 (移动端备用) -->
-    <div class="my-claim-section-mobile" v-if="currentUserId && myClaimedAlumni">
-      <div class="my-claim-card-mobile" @click="viewDetail(myClaimedAlumni)">
-        <img :src="myClaimedAlumni.avatar || getDefaultAvatar(myClaimedAlumni.gender)" class="claim-avatar" />
-        <div class="claim-info">
-          <span class="claim-badge-text">🎖️ 我的名人堂</span>
-          <h4>{{ myClaimedAlumni.name }}</h4>
-          <p>{{ getDegreeLabel(myClaimedAlumni.highestDegree) }} · {{ myClaimedAlumni.graduationYear }}届</p>
+    <!-- My Claim Banner -->
+    <section class="claim-banner" v-if="currentUserId">
+      <div v-if="myClaimedAlumni" class="claimed-card" @click="viewDetail(myClaimedAlumni)">
+        <div class="claimed-badge">🎖️ 我的名人堂</div>
+        <img :src="myClaimedAlumni.avatar || getDefaultAvatar(myClaimedAlumni.gender)" class="claimed-avatar" />
+        <div class="claimed-info">
+          <span class="claimed-name">{{ myClaimedAlumni.name }}</span>
+          <span class="claimed-detail">{{ getDegreeLabel(myClaimedAlumni.highestDegree) }} · {{ myClaimedAlumni.graduationYear }}届</span>
         </div>
-        <el-button size="small" type="danger" plain @click.stop="handleCancelClaim">取消</el-button>
+        <el-button size="small" type="danger" plain @click.stop="handleCancelClaim">取消认领</el-button>
       </div>
-    </div>
+      <div v-else class="claim-prompt" @click="openClaimDialog">
+        <span class="prompt-icon">🔍</span>
+        <span class="prompt-text">认领我的名人堂记录</span>
+        <el-icon class="prompt-arrow"><ArrowRight /></el-icon>
+      </div>
+    </section>
 
     <!-- Alumni Distribution Map -->
     <section class="map-section" v-if="!hasActiveFilters">
-      <div class="map-container">
-        <div class="map-header">
-          <div class="map-title-group">
-            <span class="map-icon">🌏</span>
-            <h2 class="map-title">校友足迹</h2>
-            <p class="map-subtitle">遍布全国各地的杰出校友</p>
-          </div>
-          <div class="map-legend">
-            <div class="legend-item" v-for="item in mapLegend" :key="item.label">
-              <span class="legend-dot" :style="{ background: item.color }"></span>
-              <span class="legend-label">{{ item.label }}</span>
-            </div>
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="title-icon">🌏</span>
+          校友足迹
+        </h2>
+        <div class="map-legend">
+          <div class="legend-item" v-for="item in mapLegend" :key="item.label">
+            <span class="legend-dot" :style="{ background: item.color }"></span>
+            <span class="legend-label">{{ item.label }}</span>
           </div>
         </div>
-        <div class="map-wrapper">
-          <div ref="mapChartRef" class="map-chart"></div>
-          <!-- Top Cities Ranking -->
-          <div class="city-ranking">
-            <h3 class="ranking-title">热门城市 TOP 5</h3>
-            <div class="ranking-list">
-              <div
-                v-for="(city, index) in topCities"
-                :key="city.name"
-                class="ranking-item"
-                :style="{ animationDelay: `${index * 0.1}s` }"
-              >
-                <span class="ranking-number" :class="{ 'top-three': index < 3 }">{{ index + 1 }}</span>
-                <span class="ranking-name">{{ city.name }}</span>
-                <div class="ranking-bar-wrapper">
-                  <div class="ranking-bar" :style="{ width: `${city.percentage}%` }"></div>
-                </div>
-                <span class="ranking-count">{{ city.value }}人</span>
+      </div>
+      <div class="map-wrapper">
+        <div ref="mapChartRef" class="map-chart"></div>
+        <!-- Top Cities Ranking -->
+        <div class="city-ranking">
+          <h3 class="ranking-title">🏙️ 热门城市</h3>
+          <div class="ranking-list">
+            <div
+              v-for="(city, index) in topCities"
+              :key="city.name"
+              class="ranking-item"
+            >
+              <span class="ranking-number" :class="{ 'top-three': index < 3 }">{{ index + 1 }}</span>
+              <span class="ranking-name">{{ city.name }}</span>
+              <div class="ranking-bar-wrapper">
+                <div class="ranking-bar" :style="{ width: `${city.percentage}%` }"></div>
               </div>
+              <span class="ranking-count">{{ city.value }}人</span>
             </div>
           </div>
         </div>
@@ -780,43 +713,33 @@ const heroStats = computed(() => [
   { icon: '📅', value: (statistics.value?.byYear || []).length, suffix: '届', label: '薪火相传' }
 ])
 
-// Particle animation styles
-const getParticleStyle = (n) => {
-  const random = (min, max) => Math.random() * (max - min) + min
-  return {
-    left: `${random(0, 100)}%`,
-    top: `${random(0, 100)}%`,
-    animationDelay: `${random(0, 5)}s`,
-    animationDuration: `${random(3, 8)}s`,
-    opacity: random(0.3, 0.8),
-    transform: `scale(${random(0.5, 1.5)})`
-  }
-}
-
-// Map Legend
+// Map Legend - Using turquoise brand color
 const mapLegend = [
-  { label: '1-5人', color: 'rgba(212, 168, 83, 0.3)' },
-  { label: '6-15人', color: 'rgba(212, 168, 83, 0.5)' },
-  { label: '16-30人', color: 'rgba(212, 168, 83, 0.7)' },
-  { label: '30人以上', color: 'rgba(212, 168, 83, 1)' }
+  { label: '1-5人', color: 'rgba(80, 134, 161, 0.3)' },
+  { label: '6-15人', color: 'rgba(80, 134, 161, 0.5)' },
+  { label: '16-30人', color: 'rgba(80, 134, 161, 0.7)' },
+  { label: '30人以上', color: 'rgba(80, 134, 161, 1)' }
 ]
 
-// Top Cities computed
+// Top Cities computed（显示短名称）
 const topCities = computed(() => {
   if (!locationData.value || locationData.value.length === 0) {
     // Demo data when no real data
     return [
       { name: '北京', value: 42, percentage: 100 },
       { name: '上海', value: 35, percentage: 83 },
-      { name: '深圳', value: 28, percentage: 67 },
-      { name: '杭州', value: 18, percentage: 43 },
-      { name: '广州', value: 12, percentage: 29 }
+      { name: '广东', value: 28, percentage: 67 },
+      { name: '浙江', value: 18, percentage: 43 },
+      { name: '江苏', value: 12, percentage: 29 }
     ]
   }
-  const sorted = [...locationData.value].sort((a, b) => b.value - a.value).slice(0, 5)
+  // 聚合数据
+  const aggregated = aggregateLocationData(locationData.value)
+  const sorted = [...aggregated].sort((a, b) => b.value - a.value).slice(0, 5)
   const max = sorted[0]?.value || 1
   return sorted.map(item => ({
-    ...item,
+    name: getShortLocationName(item.name), // 使用短名称显示
+    value: item.value,
     percentage: Math.round((item.value / max) * 100)
   }))
 })
@@ -841,29 +764,37 @@ const initMap = async () => {
     // Initialize chart
     mapChart = echarts.init(mapChartRef.value)
 
-    // Generate demo data (in real app, this would come from API)
-    const demoData = generateDemoLocationData()
-    locationData.value = demoData
+    // 先获取真实数据，如果没有则使用备用数据
+    await fetchLocationStatistics()
 
-    // Set chart options
+    // 如果没有真实数据，使用备用数据
+    if (locationData.value.length === 0) {
+      locationData.value = generateDemoLocationData()
+    }
+
+    // 聚合同省份的数据
+    const aggregatedData = aggregateLocationData(locationData.value)
+
+    // Set chart options - Light theme with turquoise brand color
     const option = {
       backgroundColor: 'transparent',
       tooltip: {
         trigger: 'item',
-        backgroundColor: 'rgba(13, 13, 20, 0.9)',
-        borderColor: 'rgba(212, 168, 83, 0.3)',
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderColor: 'rgba(80, 134, 161, 0.3)',
         borderWidth: 1,
         padding: [12, 16],
         textStyle: {
-          color: '#fff',
+          color: '#3c3c43',
           fontSize: 13
         },
+        extraCssText: 'box-shadow: 0 4px 20px rgba(0,0,0,0.1);',
         formatter: (params) => {
           if (params.data && params.data.value) {
-            return `<div style="font-weight: 600; margin-bottom: 4px; color: #d4a853;">${params.name}</div>
-                    <div>校友人数: <span style="color: #f0c674; font-weight: 600;">${params.data.value}</span> 位</div>`
+            return `<div style="font-weight: 600; margin-bottom: 4px; color: #5086a1;">${params.name}</div>
+                    <div>校友人数: <span style="color: #5086a1; font-weight: 600;">${params.data.value}</span> 位</div>`
           }
-          return `<div style="color: #888;">${params.name}</div><div style="color: #666;">暂无数据</div>`
+          return `<div style="color: #666;">${params.name}</div><div style="color: #999;">暂无数据</div>`
         }
       },
       geo: {
@@ -879,32 +810,40 @@ const initMap = async () => {
           show: false
         },
         itemStyle: {
-          areaColor: 'rgba(30, 30, 50, 0.8)',
-          borderColor: 'rgba(212, 168, 83, 0.2)',
+          areaColor: '#f0f5f7',
+          borderColor: '#c2c2c4',
           borderWidth: 1,
-          shadowColor: 'rgba(0, 0, 0, 0.3)',
-          shadowBlur: 10
+          shadowColor: 'rgba(0, 0, 0, 0.05)',
+          shadowBlur: 5
         },
         emphasis: {
           label: {
             show: true,
-            color: '#fff',
+            color: '#3c3c43',
             fontSize: 12
           },
           itemStyle: {
-            areaColor: 'rgba(212, 168, 83, 0.3)',
-            borderColor: '#d4a853',
+            areaColor: 'rgba(80, 134, 161, 0.2)',
+            borderColor: '#5086a1',
             borderWidth: 2
           }
         },
         select: {
           label: {
             show: true,
-            color: '#d4a853'
+            color: '#5086a1'
           },
           itemStyle: {
-            areaColor: 'rgba(212, 168, 83, 0.4)'
+            areaColor: 'rgba(80, 134, 161, 0.3)'
           }
+        }
+      },
+      visualMap: {
+        show: false,
+        min: 0,
+        max: 50,
+        inRange: {
+          color: ['#e8f4f8', '#b8dce8', '#8cccd5', '#6aa1b7', '#5086a1']
         }
       },
       series: [
@@ -913,17 +852,17 @@ const initMap = async () => {
           type: 'map',
           map: 'china',
           geoIndex: 0,
-          data: demoData
+          data: aggregatedData
         },
         {
           name: '校友热点',
           type: 'effectScatter',
           coordinateSystem: 'geo',
-          data: demoData.filter(d => d.value > 5).map(d => ({
+          data: aggregatedData.filter(d => d.value > 5).map(d => ({
             name: d.name,
-            value: [...(getCityCoord(d.name) || [0, 0]), d.value]
+            value: [...(getProvinceCoord(d.name) || [0, 0]), d.value]
           })),
-          symbolSize: (val) => Math.min(Math.max(val[2] * 1.5, 8), 30),
+          symbolSize: (val) => Math.min(Math.max(val[2] * 1.2, 6), 24),
           showEffectOn: 'render',
           rippleEffect: {
             brushType: 'stroke',
@@ -934,9 +873,9 @@ const initMap = async () => {
             show: false
           },
           itemStyle: {
-            color: '#d4a853',
-            shadowBlur: 10,
-            shadowColor: 'rgba(212, 168, 83, 0.5)'
+            color: '#5086a1',
+            shadowBlur: 8,
+            shadowColor: 'rgba(80, 134, 161, 0.4)'
           },
           emphasis: {
             scale: true
@@ -958,39 +897,48 @@ const initMap = async () => {
   }
 }
 
-// City coordinates for scatter effect
-const getCityCoord = (cityName) => {
+// Province coordinates for scatter effect (省会城市坐标)
+const getProvinceCoord = (provinceName) => {
   const coords = {
     '北京': [116.46, 39.92],
     '上海': [121.48, 31.22],
-    '深圳': [114.07, 22.62],
-    '广州': [113.23, 23.16],
-    '杭州': [120.19, 30.26],
-    '成都': [104.06, 30.67],
-    '武汉': [114.31, 30.52],
-    '南京': [118.78, 32.04],
-    '西安': [108.95, 34.27],
     '天津': [117.2, 39.13],
-    '苏州': [120.62, 31.32],
     '重庆': [106.54, 29.59],
-    '长沙': [112.94, 28.23],
-    '青岛': [120.33, 36.07],
-    '郑州': [113.65, 34.76],
-    '厦门': [118.1, 24.46],
-    '合肥': [117.27, 31.86],
-    '济南': [117.0, 36.65],
-    '福州': [119.3, 26.08],
-    '大连': [121.62, 38.92],
-    '宁波': [121.56, 29.86],
-    '无锡': [120.29, 31.59],
-    '东莞': [113.75, 23.04],
-    '佛山': [113.11, 23.02],
-    '珠海': [113.52, 22.3]
+    '广东': [113.23, 23.16],   // 广州
+    '浙江': [120.19, 30.26],   // 杭州
+    '江苏': [118.78, 32.04],   // 南京
+    '四川': [104.06, 30.67],   // 成都
+    '湖北': [114.31, 30.52],   // 武汉
+    '陕西': [108.95, 34.27],   // 西安
+    '山东': [117.0, 36.65],    // 济南
+    '福建': [119.3, 26.08],    // 福州
+    '湖南': [112.94, 28.23],   // 长沙
+    '河南': [113.65, 34.76],   // 郑州
+    '安徽': [117.27, 31.86],   // 合肥
+    '辽宁': [123.43, 41.8],    // 沈阳
+    '江西': [115.89, 28.68],   // 南昌
+    '河北': [114.48, 38.03],   // 石家庄
+    '云南': [102.73, 25.04],   // 昆明
+    '海南': [110.35, 20.02],   // 海口
+    '贵州': [106.71, 26.57],   // 贵阳
+    '山西': [112.55, 37.87],   // 太原
+    '广西': [108.33, 22.84],   // 南宁
+    '甘肃': [103.73, 36.03],   // 兰州
+    '吉林': [125.35, 43.88],   // 长春
+    '黑龙江': [126.63, 45.75], // 哈尔滨
+    '内蒙古': [111.65, 40.82], // 呼和浩特
+    '新疆': [87.68, 43.77],    // 乌鲁木齐
+    '西藏': [91.11, 29.97],    // 拉萨
+    '宁夏': [106.27, 38.47],   // 银川
+    '青海': [101.74, 36.56],   // 西宁
+    '台湾': [121.5, 25.05],    // 台北
+    '香港': [114.17, 22.28],
+    '澳门': [113.55, 22.2]
   }
-  return coords[cityName]
+  return coords[provinceName]
 }
 
-// Generate demo location data
+// Generate demo location data (备用数据)
 const generateDemoLocationData = () => {
   const provinces = [
     { name: '北京', value: 42 },
@@ -1015,6 +963,19 @@ const generateDemoLocationData = () => {
     { name: '海南', value: 1 }
   ]
   return provinces
+}
+
+// 聚合同名称的地点数据
+const aggregateLocationData = (data) => {
+  const aggregated = {}
+  for (const item of data) {
+    if (aggregated[item.name]) {
+      aggregated[item.name] += item.value
+    } else {
+      aggregated[item.name] = item.value
+    }
+  }
+  return Object.entries(aggregated).map(([name, value]) => ({ name, value }))
 }
 
 // Handle map resize
@@ -1106,6 +1067,97 @@ const fetchStatistics = async () => {
     console.error('获取统计数据失败:', error)
   }
 }
+
+// 获取按地点统计数据（用于地图展示）
+const fetchLocationStatistics = async () => {
+  try {
+    const res = await alumniAPI.getLocationStatistics()
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 转换API返回的数据格式为地图需要的格式
+      // API返回: { location: '北京', count: 42 }
+      // 地图需要: { name: '北京', value: 42 }
+      locationData.value = res.data.map(item => ({
+        name: normalizeLocationName(item.location),
+        value: item.count
+      }))
+    }
+  } catch (error) {
+    console.error('获取地点统计失败:', error)
+  }
+}
+
+// 标准化地点名称（将城市名映射到ECharts地图需要的完整省份名）
+const normalizeLocationName = (location) => {
+  if (!location) return ''
+
+  // ECharts地图需要的完整省份名称映射
+  const fullProvinceMap = {
+    // 直辖市
+    '北京': '北京市', '上海': '上海市', '天津': '天津市', '重庆': '重庆市',
+    // 城市到省份映射
+    '广州': '广东省', '深圳': '广东省', '东莞': '广东省', '佛山': '广东省', '珠海': '广东省', '广东': '广东省',
+    '杭州': '浙江省', '宁波': '浙江省', '温州': '浙江省', '浙江': '浙江省',
+    '南京': '江苏省', '苏州': '江苏省', '无锡': '江苏省', '常州': '江苏省', '江苏': '江苏省',
+    '成都': '四川省', '四川': '四川省',
+    '武汉': '湖北省', '湖北': '湖北省',
+    '西安': '陕西省', '陕西': '陕西省',
+    '长沙': '湖南省', '湖南': '湖南省',
+    '郑州': '河南省', '河南': '河南省',
+    '济南': '山东省', '青岛': '山东省', '山东': '山东省',
+    '福州': '福建省', '厦门': '福建省', '福建': '福建省',
+    '合肥': '安徽省', '安徽': '安徽省',
+    '南昌': '江西省', '江西': '江西省',
+    '昆明': '云南省', '云南': '云南省',
+    '大连': '辽宁省', '沈阳': '辽宁省', '辽宁': '辽宁省',
+    '哈尔滨': '黑龙江省', '黑龙江': '黑龙江省',
+    '长春': '吉林省', '吉林': '吉林省',
+    '石家庄': '河北省', '河北': '河北省',
+    '太原': '山西省', '山西': '山西省',
+    '南宁': '广西壮族自治区', '广西': '广西壮族自治区',
+    '海口': '海南省', '三亚': '海南省', '海南': '海南省',
+    '贵阳': '贵州省', '贵州': '贵州省',
+    '兰州': '甘肃省', '甘肃': '甘肃省',
+    '银川': '宁夏回族自治区', '宁夏': '宁夏回族自治区',
+    '西宁': '青海省', '青海': '青海省',
+    '乌鲁木齐': '新疆维吾尔自治区', '新疆': '新疆维吾尔自治区',
+    '拉萨': '西藏自治区', '西藏': '西藏自治区',
+    '呼和浩特': '内蒙古自治区', '内蒙古': '内蒙古自治区',
+    '台北': '台湾省', '台湾': '台湾省',
+    '香港': '香港特别行政区',
+    '澳门': '澳门特别行政区'
+  }
+
+  // 查找匹配的省份
+  for (const [key, province] of Object.entries(fullProvinceMap)) {
+    if (location.includes(key)) return province
+  }
+
+  // 如果已经是完整省份名，直接返回
+  if (location.includes('省') || location.includes('市') || location.includes('自治区') || location.includes('特别行政区')) {
+    return location
+  }
+
+  // 海外或无法识别的地点，返回原值（不在地图上显示）
+  return location
+}
+
+// 获取用于热门城市显示的短名称
+const getShortLocationName = (fullName) => {
+  const shortMap = {
+    '北京市': '北京', '上海市': '上海', '天津市': '天津', '重庆市': '重庆',
+    '广东省': '广东', '浙江省': '浙江', '江苏省': '江苏', '四川省': '四川',
+    '湖北省': '湖北', '陕西省': '陕西', '湖南省': '湖南', '河南省': '河南',
+    '山东省': '山东', '福建省': '福建', '安徽省': '安徽', '江西省': '江西',
+    '云南省': '云南', '辽宁省': '辽宁', '黑龙江省': '黑龙江', '吉林省': '吉林',
+    '河北省': '河北', '山西省': '山西', '海南省': '海南', '贵州省': '贵州',
+    '甘肃省': '甘肃', '青海省': '青海', '台湾省': '台湾',
+    '广西壮族自治区': '广西', '宁夏回族自治区': '宁夏',
+    '新疆维吾尔自治区': '新疆', '西藏自治区': '西藏',
+    '内蒙古自治区': '内蒙古', '香港特别行政区': '香港', '澳门特别行政区': '澳门'
+  }
+  return shortMap[fullName] || fullName
+}
+
 
 const viewDetail = async (alumni) => {
   try {
@@ -1313,747 +1365,463 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 /**
- * Hall of Fame Page - Luxury Editorial Style
- * Design: Prestigious alumni showcase with dramatic hero
+ * Hall of Fame Page - Plume Light Theme
+ * Design: Clean, modern with grid background
  */
 
-// Import Google Fonts
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-
 .hall-of-fame-page {
-  --hof-gold: #d4a853;
-  --hof-gold-bright: #f0c674;
-  --hof-gold-soft: rgba(212, 168, 83, 0.12);
-  --hof-gold-glow: rgba(212, 168, 83, 0.4);
+  --hof-brand: var(--vp-c-brand-1);
+  --hof-brand-soft: var(--vp-c-brand-soft);
   --hof-bg: var(--vp-c-bg);
   --hof-bg-soft: var(--vp-c-bg-soft);
+  --hof-bg-alt: var(--vp-c-bg-alt);
   --hof-text: var(--vp-c-text-1);
   --hof-text-2: var(--vp-c-text-2);
   --hof-text-3: var(--vp-c-text-3);
   --hof-border: var(--vp-c-border);
-  --hof-card-bg: rgba(255, 255, 255, 0.03);
-  --hof-card-border: rgba(255, 255, 255, 0.08);
-  --hof-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  --hof-radius: 16px;
-  --hof-hero-dark: #0d0d14;
-  --hof-hero-accent: #1a1a2e;
+  --hof-divider: var(--vp-c-divider);
+  --hof-shadow: var(--vp-shadow-2);
+  --hof-radius: 12px;
+  --hof-card-bg: var(--vp-c-bg-elv);
+  --hof-card-border: var(--vp-c-border);
 
+  position: relative;
   min-height: 100vh;
   background: var(--hof-bg);
-  font-family: 'DM Sans', sans-serif;
 }
 
 // ============================================
-// HERO SECTION - Luxury Editorial Style
+// HERO SECTION - pengzhanbo.cn Style
 // ============================================
 .hero-section {
   position: relative;
-  min-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 80px 24px 60px;
+  padding: 48px 40px;
+  margin-bottom: 32px;
+  border-radius: var(--hof-radius);
+  background: linear-gradient(135deg,
+    rgba(80, 134, 161, 0.08) 0%,
+    rgba(80, 134, 161, 0.03) 50%,
+    rgba(80, 134, 161, 0.06) 100%
+  );
+  border: 1px solid var(--hof-divider);
   overflow: hidden;
-  background: linear-gradient(180deg, var(--hof-hero-dark) 0%, var(--hof-hero-accent) 50%, var(--hof-hero-dark) 100%);
 }
 
-// Background Effects
-.hero-bg {
+// Grid Background Pattern
+.hero-grid-bg {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image:
+    linear-gradient(90deg, rgba(80, 134, 161, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(80, 134, 161, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
   pointer-events: none;
-
-  .gradient-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.5;
-    animation: float 20s ease-in-out infinite;
-
-    &.orb-1 {
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, rgba(212, 168, 83, 0.3) 0%, transparent 70%);
-      top: -200px;
-      left: -100px;
-      animation-delay: 0s;
-    }
-
-    &.orb-2 {
-      width: 400px;
-      height: 400px;
-      background: radial-gradient(circle, rgba(212, 168, 83, 0.2) 0%, transparent 70%);
-      bottom: -100px;
-      right: -50px;
-      animation-delay: -7s;
-    }
-
-    &.orb-3 {
-      width: 300px;
-      height: 300px;
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, transparent 70%);
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      animation-delay: -14s;
-    }
-  }
-
-  .noise-overlay {
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    opacity: 0.03;
-    mix-blend-mode: overlay;
-  }
-
-  .grid-pattern {
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(212, 168, 83, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(212, 168, 83, 0.03) 1px, transparent 1px);
-    background-size: 60px 60px;
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
-  }
+  opacity: 0.6;
 }
 
-@keyframes float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(30px, -30px) scale(1.05); }
-  50% { transform: translate(-20px, 20px) scale(0.95); }
-  75% { transform: translate(20px, 30px) scale(1.02); }
+[data-theme="dark"] .hero-grid-bg {
+  background-image:
+    linear-gradient(90deg, rgba(80, 134, 161, 0.15) 1px, transparent 1px),
+    linear-gradient(rgba(80, 134, 161, 0.15) 1px, transparent 1px);
+  opacity: 0.4;
 }
 
-// Floating Particles
-.particles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-
-  .particle {
-    position: absolute;
-    width: 4px;
-    height: 4px;
-    background: var(--hof-gold);
-    border-radius: 50%;
-    animation: particleFloat 6s ease-in-out infinite;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: -2px;
-      background: var(--hof-gold);
-      border-radius: 50%;
-      filter: blur(4px);
-      opacity: 0.5;
-    }
-  }
-}
-
-@keyframes particleFloat {
-  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0; }
-  10% { opacity: 1; }
-  90% { opacity: 1; }
-  100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
-}
-
-// Hero Content
 .hero-content {
   position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  z-index: 1;
   text-align: center;
-  max-width: 900px;
 }
 
-// Trophy Animation
-.trophy-wrapper {
-  position: relative;
-  margin-bottom: 32px;
-  animation: trophyEntrance 1s ease-out;
+// Badge
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: var(--hof-brand-soft);
+  border: 1px solid rgba(80, 134, 161, 0.2);
+  border-radius: 20px;
+  margin-bottom: 16px;
 
-  .trophy-glow {
-    position: absolute;
-    inset: -30px;
-    background: radial-gradient(circle, var(--hof-gold-glow) 0%, transparent 70%);
-    animation: glowPulse 3s ease-in-out infinite;
-    border-radius: 50%;
+  .badge-icon {
+    font-size: 16px;
   }
 
-  .trophy-icon {
-    position: relative;
-    width: 100px;
-    height: 100px;
-    color: var(--hof-gold);
-    filter: drop-shadow(0 0 20px var(--hof-gold-glow));
-    animation: trophyFloat 4s ease-in-out infinite;
-
-    svg {
-      width: 100%;
-      height: 100%;
-    }
-  }
-
-  .trophy-shine {
-    position: absolute;
-    top: 10%;
-    left: 20%;
-    width: 30px;
-    height: 30px;
-    background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, transparent 50%);
-    border-radius: 50%;
-    animation: shine 3s ease-in-out infinite;
-  }
-}
-
-@keyframes trophyEntrance {
-  0% { opacity: 0; transform: scale(0.5) translateY(30px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@keyframes trophyFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes glowPulse {
-  0%, 100% { opacity: 0.5; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.1); }
-}
-
-@keyframes shine {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.2); }
-}
-
-// Title Group
-.title-group {
-  margin-bottom: 48px;
-  animation: fadeInUp 0.8s ease-out 0.2s both;
-
-  .hero-label {
+  .badge-text {
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 4px;
-    color: var(--hof-gold);
+    color: var(--hof-brand);
     text-transform: uppercase;
-    margin-bottom: 16px;
-    opacity: 0.8;
-  }
-
-  .hero-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(48px, 10vw, 80px);
-    font-weight: 600;
-    line-height: 1.1;
-    margin: 0 0 24px;
-
-    .title-line {
-      display: block;
-      color: #fff;
-      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-
-      &.accent {
-        background: linear-gradient(135deg, var(--hof-gold) 0%, var(--hof-gold-bright) 50%, var(--hof-gold) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        filter: drop-shadow(0 2px 10px var(--hof-gold-glow));
-      }
-    }
-  }
-
-  .hero-subtitle {
-    font-size: 16px;
-    line-height: 1.8;
-    color: rgba(255, 255, 255, 0.6);
-    max-width: 400px;
-    margin: 0 auto;
+    letter-spacing: 1px;
   }
 }
 
-@keyframes fadeInUp {
-  0% { opacity: 0; transform: translateY(30px); }
-  100% { opacity: 1; transform: translateY(0); }
+// Title
+.hero-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--hof-text);
+  margin: 0 0 12px;
+  letter-spacing: 2px;
 }
 
-// Hero Stats
+.hero-subtitle {
+  font-size: 15px;
+  color: var(--hof-text-2);
+  margin: 0 0 32px;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+// Stats Cards
 .hero-stats {
   display: flex;
+  justify-content: center;
   gap: 24px;
-  margin-bottom: 48px;
+  flex-wrap: wrap;
 }
 
 .stat-card {
-  position: relative;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
+  border-radius: 12px;
   min-width: 140px;
-  backdrop-filter: blur(10px);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: cardEntrance 0.6s ease-out both;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(212, 168, 83, 0.1) 0%, transparent 50%);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
+  transition: all 0.3s ease;
 
   &:hover {
-    transform: translateY(-8px);
-    border-color: rgba(212, 168, 83, 0.4);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 40px var(--hof-gold-glow);
-
-    &::before { opacity: 1; }
-    .stat-decoration { transform: scale(1.5); opacity: 0.3; }
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(80, 134, 161, 0.15);
+    border-color: rgba(80, 134, 161, 0.3);
   }
 
   .stat-icon {
     font-size: 28px;
-    margin-bottom: 12px;
-    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.3));
+    line-height: 1;
+  }
+
+  .stat-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .stat-value {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 4px;
-    margin-bottom: 8px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--hof-brand);
+    line-height: 1.2;
 
-    .stat-number {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 42px;
-      font-weight: 700;
-      color: var(--hof-gold);
-      line-height: 1;
-    }
-
-    .stat-suffix {
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.5);
+    small {
+      font-size: 14px;
+      font-weight: 500;
+      margin-left: 2px;
     }
   }
 
   .stat-label {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.5);
-    letter-spacing: 1px;
-  }
-
-  .stat-decoration {
-    position: absolute;
-    bottom: -20px;
-    right: -20px;
-    width: 80px;
-    height: 80px;
-    background: radial-gradient(circle, var(--hof-gold-glow) 0%, transparent 70%);
-    border-radius: 50%;
-    opacity: 0.2;
-    transition: all 0.4s ease;
+    color: var(--hof-text-3);
+    margin-top: 2px;
   }
 }
 
-@keyframes cardEntrance {
-  0% { opacity: 0; transform: translateY(40px) scale(0.9); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-// Hero Actions
-.hero-actions {
-  animation: fadeInUp 0.8s ease-out 0.6s both;
-}
-
-.claimed-banner {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(212, 168, 83, 0.3);
-  border-radius: 60px;
-  padding: 12px 24px 12px 16px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: rgba(212, 168, 83, 0.1);
-    border-color: var(--hof-gold);
-    transform: translateY(-2px);
+// Responsive
+@media (max-width: 768px) {
+  .hero-section {
+    padding: 32px 20px;
+    margin: 0 -16px 24px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
 
-  .claimed-badge {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--hof-gold);
-    color: #1a1a2e;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 20px;
-
-    .badge-icon {
-      font-size: 10px;
-    }
+  .hero-title {
+    font-size: 28px;
   }
 
-  .claimed-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 2px solid var(--hof-gold);
-    object-fit: cover;
+  .hero-subtitle {
+    font-size: 14px;
+    margin-bottom: 24px;
   }
 
-  .claimed-info {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-
-    .claimed-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: #fff;
-    }
-
-    .claimed-detail {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.5);
-    }
-  }
-
-  .claimed-arrow {
-    color: var(--hof-gold);
-    font-size: 18px;
-    margin-left: 8px;
-  }
-}
-
-.claim-cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.3);
-  border-radius: 60px;
-  padding: 16px 32px;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  &:hover {
-    border-color: var(--hof-gold);
-    background: rgba(212, 168, 83, 0.1);
-    color: #fff;
-
-    .cta-arrow {
-      transform: translateX(4px);
-      color: var(--hof-gold);
-    }
-  }
-
-  .cta-icon {
-    font-size: 20px;
-  }
-
-  .cta-arrow {
-    font-size: 18px;
-    transition: all 0.3s ease;
-  }
-}
-
-// Scroll Indicator
-.scroll-indicator {
-  position: absolute;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 11px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  animation: fadeIn 1s ease-out 1s both;
-
-  .scroll-line {
-    width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, rgba(212, 168, 83, 0.5), transparent);
-    animation: scrollPulse 2s ease-in-out infinite;
-  }
-}
-
-@keyframes fadeIn {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes scrollPulse {
-  0%, 100% { opacity: 0.3; height: 40px; }
-  50% { opacity: 0.8; height: 50px; }
-}
-
-// Mobile Claim Section
-.my-claim-section-mobile {
-  display: none;
-  padding: 16px;
-  background: var(--hof-bg-soft);
-  border-bottom: 1px solid var(--hof-border);
-
-  .my-claim-card-mobile {
-    display: flex;
-    align-items: center;
+  .hero-stats {
     gap: 12px;
-    padding: 12px;
-    background: var(--hof-card-bg);
-    border: 1px solid var(--hof-card-border);
-    border-radius: 12px;
-    cursor: pointer;
+  }
 
-    .claim-avatar {
-      width: 44px;
-      height: 44px;
+  .stat-card {
+    padding: 12px 16px;
+    min-width: auto;
+    flex: 1;
+    max-width: 160px;
+
+    .stat-icon {
+      font-size: 22px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+    }
+  }
+}
+
+// ============================================
+// CLAIM BANNER
+// ============================================
+.claim-banner {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 32px;
+
+  .claimed-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    background: var(--hof-bg-soft);
+    border: 1px solid var(--hof-divider);
+    border-radius: var(--hof-radius);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: var(--hof-brand);
+      box-shadow: var(--hof-shadow);
+    }
+
+    .claimed-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--hof-brand);
+    }
+
+    .claimed-avatar {
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      border: 2px solid var(--hof-gold);
+      border: 2px solid var(--hof-brand);
       object-fit: cover;
     }
 
-    .claim-info {
+    .claimed-info {
       flex: 1;
-      min-width: 0;
 
-      .claim-badge-text {
-        font-size: 11px;
-        color: var(--hof-gold);
-      }
-
-      h4 {
-        font-size: 15px;
+      .claimed-name {
+        display: block;
+        font-size: 16px;
         font-weight: 600;
         color: var(--hof-text);
-        margin: 2px 0;
       }
 
-      p {
-        font-size: 12px;
+      .claimed-detail {
+        font-size: 13px;
         color: var(--hof-text-3);
-        margin: 0;
       }
+    }
+  }
+
+  .claim-prompt {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--hof-brand-soft);
+    border: 1px dashed var(--hof-brand);
+    border-radius: var(--hof-radius);
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: var(--hof-bg-soft);
+    }
+
+    .prompt-icon {
+      font-size: 20px;
+    }
+
+    .prompt-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--hof-brand);
+    }
+
+    .prompt-arrow {
+      color: var(--hof-brand);
     }
   }
 }
 
 // ============================================
-// MAP SECTION - Alumni Distribution
+// MAP SECTION - Alumni Distribution (Light Theme)
 // ============================================
 .map-section {
-  background: linear-gradient(180deg, var(--hof-hero-dark) 0%, var(--hof-hero-accent) 100%);
-  padding: 60px 24px 80px;
   position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    opacity: 0.02;
-    pointer-events: none;
-  }
+  z-index: 1;
+  background: var(--hof-bg-soft);
+  border-radius: var(--hof-radius);
+  padding: 32px;
+  margin-bottom: 32px;
+  border: 1px solid var(--hof-divider);
 }
 
-.map-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  position: relative;
-}
-
-.map-header {
+.section-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 32px;
+  align-items: center;
+  margin-bottom: 24px;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 16px;
 }
 
-.map-title-group {
+.section-title {
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--hof-text);
+  margin: 0;
 
-  .map-icon {
-    font-size: 36px;
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
+  .title-icon {
+    font-size: 24px;
   }
 
-  .map-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 32px;
-    font-weight: 600;
-    color: #fff;
-    margin: 0;
+  .title-decoration {
+    font-size: 24px;
   }
 
-  .map-subtitle {
+  .alumni-count {
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0;
-    width: 100%;
-    padding-left: 52px;
+    font-weight: 400;
+    color: var(--hof-text-3);
+    margin-left: 8px;
   }
 }
 
 .map-legend {
   display: flex;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 
   .legend-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 
     .legend-dot {
       width: 12px;
       height: 12px;
       border-radius: 3px;
-      border: 1px solid rgba(212, 168, 83, 0.5);
+      border: 1px solid var(--hof-divider);
     }
 
     .legend-label {
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.6);
+      color: var(--hof-text-3);
     }
   }
 }
 
 .map-wrapper {
   display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 32px;
+  grid-template-columns: 1fr 260px;
+  gap: 24px;
   align-items: start;
 }
 
 .map-chart {
   width: 100%;
-  height: 500px;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  height: 450px;
+  background: var(--hof-bg);
+  border-radius: var(--hof-radius);
+  border: 1px solid var(--hof-divider);
   overflow: hidden;
 }
 
-// City Ranking Panel
+// City Ranking Panel (Light Theme)
 .city-ranking {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
-  padding: 24px;
-  backdrop-filter: blur(10px);
+  background: var(--hof-bg);
+  border: 1px solid var(--hof-divider);
+  border-radius: var(--hof-radius);
+  padding: 20px;
 
   .ranking-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    color: #fff;
-    margin: 0 0 20px;
+    color: var(--hof-text);
+    margin: 0 0 16px;
     padding-bottom: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    &::before {
-      content: '🏙️';
-      font-size: 18px;
-    }
+    border-bottom: 1px solid var(--hof-divider);
   }
 
   .ranking-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 
   .ranking-item {
     display: grid;
-    grid-template-columns: 28px 60px 1fr 50px;
+    grid-template-columns: 24px 56px 1fr 44px;
     align-items: center;
-    gap: 12px;
-    animation: slideInRight 0.5s ease-out both;
+    gap: 10px;
 
     .ranking-number {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.5);
-      background: rgba(255, 255, 255, 0.05);
+      color: var(--hof-text-3);
+      background: var(--hof-bg-soft);
       border-radius: 6px;
 
       &.top-three {
-        background: linear-gradient(135deg, var(--hof-gold) 0%, var(--hof-gold-bright) 100%);
-        color: #1a1a2e;
+        background: var(--hof-brand);
+        color: #fff;
       }
     }
 
     .ranking-name {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
-      color: #fff;
+      color: var(--hof-text);
     }
 
     .ranking-bar-wrapper {
       height: 6px;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--hof-bg-soft);
       border-radius: 3px;
       overflow: hidden;
 
       .ranking-bar {
         height: 100%;
-        background: linear-gradient(90deg, var(--hof-gold) 0%, var(--hof-gold-bright) 100%);
+        background: var(--hof-brand);
         border-radius: 3px;
         transition: width 1s ease-out;
       }
     }
 
     .ranking-count {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--hof-gold);
+      color: var(--hof-brand);
       text-align: right;
     }
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -2064,7 +1832,7 @@ onUnmounted(() => {
   }
 
   .map-chart {
-    height: 400px;
+    height: 380px;
   }
 
   .city-ranking {
@@ -2072,12 +1840,12 @@ onUnmounted(() => {
 
     .ranking-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
     }
 
     .ranking-item {
-      grid-template-columns: 24px 1fr 40px;
+      grid-template-columns: 22px 1fr 40px;
 
       .ranking-bar-wrapper {
         display: none;
@@ -2088,21 +1856,15 @@ onUnmounted(() => {
 
 @media (max-width: 640px) {
   .map-section {
-    padding: 40px 16px 60px;
-  }
-
-  .map-title-group {
-    .map-title {
-      font-size: 24px;
-    }
-
-    .map-subtitle {
-      padding-left: 0;
-    }
+    padding: 20px 16px;
+    margin: 0 -16px 24px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
 
   .map-chart {
-    height: 300px;
+    height: 280px;
   }
 }
 
@@ -2168,15 +1930,14 @@ onUnmounted(() => {
 }
 
 .search-btn {
-  background: var(--hof-gold);
-  border-color: var(--hof-gold);
-  color: #1a1a2e;
-  font-weight: 600;
+  background: var(--hof-brand);
+  border-color: var(--hof-brand);
+  color: #fff;
+  font-weight: 500;
 
   &:hover {
-    background: var(--hof-gold-bright);
-    border-color: var(--hof-gold-bright);
-    box-shadow: 0 4px 15px var(--hof-gold-glow);
+    background: var(--vp-c-brand-2);
+    border-color: var(--vp-c-brand-2);
   }
 }
 
@@ -2241,15 +2002,15 @@ onUnmounted(() => {
     right: 0;
     width: 80px;
     height: 80px;
-    background: linear-gradient(135deg, transparent 50%, rgba(212, 168, 83, 0.1) 50%);
+    background: linear-gradient(135deg, transparent 50%, rgba(80, 134, 161, 0.1) 50%);
     pointer-events: none;
   }
 
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
-    border-color: var(--hof-gold);
-    background: rgba(212, 168, 83, 0.05);
+    border-color: var(--hof-brand);
+    background: rgba(80, 134, 161, 0.05);
   }
 
   .featured-avatar {
@@ -2261,7 +2022,7 @@ onUnmounted(() => {
       height: 72px;
       border-radius: 50%;
       object-fit: cover;
-      border: 3px solid var(--hof-gold);
+      border: 3px solid var(--hof-brand);
     }
 
     .featured-badge {
@@ -2269,7 +2030,7 @@ onUnmounted(() => {
       bottom: -4px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--hof-gold);
+      background: var(--hof-brand);
       color: #fff;
       font-size: 10px;
       padding: 2px 8px;
@@ -2300,7 +2061,7 @@ onUnmounted(() => {
       align-items: center;
       gap: 6px;
       font-size: 14px;
-      color: var(--hof-gold);
+      color: var(--hof-brand);
       font-weight: 500;
       margin-bottom: 4px;
 
@@ -2354,10 +2115,10 @@ onUnmounted(() => {
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: rgba(212, 168, 83, 0.3);
+    border-color: rgba(80, 134, 161, 0.3);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
-    background: rgba(212, 168, 83, 0.03);
+    background: rgba(80, 134, 161, 0.03);
   }
 
   .company-logo-wrapper {
@@ -2377,14 +2138,14 @@ onUnmounted(() => {
     .company-placeholder {
       width: 64px;
       height: 64px;
-      background: var(--hof-gold-soft);
+      background: var(--hof-brand-soft);
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 24px;
       font-weight: 700;
-      color: var(--hof-gold);
+      color: var(--hof-brand);
     }
   }
 
@@ -2430,10 +2191,10 @@ onUnmounted(() => {
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: rgba(212, 168, 83, 0.3);
+    border-color: rgba(80, 134, 161, 0.3);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
     transform: translateY(-2px);
-    background: rgba(212, 168, 83, 0.03);
+    background: rgba(80, 134, 161, 0.03);
   }
 
   .card-header {
@@ -2508,7 +2269,7 @@ onUnmounted(() => {
 
         .company-name {
           font-weight: 500;
-          color: var(--hof-gold);
+          color: var(--hof-brand);
         }
       }
 
@@ -2536,7 +2297,7 @@ onUnmounted(() => {
       color: var(--hof-text-3);
 
       .edu-item {
-        background: var(--hof-gold-soft);
+        background: var(--hof-brand-soft);
         padding: 2px 8px;
         border-radius: 4px;
       }
@@ -2597,11 +2358,11 @@ onUnmounted(() => {
       cursor: pointer;
 
       &:hover > td {
-        background: rgba(212, 168, 83, 0.08) !important;
+        background: rgba(80, 134, 161, 0.08) !important;
       }
 
       &.featured-row > td {
-        background: var(--hof-gold-soft);
+        background: var(--hof-brand-soft);
       }
     }
   }
@@ -2680,30 +2441,30 @@ onUnmounted(() => {
     .btn-prev,
     .btn-next {
       border-radius: 8px;
-      transition: all 0.3s ease;
+      transition: all 0.2s ease;
 
       &:hover {
-        color: var(--hof-gold);
+        color: var(--hof-brand);
       }
 
       &.is-active {
-        background: var(--hof-gold);
-        color: #1a1a2e;
+        background: var(--hof-brand);
+        color: #fff;
       }
     }
   }
 }
 
-// Detail Dialog
+// Detail Dialog (Light Theme)
 .alumni-detail-dialog {
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, rgba(30, 25, 40, 0.98) 0%, rgba(40, 35, 55, 0.98) 100%);
+    background: var(--hof-bg-soft);
     padding: 20px 24px;
     margin: 0;
-    border-bottom: 1px solid rgba(212, 168, 83, 0.2);
+    border-bottom: 1px solid var(--hof-divider);
 
     .el-dialog__title {
-      color: #fff;
+      color: var(--hof-text);
       font-weight: 600;
     }
 
@@ -2711,10 +2472,10 @@ onUnmounted(() => {
       top: 20px;
 
       .el-dialog__close {
-        color: rgba(255, 255, 255, 0.8);
+        color: var(--hof-text-3);
 
         &:hover {
-          color: var(--hof-gold);
+          color: var(--hof-brand);
         }
       }
     }
@@ -2742,7 +2503,7 @@ onUnmounted(() => {
       height: 100px;
       border-radius: 50%;
       object-fit: cover;
-      border: 4px solid var(--hof-gold-soft);
+      border: 4px solid var(--hof-brand-soft);
       box-shadow: 0 0 20px var(--hof-gold-glow);
     }
   }
@@ -2817,8 +2578,8 @@ onUnmounted(() => {
       }
 
       &.phd {
-        border-color: var(--hof-gold);
-        background: var(--hof-gold);
+        border-color: var(--hof-brand);
+        background: var(--hof-brand);
       }
     }
 
@@ -2866,7 +2627,7 @@ onUnmounted(() => {
       h4 {
         font-size: 18px;
         font-weight: 600;
-        color: var(--hof-gold);
+        color: var(--hof-brand);
         margin-bottom: 8px;
       }
 
@@ -2892,10 +2653,10 @@ onUnmounted(() => {
 }
 
 .achievements-text {
-  background: var(--hof-gold-soft);
+  background: var(--hof-brand-soft);
   padding: 16px;
   border-radius: 8px;
-  border-left: 4px solid var(--hof-gold);
+  border-left: 4px solid var(--hof-brand);
   font-size: 14px;
   color: var(--hof-text-2);
   line-height: 1.6;
@@ -2930,8 +2691,8 @@ onUnmounted(() => {
       transition: all 0.3s ease;
 
       &:hover {
-        background: var(--hof-gold-soft);
-        color: var(--hof-gold);
+        background: var(--hof-brand-soft);
+        color: var(--hof-brand);
       }
     }
   }
@@ -2969,9 +2730,9 @@ onUnmounted(() => {
   .can-claim {
     text-align: center;
     padding: 16px;
-    background: var(--hof-gold-soft);
+    background: var(--hof-brand-soft);
     border-radius: 12px;
-    border: 1px dashed rgba(212, 168, 83, 0.3);
+    border: 1px dashed rgba(80, 134, 161, 0.3);
 
     .claim-hint {
       font-size: 14px;
@@ -2981,24 +2742,24 @@ onUnmounted(() => {
   }
 }
 
-// Claim Search Dialog
+// Claim Search Dialog (Light Theme)
 .claim-search-dialog {
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, rgba(30, 25, 40, 0.98) 0%, rgba(40, 35, 55, 0.98) 100%);
+    background: var(--hof-bg-soft);
     padding: 16px 20px;
     margin: 0;
-    border-bottom: 1px solid rgba(212, 168, 83, 0.2);
+    border-bottom: 1px solid var(--hof-divider);
 
     .el-dialog__title {
-      color: #fff;
+      color: var(--hof-text);
       font-weight: 600;
     }
 
     .el-dialog__headerbtn .el-dialog__close {
-      color: rgba(255, 255, 255, 0.8);
+      color: var(--hof-text-3);
 
       &:hover {
-        color: var(--hof-gold);
+        color: var(--hof-brand);
       }
     }
   }
@@ -3056,8 +2817,8 @@ onUnmounted(() => {
       transition: all 0.3s ease;
 
       &:hover {
-        border-color: rgba(212, 168, 83, 0.3);
-        background: var(--hof-gold-soft);
+        border-color: rgba(80, 134, 161, 0.3);
+        background: var(--hof-brand-soft);
       }
 
       .unclaimed-info {
@@ -3088,7 +2849,7 @@ onUnmounted(() => {
           }
 
           .unclaimed-company {
-            color: var(--hof-gold);
+            color: var(--hof-brand);
             font-weight: 500;
           }
         }
@@ -3098,98 +2859,7 @@ onUnmounted(() => {
 }
 
 // Responsive
-@media (max-width: 960px) {
-  .hero-section {
-    min-height: 90vh;
-    padding: 60px 20px 80px;
-  }
-
-  .hero-stats {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-  }
-
-  .stat-card {
-    min-width: 120px;
-    padding: 20px 24px;
-
-    .stat-value .stat-number {
-      font-size: 32px;
-    }
-  }
-
-  .scroll-indicator {
-    display: none;
-  }
-}
-
 @media (max-width: 768px) {
-  .hero-section {
-    min-height: auto;
-    padding: 48px 16px 60px;
-  }
-
-  .trophy-wrapper {
-    margin-bottom: 24px;
-
-    .trophy-icon {
-      width: 72px;
-      height: 72px;
-    }
-
-    .trophy-glow {
-      inset: -20px;
-    }
-  }
-
-  .title-group {
-    margin-bottom: 36px;
-
-    .hero-title {
-      font-size: 42px;
-    }
-
-    .hero-subtitle {
-      font-size: 14px;
-    }
-  }
-
-  .hero-stats {
-    gap: 12px;
-  }
-
-  .stat-card {
-    min-width: 100px;
-    padding: 16px 20px;
-
-    .stat-icon {
-      font-size: 22px;
-      margin-bottom: 8px;
-    }
-
-    .stat-value .stat-number {
-      font-size: 28px;
-    }
-
-    .stat-label {
-      font-size: 11px;
-    }
-  }
-
-  .claimed-banner,
-  .claim-cta {
-    padding: 12px 20px;
-    font-size: 14px;
-  }
-
-  .hero-actions {
-    display: none;
-  }
-
-  .my-claim-section-mobile {
-    display: block;
-  }
 
   .filter-container {
     flex-direction: column;
@@ -3241,27 +2911,13 @@ onUnmounted(() => {
 @media (max-width: 480px) {
   .hero-stats {
     flex-direction: column;
-    width: 100%;
+    align-items: center;
   }
 
   .stat-card {
     width: 100%;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 16px;
-    padding: 16px 20px;
-
-    .stat-icon {
-      margin-bottom: 0;
-    }
-
-    .stat-value {
-      margin-bottom: 0;
-    }
-
-    .stat-decoration {
-      display: none;
-    }
+    max-width: 200px;
+    justify-content: center;
   }
 }
 </style>

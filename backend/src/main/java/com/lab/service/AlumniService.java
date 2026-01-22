@@ -117,6 +117,13 @@ public class AlumniService extends ServiceImpl<AlumniMapper, Alumni> {
     }
 
     /**
+     * 获取按地点统计数据（用于地图展示）
+     */
+    public List<Map<String, Object>> getLocationStatistics() {
+        return baseMapper.countByLocation();
+    }
+
+    /**
      * 获取所有毕业年份(用于筛选)
      */
     public List<Integer> getAllGraduationYears() {

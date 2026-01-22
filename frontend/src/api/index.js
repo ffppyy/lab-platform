@@ -191,6 +191,7 @@ export const alumniAPI = {
   getAlumniDetail: (id) => request.get(`/alumni/${id}`),
   getFeaturedAlumni: (limit = 6) => request.get('/alumni/featured', { params: { limit } }),
   getStatistics: () => request.get('/alumni/statistics'),
+  getLocationStatistics: () => request.get('/alumni/location-stats'),
   getGraduationYears: () => request.get('/alumni/graduation-years'),
   getByGroup: (groupId) => request.get(`/alumni/group/${groupId}`),
   getByCompany: (companyId) => request.get(`/alumni/company/${companyId}`),

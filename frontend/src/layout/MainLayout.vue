@@ -208,6 +208,7 @@ const handleCommand = async (command) => {
  */
 
 .app-layout {
+  position: relative;
   min-height: 100vh;
   background: var(--vp-c-bg);
   transition: background-color var(--vp-t-color);
@@ -502,4 +503,5 @@ const handleCommand = async (command) => {
 .navbar {
   animation: slideDown 0.3s ease-out;
 }
+
 </style>

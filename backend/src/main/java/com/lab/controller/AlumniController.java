@@ -89,6 +89,15 @@ public class AlumniController {
     }
 
     /**
+     * 获取按地点统计数据（用于地图展示）
+     */
+    @ApiOperation(value = "获取按地点统计数据")
+    @GetMapping("/location-stats")
+    public Result<List<Map<String, Object>>> getLocationStatistics() {
+        return Result.success(alumniService.getLocationStatistics());
+    }
+
+    /**
      * 获取所有毕业年份(用于筛选)
      */
     @ApiOperation(value = "获取所有毕业年份")
