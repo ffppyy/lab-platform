@@ -62,6 +62,26 @@ public class MobileUploadService {
     @PostConstruct
     public void init() {
         log.info("移动端上传服务初始化完成，会话过期时间: {} 分钟", SESSION_EXPIRE_MINUTES);
+
+        // 检查并创建上传目录
+        File uploadDir = new File(uploadPath);
+        if (!uploadDir.exists()) {
+            boolean created = uploadDir.mkdirs();
+            if (created) {
+                log.info("移动端上传目录创建成功: {}", uploadPath);
+            } else {
+                log.error("移动端上传目录创建失败: {}", uploadPath);
+            }
+        } else {
+            log.info("移动端上传目录已存在: {}", uploadPath);
+        }
+
+        // 检查目录是否可写
+        if (uploadDir.exists() && !uploadDir.canWrite()) {
+            log.error("移动端上传目录不可写: {}", uploadPath);
+        } else if (uploadDir.exists()) {
+            log.info("移动端上传目录可写: {}", uploadPath);
+        }
     }
 
     /**
@@ -95,71 +115,88 @@ public class MobileUploadService {
      * 上传图片
      */
     public MobileUploadImage uploadImage(String sessionId, MultipartFile file) throws IOException {
+        log.info("移动端上传图片: sessionId={}, 原始文件名={}, 大小={}, ContentType={}",
+                sessionId, file.getOriginalFilename(), file.getSize(), file.getContentType());
+
         MobileUploadSession session = getSession(sessionId);
         if (session == null) {
+            log.warn("会话不存在或已过期: sessionId={}", sessionId);
             throw new IllegalArgumentException("会话不存在或已过期");
         }
 
         if (!session.canAddImage()) {
+            log.warn("超过最大图片数量限制: sessionId={}, 当前数量={}", sessionId, session.getImages().size());
             throw new IllegalArgumentException("最多只能上传" + MAX_IMAGES + "张图片");
         }
 
         // 验证文件
         if (file.isEmpty()) {
+            log.warn("上传文件为空: sessionId={}", sessionId);
             throw new IllegalArgumentException("请选择文件");
         }
 
         // 验证文件类型
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
+            log.warn("文件类型不正确: sessionId={}, contentType={}", sessionId, contentType);
             throw new IllegalArgumentException("只支持图片文件");
         }
 
         // 验证文件大小
         if (file.getSize() > MAX_FILE_SIZE) {
+            log.warn("文件大小超过限制: sessionId={}, size={}", sessionId, file.getSize());
             throw new IllegalArgumentException("文件大小不能超过10MB");
         }
 
-        // 保存文件
-        String datePath = new SimpleDateFormat("yyyy/MM/dd").format(new Date());
-        String relativePath = "images/mobile/" + datePath + "/";
-        String fullPath = uploadPath + relativePath;
+        try {
+            // 保存文件
+            String datePath = new SimpleDateFormat("yyyy/MM/dd").format(new Date());
+            String relativePath = "images/mobile/" + datePath + "/";
+            String fullPath = uploadPath + relativePath;
 
-        File dir = new File(fullPath);
-        if (!dir.exists()) {
-            dir.mkdirs();
+            File dir = new File(fullPath);
+            if (!dir.exists()) {
+                boolean created = dir.mkdirs();
+                log.info("创建移动端上传目录: {}, 结果={}", fullPath, created ? "成功" : "失败");
+            }
+
+            // 生成文件名
+            String originalFilename = file.getOriginalFilename();
+            String extension = getFileExtension(originalFilename);
+            String imageId = UUID.randomUUID().toString();
+            String filename = imageId + extension;
+
+            log.info("准备保存文件: sessionId={}, fullPath={}, filename={}", sessionId, fullPath, filename);
+
+            // 保存文件
+            Path filePath = Paths.get(fullPath + filename);
+            Files.copy(file.getInputStream(), filePath);
+
+            // 返回文件URL
+            String imageUrl = "/api/file/" + relativePath + filename;
+
+            // 创建图片信息
+            MobileUploadImage uploadImage = new MobileUploadImage();
+            uploadImage.setImageId(imageId);
+            uploadImage.setImageUrl(imageUrl);
+            uploadImage.setFilename(filename);
+            uploadImage.setFileSize(file.getSize());
+            uploadImage.setUploadTime(System.currentTimeMillis());
+
+            // 添加到会话
+            session.getImages().add(uploadImage);
+
+            log.info("图片上传成功: sessionId={}, imageId={}, size={}", sessionId, imageId, file.getSize());
+
+            // 发布上传事件
+            eventPublisher.publishEvent(new MobileUploadEvent(this, "image_uploaded", sessionId, uploadImage));
+
+            return uploadImage;
+        } catch (IOException e) {
+            log.error("移动端图片上传失败: sessionId={}, 原始文件名={}, 大小={}, 错误信息={}",
+                    sessionId, file.getOriginalFilename(), file.getSize(), e.getMessage(), e);
+            throw e;
         }
-
-        // 生成文件名
-        String originalFilename = file.getOriginalFilename();
-        String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        String imageId = UUID.randomUUID().toString();
-        String filename = imageId + extension;
-
-        // 保存文件
-        Path filePath = Paths.get(fullPath + filename);
-        Files.copy(file.getInputStream(), filePath);
-
-        // 返回文件URL
-        String imageUrl = "/api/file/" + relativePath + filename;
-
-        // 创建图片信息
-        MobileUploadImage uploadImage = new MobileUploadImage();
-        uploadImage.setImageId(imageId);
-        uploadImage.setImageUrl(imageUrl);
-        uploadImage.setFilename(filename);
-        uploadImage.setFileSize(file.getSize());
-        uploadImage.setUploadTime(System.currentTimeMillis());
-
-        // 添加到会话
-        session.getImages().add(uploadImage);
-
-        log.info("图片上传成功: sessionId={}, imageId={}, size={}", sessionId, imageId, file.getSize());
-
-        // 发布上传事件
-        eventPublisher.publishEvent(new MobileUploadEvent(this, "image_uploaded", sessionId, uploadImage));
-
-        return uploadImage;
     }
 
     /**
@@ -242,5 +279,19 @@ public class MobileUploadService {
      */
     public int getActiveSessionCount() {
         return sessionMap.size();
+    }
+
+    /**
+     * 获取文件扩展名
+     */
+    private String getFileExtension(String filename) {
+        if (filename == null || filename.isEmpty()) {
+            return ".jpg"; // 默认扩展名
+        }
+        int lastDotIndex = filename.lastIndexOf(".");
+        if (lastDotIndex > 0 && lastDotIndex < filename.length() - 1) {
+            return filename.substring(lastDotIndex);
+        }
+        return ".jpg"; // 默认扩展名
     }
 }
