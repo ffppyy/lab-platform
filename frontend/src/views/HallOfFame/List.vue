@@ -1,71 +1,64 @@
 <template>
   <div class="hall-of-fame-page">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <div class="hero-bg">
-        <div class="floating-orb orb-1"></div>
-        <div class="floating-orb orb-2"></div>
-        <div class="floating-orb orb-3"></div>
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-left">
+        <h1>🏆 名人堂</h1>
+        <p class="header-desc">记录每一位毕业生的精彩去向，见证实验室的辉煌传承</p>
       </div>
-      <div class="hero-content">
-        <h1 class="hero-title">
-          <span class="title-icon">🏆</span>
-          <span class="title-text">名人堂</span>
-        </h1>
-        <p class="hero-subtitle">记录每一位毕业生的精彩去向，见证实验室的辉煌传承</p>
-
-        <!-- Statistics Cards -->
+      <div class="header-right">
+        <!-- 统计数据 -->
         <div class="stats-row" v-if="statistics">
-          <div class="stat-card">
-            <div class="stat-number">{{ statistics.totalCount || 0 }}</div>
-            <div class="stat-label">优秀校友</div>
+          <div class="stat-item">
+            <span class="stat-number">{{ statistics.totalCount || 0 }}</span>
+            <span class="stat-label">校友</span>
           </div>
-          <div class="stat-card">
-            <div class="stat-number">{{ (statistics.byCompany || []).length }}</div>
-            <div class="stat-label">知名企业</div>
+          <div class="stat-item">
+            <span class="stat-number">{{ (statistics.byCompany || []).length }}</span>
+            <span class="stat-label">企业</span>
           </div>
-          <div class="stat-card">
-            <div class="stat-number">{{ (statistics.byYear || []).length }}</div>
-            <div class="stat-label">届数传承</div>
-          </div>
-        </div>
-
-        <!-- My Claim Card -->
-        <div class="my-claim-section" v-if="currentUserId">
-          <div v-if="myClaimedAlumni" class="my-claim-card" @click="viewDetail(myClaimedAlumni)">
-            <div class="claim-badge">🎖️ 我的名人堂</div>
-            <div class="claim-content">
-              <img
-                :src="myClaimedAlumni.avatar || getDefaultAvatar(myClaimedAlumni.gender)"
-                class="claim-avatar"
-              />
-              <div class="claim-info">
-                <h4>{{ myClaimedAlumni.name }}</h4>
-                <p>{{ getDegreeLabel(myClaimedAlumni.highestDegree) }} · {{ myClaimedAlumni.graduationYear }}届</p>
-                <p v-if="myClaimedAlumni.companyName" class="claim-company">{{ myClaimedAlumni.companyName }}</p>
-              </div>
-            </div>
-            <el-button
-              size="small"
-              type="danger"
-              plain
-              @click.stop="handleCancelClaim"
-              class="unclaim-btn"
-            >
-              取消认领
-            </el-button>
-          </div>
-          <div v-else class="claim-prompt" @click="openClaimDialog">
-            <div class="prompt-icon">🔍</div>
-            <div class="prompt-text">
-              <h4>认领我的名人堂记录</h4>
-              <p>如果你是毕业校友，点击这里认领你的专属记录</p>
-            </div>
-            <el-icon class="prompt-arrow"><ArrowRight /></el-icon>
+          <div class="stat-item">
+            <span class="stat-number">{{ (statistics.byYear || []).length }}</span>
+            <span class="stat-label">届数</span>
           </div>
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- 我的认领卡片 -->
+    <div class="my-claim-section" v-if="currentUserId">
+      <div v-if="myClaimedAlumni" class="my-claim-card" @click="viewDetail(myClaimedAlumni)">
+        <div class="claim-badge">🎖️ 我的名人堂</div>
+        <div class="claim-content">
+          <img
+            :src="myClaimedAlumni.avatar || getDefaultAvatar(myClaimedAlumni.gender)"
+            class="claim-avatar"
+          />
+          <div class="claim-info">
+            <h4>{{ myClaimedAlumni.name }}</h4>
+            <p>{{ getDegreeLabel(myClaimedAlumni.highestDegree) }} · {{ myClaimedAlumni.graduationYear }}届</p>
+            <p v-if="myClaimedAlumni.companyName" class="claim-company">{{ myClaimedAlumni.companyName }}</p>
+          </div>
+        </div>
+        <el-button
+          size="small"
+          type="danger"
+          plain
+          @click.stop="handleCancelClaim"
+          class="unclaim-btn"
+        >
+          取消认领
+        </el-button>
+      </div>
+      <div v-else class="claim-prompt" @click="openClaimDialog">
+        <div class="prompt-icon">🔍</div>
+        <div class="prompt-text">
+          <h4>认领我的名人堂记录</h4>
+          <p>如果你是毕业校友，点击这里认领你的专属记录</p>
+        </div>
+        <el-icon class="prompt-arrow"><ArrowRight /></el-icon>
+      </div>
+    </div>
 
     <!-- Filter Section -->
     <section class="filter-section">
@@ -988,136 +981,68 @@ onMounted(() => {
   background: var(--hof-bg);
 }
 
-// Hero Section - Dark Glass Style
-.hero-section {
-  position: relative;
-  padding: 80px 24px 60px;
-  background:
-    linear-gradient(135deg, rgba(20, 20, 30, 0.95) 0%, rgba(30, 25, 40, 0.95) 100%);
-  overflow: hidden;
-}
-
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 80% 50% at 20% 80%, rgba(212, 168, 83, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(168, 85, 247, 0.06) 0%, transparent 40%),
-    radial-gradient(ellipse 50% 30% at 50% 50%, rgba(100, 216, 232, 0.04) 0%, transparent 50%);
-}
-
-.floating-orb {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(212, 168, 83, 0.08);
-  animation: float 20s infinite ease-in-out;
-  filter: blur(40px);
-
-  &.orb-1 {
-    width: 400px;
-    height: 400px;
-    top: -150px;
-    right: -100px;
-    animation-delay: 0s;
-    background: rgba(212, 168, 83, 0.1);
-  }
-
-  &.orb-2 {
-    width: 300px;
-    height: 300px;
-    bottom: -100px;
-    left: 5%;
-    animation-delay: -5s;
-    background: rgba(168, 85, 247, 0.08);
-  }
-
-  &.orb-3 {
-    width: 200px;
-    height: 200px;
-    top: 40%;
-    left: 55%;
-    animation-delay: -10s;
-    background: rgba(100, 216, 232, 0.06);
-  }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-30px) scale(1.05); }
-}
-
-.hero-content {
-  position: relative;
-  max-width: 1200px;
-  margin: 0 auto;
-  text-align: center;
-  z-index: 1;
-}
-
-.hero-title {
+// Page Header - Simple Style
+.page-header {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 24px 0;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--hof-border);
 
-  .title-icon {
-    font-size: 56px;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+  .header-left {
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--hof-text);
+      margin: 0 0 8px;
+    }
+
+    .header-desc {
+      font-size: 14px;
+      color: var(--hof-text-3);
+      margin: 0;
+    }
   }
 
-  .title-text {
-    font-size: 48px;
-    font-weight: 700;
-    color: #fff;
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-    letter-spacing: 4px;
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
   }
-}
-
-.hero-subtitle {
-  font-size: 18px;
-  color: rgba(255, 255, 255, 0.9);
-  margin-bottom: 40px;
-  letter-spacing: 1px;
 }
 
 .stats-row {
   display: flex;
-  justify-content: center;
-  gap: 32px;
-  flex-wrap: wrap;
+  gap: 24px;
 }
 
-.stat-card {
-  background: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(212, 168, 83, 0.2);
-  border-radius: 16px;
-  padding: 24px 40px;
-  min-width: 140px;
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 20px;
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
+  border-radius: 12px;
+  min-width: 80px;
   transition: all 0.3s ease;
 
   &:hover {
-    border-color: rgba(212, 168, 83, 0.4);
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px rgba(212, 168, 83, 0.15);
+    border-color: rgba(212, 168, 83, 0.3);
   }
 
   .stat-number {
-    font-size: 42px;
+    font-size: 24px;
     font-weight: 700;
-    color: var(--hof-gold-bright);
+    color: var(--hof-gold);
     line-height: 1;
-    margin-bottom: 8px;
-    text-shadow: 0 0 20px rgba(212, 168, 83, 0.5);
+    margin-bottom: 4px;
   }
 
   .stat-label {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.75);
-    letter-spacing: 1px;
+    font-size: 12px;
+    color: var(--hof-text-3);
   }
 }
 
@@ -1954,28 +1879,29 @@ onMounted(() => {
 
 // ================== Claim Styles ==================
 
-// My Claim Section in Hero
+// My Claim Section - Normal page style
 .my-claim-section {
-  margin-top: 32px;
+  margin-bottom: 24px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .my-claim-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
+  background: var(--hof-card-bg);
+  border: 1px solid var(--hof-card-border);
+  border-radius: 12px;
   padding: 16px 24px;
   display: flex;
   align-items: center;
   gap: 16px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   position: relative;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    border-color: rgba(212, 168, 83, 0.3);
+    background: rgba(212, 168, 83, 0.03);
   }
 
   .claim-badge {
@@ -2018,7 +1944,7 @@ onMounted(() => {
       }
 
       .claim-company {
-        color: var(--hof-primary);
+        color: var(--hof-gold);
         font-weight: 500;
       }
     }
@@ -2030,10 +1956,9 @@ onMounted(() => {
 }
 
 .claim-prompt {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
-  border: 1px dashed rgba(255, 255, 255, 0.4);
-  border-radius: 16px;
+  background: var(--hof-card-bg);
+  border: 1px dashed var(--hof-card-border);
+  border-radius: 12px;
   padding: 16px 24px;
   display: flex;
   align-items: center;
@@ -2043,8 +1968,8 @@ onMounted(() => {
   min-width: 320px;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.25);
-    border-color: rgba(255, 255, 255, 0.6);
+    border-color: rgba(212, 168, 83, 0.3);
+    background: rgba(212, 168, 83, 0.03);
   }
 
   .prompt-icon {
@@ -2057,20 +1982,20 @@ onMounted(() => {
     h4 {
       font-size: 15px;
       font-weight: 600;
-      color: #fff;
+      color: var(--hof-text);
       margin: 0 0 4px;
     }
 
     p {
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.8);
+      color: var(--hof-text-3);
       margin: 0;
     }
   }
 
   .prompt-arrow {
     font-size: 20px;
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--hof-text-3);
   }
 }
 
@@ -2234,23 +2159,24 @@ onMounted(() => {
 
 // Responsive
 @media (max-width: 768px) {
-  .hero-title {
+  .page-header {
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
 
-    .title-text {
-      font-size: 36px;
+    .header-left h1 {
+      font-size: 24px;
     }
   }
 
   .stats-row {
-    gap: 16px;
+    gap: 12px;
 
-    .stat-card {
-      padding: 16px 24px;
+    .stat-item {
+      padding: 10px 16px;
+      min-width: 60px;
 
       .stat-number {
-        font-size: 32px;
+        font-size: 20px;
       }
     }
   }
@@ -2291,6 +2217,10 @@ onMounted(() => {
   .detail-header {
     flex-direction: column;
     text-align: center;
+  }
+
+  .my-claim-section {
+    width: 100%;
   }
 
   .my-claim-card,
