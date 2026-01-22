@@ -74,13 +74,17 @@ public class MobileUploadController {
     public Result<MobileUploadImage> uploadImage(
             @PathVariable String sessionId,
             @RequestParam("file") MultipartFile file) {
+        log.info("收到移动端上传请求: sessionId={}, 文件名={}, 大小={}",
+                sessionId, file.getOriginalFilename(), file.getSize());
         try {
             MobileUploadImage image = mobileUploadService.uploadImage(sessionId, file);
+            log.info("移动端上传成功: sessionId={}, imageId={}", sessionId, image.getImageId());
             return Result.success("上传成功", image);
         } catch (IllegalArgumentException e) {
+            log.warn("移动端上传参数错误: sessionId={}, 错误={}", sessionId, e.getMessage());
             return Result.error(e.getMessage());
         } catch (Exception e) {
-            log.error("上传图片失败: sessionId={}", sessionId, e);
+            log.error("移动端上传失败: sessionId={}, 文件名={}", sessionId, file.getOriginalFilename(), e);
             return Result.error("上传失败: " + e.getMessage());
         }
     }

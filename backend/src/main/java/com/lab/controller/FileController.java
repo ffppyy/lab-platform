@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.PostConstruct;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -36,25 +37,54 @@ public class FileController {
     @Value("${file.upload-path:./uploads/}")
     private String uploadPath;
 
+    @PostConstruct
+    public void init() {
+        // 检查并创建上传目录
+        File uploadDir = new File(uploadPath);
+        if (!uploadDir.exists()) {
+            boolean created = uploadDir.mkdirs();
+            if (created) {
+                log.info("上传目录创建成功: {}", uploadPath);
+            } else {
+                log.error("上传目录创建失败: {}", uploadPath);
+            }
+        } else {
+            log.info("上传目录已存在: {}", uploadPath);
+        }
+
+        // 检查目录是否可写
+        if (uploadDir.exists() && !uploadDir.canWrite()) {
+            log.error("上传目录不可写: {}", uploadPath);
+        } else if (uploadDir.exists()) {
+            log.info("上传目录可写: {}", uploadPath);
+        }
+    }
+
     /**
      * 上传图片
      */
     @ApiOperation(value = "上传图片")
     @PostMapping("/upload/image")
     public Result<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
+        log.info("开始上传图片: 原始文件名={}, 大小={}, ContentType={}",
+                file.getOriginalFilename(), file.getSize(), file.getContentType());
+
         // 验证文件
         if (file.isEmpty()) {
+            log.warn("上传文件为空");
             return Result.error("请选择文件");
         }
 
         // 验证文件类型
         String contentType = file.getContentType();
         if (contentType == null || (!contentType.startsWith("image/"))) {
+            log.warn("文件类型不正确: {}", contentType);
             return Result.error("只支持图片文件");
         }
 
         // 验证文件大小（10MB）
         if (file.getSize() > 10 * 1024 * 1024) {
+            log.warn("文件大小超过限制: {} bytes", file.getSize());
             return Result.error("文件大小不能超过10MB");
         }
 
@@ -66,13 +96,16 @@ public class FileController {
 
             File dir = new File(fullPath);
             if (!dir.exists()) {
-                dir.mkdirs();
+                boolean created = dir.mkdirs();
+                log.info("创建上传目录: {}, 结果={}", fullPath, created ? "成功" : "失败");
             }
 
             // 生成文件名
             String originalFilename = file.getOriginalFilename();
-            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String extension = getFileExtension(originalFilename);
             String filename = UUID.randomUUID().toString() + extension;
+
+            log.info("准备保存文件: fullPath={}, filename={}", fullPath, filename);
 
             // 保存文件
             Path filePath = Paths.get(fullPath + filename);
@@ -89,9 +122,24 @@ public class FileController {
 
             return Result.success("上传成功", data);
         } catch (IOException e) {
-            log.error("文件上传失败", e);
+            log.error("文件上传失败: 原始文件名={}, 大小={}, 错误信息={}",
+                    file.getOriginalFilename(), file.getSize(), e.getMessage(), e);
             return Result.error("文件上传失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 获取文件扩展名
+     */
+    private String getFileExtension(String filename) {
+        if (filename == null || filename.isEmpty()) {
+            return ".jpg"; // 默认扩展名
+        }
+        int lastDotIndex = filename.lastIndexOf(".");
+        if (lastDotIndex > 0 && lastDotIndex < filename.length() - 1) {
+            return filename.substring(lastDotIndex);
+        }
+        return ".jpg"; // 默认扩展名
     }
 
     /**
@@ -128,7 +176,7 @@ public class FileController {
 
             // 生成文件名
             String originalFilename = file.getOriginalFilename();
-            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String extension = getFileExtension(originalFilename);
             String filename = UUID.randomUUID().toString() + extension;
 
             // 保存文件
