@@ -55,9 +55,9 @@ public class MobileUploadService {
     private static final int MAX_IMAGES = 9;
 
     /**
-     * 最大文件大小（10MB）
+     * 最大文件大小（15MB）
      */
-    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
+    private static final long MAX_FILE_SIZE = 15 * 1024 * 1024;
 
     @PostConstruct
     public void init() {
@@ -145,7 +145,7 @@ public class MobileUploadService {
         // 验证文件大小
         if (file.getSize() > MAX_FILE_SIZE) {
             log.warn("文件大小超过限制: sessionId={}, size={}", sessionId, file.getSize());
-            throw new IllegalArgumentException("文件大小不能超过10MB");
+            throw new IllegalArgumentException("文件大小不能超过15MB");
         }
 
         try {

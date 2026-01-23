@@ -82,10 +82,10 @@ public class FileController {
             return Result.error("只支持图片文件");
         }
 
-        // 验证文件大小（10MB）
-        if (file.getSize() > 10 * 1024 * 1024) {
+        // 验证文件大小（15MB）
+        if (file.getSize() > 15 * 1024 * 1024) {
             log.warn("文件大小超过限制: {} bytes", file.getSize());
-            return Result.error("文件大小不能超过10MB");
+            return Result.error("文件大小不能超过15MB");
         }
 
         try {
