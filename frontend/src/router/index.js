@@ -108,6 +108,12 @@ const routes = [
         name: 'Profile',
         component: () => import('@/views/Profile.vue'),
         meta: { title: '个人信息' }
+      },
+      {
+        path: 'ai',
+        name: 'AI',
+        component: () => import('@/views/AI/Agent.vue'),
+        meta: { title: 'AI 研究助手' }
       }
     ]
   }

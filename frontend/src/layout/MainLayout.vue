@@ -112,7 +112,8 @@ import {
   View,
   Reading,
   Present,
-  Trophy
+  Trophy,
+  MagicStick
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -132,6 +133,7 @@ const navItems = [
   { path: '/app/moments', text: '动态墙', icon: ChatLineRound },
   { path: '/app/treehole', text: '匿名树洞', icon: View },
   { path: '/app/publications', text: '论文成果', icon: Reading },
+  { path: '/app/ai', text: 'AI 研究助手', icon: MagicStick },
   { path: '/app/hall-of-fame', text: '名人堂', icon: Trophy },
   { path: '/app/birthday', text: '生日祝福', icon: Present }
 ]

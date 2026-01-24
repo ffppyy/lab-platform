@@ -213,3 +213,35 @@ export const alumniAPI = {
   createCompany: (data) => request.post('/alumni/company', data),
   updateCompany: (id, data) => request.put(`/alumni/company/${id}`, data)
 }
+
+// AI Agent 相关
+export const aiAPI = {
+  // 论文管理
+  uploadPaper: (file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request.post('/ai/papers/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  },
+  getPapers: (params) => request.get('/ai/papers', { params }),
+  getPaper: (id) => request.get(`/ai/papers/${id}`),
+  deletePaper: (id) => request.delete(`/ai/papers/${id}`),
+  searchByModel: (modelType) => request.get('/ai/papers/search/by-model', { params: { modelType } }),
+
+  // 代码分析
+  analyzeCode: (data) => request.post('/ai/code/analyze', data),
+
+  // 代码生成
+  generateCode: (data) => request.post('/ai/code/generate', data),
+
+  // 改进分析
+  improveAnalyze: (data) => request.post('/ai/improve/analyze', data),
+  improveRun: (data) => request.post('/ai/improve/run', data),
+
+  // RAG 问答
+  askQuestion: (question) => request.post('/ai/rag/ask', { question }),
+
+  // 健康检查
+  health: () => request.get('/ai/health')
+}
