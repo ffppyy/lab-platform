@@ -1,0 +1,191 @@
+package com.lab.ai.rag;
+
+import com.lab.ai.config.SupabaseConfig;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Supabase向量存储服务
+ * 负责将向量数据存储到Supabase PostgreSQL
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SupabaseVectorService {
+
+    @Qualifier("supabaseJdbcTemplate")
+    private final JdbcTemplate supabaseJdbcTemplate;
+
+    /**
+     * 保存论文向量
+     *
+     * @param paperId         论文ID（本地MySQL中的ID）
+     * @param title           标题
+     * @param abstractText    摘要
+     * @param authors         作者
+     * @param venue           发表场所
+     * @param year            年份
+     * @param methodName      方法名称
+     * @param methodDesc      方法描述
+     * @param methodCategory  方法类别
+     * @param keyInnovations  关键创新点
+     * @param embedding       向量
+     * @return 保存后的记录ID
+     */
+    public Long savePaper(Long paperId, String title, String abstractText, String authors,
+                          String venue, Integer year, String methodName, String methodDesc,
+                          String methodCategory, String keyInnovations, float[] embedding) {
+        try {
+            // 检查是否已存在
+            Long existingId = findPaperByLocalId(paperId);
+            if (existingId != null) {
+                // 更新现有记录
+                updatePaperVector(existingId, embedding);
+                log.info("更新论文向量: paperId={}, supabaseId={}", paperId, existingId);
+                return existingId;
+            }
+
+            // 插入新记录
+            String sql = """
+                INSERT INTO ai_paper (
+                    local_id, title, abstract, authors, venue, year,
+                    method_name, method_description, method_category, key_innovations,
+                    embedding
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                RETURNING id
+                """;
+
+            List<Long> result = supabaseJdbcTemplate.query(sql,
+                    (rs, rowNum) -> rs.getLong("id"),
+                    paperId, title, abstractText, authors, venue, year,
+                    methodName, methodDesc, methodCategory, keyInnovations,
+                    vectorToArray(embedding)
+            );
+
+            Long id = result.isEmpty() ? null : result.get(0);
+            log.info("保存论文向量成功: paperId={}, supabaseId={}", paperId, id);
+            return id;
+
+        } catch (Exception e) {
+            log.error("保存论文向量失败: paperId={}", paperId, e);
+            throw new RuntimeException("保存论文向量失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 保存文档块向量（用于细粒度RAG检索）
+     *
+     * @param paperId     论文ID（Supabase中的ID）
+     * @param content     内容
+     * @param chunkType   块类型（abstract, method, introduction等）
+     * @param embedding   向量
+     * @return 保存后的记录ID
+     */
+    public Long saveDocumentChunk(Long paperId, String content, String chunkType, float[] embedding) {
+        try {
+            String sql = """
+                INSERT INTO ai_document_chunk (
+                    paper_id, content, chunk_type, embedding
+                ) VALUES (?, ?, ?, ?)
+                RETURNING id
+                """;
+
+            List<Long> result = supabaseJdbcTemplate.query(sql,
+                    (rs, rowNum) -> rs.getLong("id"),
+                    paperId, content, chunkType, vectorToArray(embedding)
+            );
+
+            Long id = result.isEmpty() ? null : result.get(0);
+            log.info("保存文档块向量成功: paperId={}, chunkType={}, id={}", paperId, chunkType, id);
+            return id;
+
+        } catch (Exception e) {
+            log.error("保存文档块向量失败: paperId={}", paperId, e);
+            throw new RuntimeException("保存文档块向量失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 更新论文向量
+     */
+    public void updatePaperVector(Long supabaseId, float[] embedding) {
+        try {
+            String sql = "UPDATE ai_paper SET embedding = ? WHERE id = ?";
+            int rows = supabaseJdbcTemplate.update(sql, vectorToArray(embedding), supabaseId);
+            log.info("更新论文向量: id={}, rows={}", supabaseId, rows);
+        } catch (Exception e) {
+            log.error("更新论文向量失败: id={}", supabaseId, e);
+            throw new RuntimeException("更新论文向量失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 删除论文（包括向量）
+     */
+    public void deletePaper(Long supabaseId) {
+        try {
+            // 先删除关联的文档块
+            supabaseJdbcTemplate.update("DELETE FROM ai_document_chunk WHERE paper_id = ?", supabaseId);
+            // 删除论文
+            supabaseJdbcTemplate.update("DELETE FROM ai_paper WHERE id = ?", supabaseId);
+            log.info("删除论文成功: id={}", supabaseId);
+        } catch (Exception e) {
+            log.error("删除论文失败: id={}", supabaseId, e);
+            throw new RuntimeException("删除论文失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据本地论文ID查找Supabase中的ID
+     */
+    public Long findPaperByLocalId(Long localPaperId) {
+        try {
+            String sql = "SELECT id FROM ai_paper WHERE local_id = ?";
+            List<Long> result = supabaseJdbcTemplate.query(sql,
+                    (rs, rowNum) -> rs.getLong("id"),
+                    localPaperId);
+            return result.isEmpty() ? null : result.get(0);
+        } catch (Exception e) {
+            log.error("查找论文失败: localPaperId={}", localPaperId, e);
+            return null;
+        }
+    }
+
+    /**
+     * 增加论文使用次数
+     */
+    public void incrementUsageCount(Long supabaseId) {
+        try {
+            String sql = "UPDATE ai_paper SET usage_count = usage_count + 1 WHERE id = ?";
+            supabaseJdbcTemplate.update(sql, supabaseId);
+        } catch (Exception e) {
+            log.error("增加使用次数失败: id={}", supabaseId, e);
+        }
+    }
+
+    /**
+     * 将float数组转换为PostgreSQL向量格式字符串
+     * pgvector使用文本格式: '[0.1,0.2,0.3,...]' (无空格)
+     */
+    private Object vectorToArray(float[] vector) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < vector.length; i++) {
+            if (i > 0) sb.append(",");
+            sb.append(vector[i]);
+        }
+        sb.append("]");
+        return sb.toString();
+    }
+
+    /**
+     * 获取向量维度
+     */
+    public int getVectorDimension() {
+        return EmbeddingService.EMBEDDING_DIMENSION;
+    }
+}
