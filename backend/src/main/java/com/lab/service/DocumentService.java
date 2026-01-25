@@ -184,8 +184,8 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
      */
     @Transactional
     public boolean updateDocumentWithVersion(Document document, Long userId, String changeLog) {
-        // 获取现有文档
-        Document existingDoc = getById(document.getId());
+        // 使用baseMapper直接查询，避免enrichAuthorInfo的额外查询开销
+        Document existingDoc = baseMapper.selectById(document.getId());
         if (existingDoc != null) {
             // 检查内容是否有实际变化
             boolean hasContentChanged = hasDocumentChanged(existingDoc, document);

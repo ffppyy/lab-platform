@@ -31,6 +31,20 @@ public class StatsController {
     private final MilestoneService milestoneService;
     private final PhotoService photoService;
 
+    @org.springframework.beans.factory.annotation.Value("${lab.site.start-date:2018-01-16}")
+    private String siteStartDate;
+
+    /**
+     * 获取站点配置信息
+     */
+    @ApiOperation(value = "获取站点配置")
+    @GetMapping("/site-config")
+    public Result<Map<String, Object>> getSiteConfig() {
+        Map<String, Object> config = new HashMap<>();
+        config.put("startDate", siteStartDate);
+        return Result.success(config);
+    }
+
     /**
      * 获取平台总览统计
      */
@@ -38,6 +52,9 @@ public class StatsController {
     @GetMapping("/overview")
     public Result<Map<String, Object>> getOverview() {
         Map<String, Object> stats = new HashMap<>();
+
+        // 站点建站日期
+        stats.put("siteStartDate", siteStartDate);
 
         // 论文统计
         stats.put("publicationCount", publicationMapper.selectCount(null));
