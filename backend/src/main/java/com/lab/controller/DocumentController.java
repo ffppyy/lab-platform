@@ -8,10 +8,14 @@ import com.lab.entity.DocumentVersion;
 import com.lab.entity.DocComment;
 import com.lab.service.DocumentService;
 import com.lab.service.DocumentVersionService;
+import com.lab.service.DocumentCategoryService;
+import com.lab.service.DocumentReadService;
 import com.lab.service.DocCommentService;
 import com.lab.service.DocFavoriteService;
 import com.lab.service.NotificationService;
 import com.lab.service.TokenService;
+import com.lab.entity.DocumentCategory;
+import com.lab.entity.DocumentRead;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import io.swagger.annotations.Api;
@@ -19,6 +23,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Set;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 /**
  * 文档控制器
@@ -34,6 +43,8 @@ public class DocumentController {
 
     private final DocumentService documentService;
     private final DocumentVersionService documentVersionService;
+    private final DocumentCategoryService documentCategoryService;
+    private final DocumentReadService documentReadService;
     private final DocCommentService docCommentService;
     private final DocFavoriteService docFavoriteService;
     private final TokenService tokenService;
@@ -77,14 +88,207 @@ public class DocumentController {
         ));
     }
 
+    // ==================== 分类相关接口 ====================
+
+    /**
+     * 获取文档分类列表
+     */
+    @ApiOperation(value = "获取文档分类列表")
+    @GetMapping("/categories")
+    public Result<List<DocumentCategory>> getCategories() {
+        List<DocumentCategory> categories = documentCategoryService.getCategoriesWithCount();
+        return Result.success(categories);
+    }
+
+    /**
+     * 创建文档分类
+     */
+    @ApiOperation(value = "创建文档分类")
+    @PostMapping("/categories")
+    public Result<DocumentCategory> createCategory(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody DocumentCategory category) {
+        // 验证用户已登录
+        String token = authorization.replace("Bearer ", "");
+        tokenService.getUserIdFromToken(token);
+
+        // 设置默认值
+        if (category.getSortOrder() == null) {
+            category.setSortOrder(0);
+        }
+
+        boolean success = documentCategoryService.save(category);
+        if (success) {
+            return Result.success(category);
+        }
+        return Result.error("创建分类失败");
+    }
+
+    /**
+     * 按分类分组获取文档（首页展示用）
+     * 每个分类返回最新的几篇文档，并标记已读状态
+     */
+    @ApiOperation(value = "按分类分组获取文档")
+    @GetMapping("/documents/grouped")
+    public Result<List<Map<String, Object>>> getDocumentsGroupedByCategory(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @ApiParam(value = "每个分类显示的文档数量") @RequestParam(defaultValue = "6") Integer limit) {
+
+        // 获取当前用户ID（如果已登录）
+        Long userId = null;
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String token = authorization.replace("Bearer ", "");
+            try {
+                userId = tokenService.getUserIdFromToken(token);
+            } catch (Exception e) {
+                // 未登录或token无效，继续执行
+            }
+        }
+
+        // 获取所有分类
+        List<DocumentCategory> categories = documentCategoryService.getCategoriesWithCount();
+
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (DocumentCategory category : categories) {
+            // 跳过没有文档的分类
+            if (category.getDocumentCount() == null || category.getDocumentCount() == 0) {
+                continue;
+            }
+
+            // 获取该分类下的文档（按排序和时间倒序）
+            List<Document> documents = documentService.lambdaQuery()
+                    .eq(Document::getCategoryId, category.getId())
+                    .eq(Document::getIsPublic, 1)
+                    .orderByDesc(Document::getIsTop)
+                    .orderByDesc(Document::getSortOrder)
+                    .orderByDesc(Document::getCreatedAt)
+                    .last("LIMIT " + limit)
+                    .list();
+
+            if (documents.isEmpty()) {
+                continue;
+            }
+
+            // 填充作者信息
+            documentService.enrichAuthorInfoPublic(documents);
+
+            // 获取已读状态
+            Set<Long> readDocIds = new java.util.HashSet<>();
+            if (userId != null) {
+                List<Long> docIds = documents.stream().map(Document::getId).collect(Collectors.toList());
+                readDocIds = documentReadService.getReadDocumentIds(userId, docIds);
+            }
+
+            // 构建分类数据
+            Map<String, Object> categoryData = new HashMap<>();
+            categoryData.put("id", category.getId());
+            categoryData.put("name", category.getName());
+            categoryData.put("documentCount", category.getDocumentCount());
+
+            // 构建文档列表（带已读状态和封面图）
+            List<Map<String, Object>> documentList = new ArrayList<>();
+            for (Document doc : documents) {
+                Map<String, Object> docData = new HashMap<>();
+                docData.put("id", doc.getId());
+                docData.put("title", doc.getTitle());
+                docData.put("authorName", doc.getAuthorRealName() != null ? doc.getAuthorRealName() : doc.getAuthorNickname());
+                docData.put("authorAvatar", doc.getAuthorAvatar());
+                docData.put("viewCount", doc.getViewCount());
+                docData.put("likeCount", doc.getLikeCount());
+                docData.put("commentCount", doc.getCommentCount());
+                docData.put("isTop", doc.getIsTop());
+                docData.put("createdAt", doc.getCreatedAt());
+                docData.put("updatedAt", doc.getUpdatedAt());
+                docData.put("isRead", readDocIds.contains(doc.getId()));
+                // 从文档内容提取第一张图片作为封面
+                docData.put("coverImage", extractFirstImage(doc.getContent()));
+                documentList.add(docData);
+            }
+
+            categoryData.put("documents", documentList);
+            result.add(categoryData);
+        }
+
+        return Result.success(result);
+    }
+
+    // ==================== 阅读记录相关接口 ====================
+
+    /**
+     * 标记文档为已读
+     */
+    @ApiOperation(value = "标记文档为已读")
+    @PostMapping("/documents/{id}/read")
+    public Result<String> markAsRead(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long id) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
+
+        documentReadService.markAsRead(userId, id);
+        return Result.success("标记成功");
+    }
+
+    /**
+     * 检查文档是否已读
+     */
+    @ApiOperation(value = "检查文档是否已读")
+    @GetMapping("/documents/{id}/read")
+    public Result<Boolean> checkRead(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long id) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
+
+        boolean isRead = documentReadService.isRead(userId, id);
+        return Result.success(isRead);
+    }
+
+    /**
+     * 获取用户的阅读统计
+     */
+    @ApiOperation(value = "获取用户的阅读统计")
+    @GetMapping("/read/stats")
+    public Result<Map<String, Object>> getReadStats(
+            @RequestHeader("Authorization") String authorization) {
+        String token = authorization.replace("Bearer ", "");
+        Long userId = tokenService.getUserIdFromToken(token);
+
+        long readCount = documentReadService.getReadCount(userId);
+        long totalCount = documentService.lambdaQuery()
+                .eq(Document::getIsPublic, 1)
+                .count();
+
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("readCount", readCount);
+        stats.put("totalCount", totalCount);
+        stats.put("readRate", totalCount > 0 ? (double) readCount / totalCount * 100 : 0);
+
+        return Result.success(stats);
+    }
+
     /**
      * 获取文档详情
      */
     @ApiOperation(value = "获取文档详情")
     @GetMapping("/documents/{id}")
-    public Result<Document> getDocument(@PathVariable Long id) {
+    public Result<Document> getDocument(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         // 增加浏览次数
         documentService.incrementViewCount(id);
+
+        // 如果用户已登录，标记为已读
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String token = authorization.replace("Bearer ", "");
+            try {
+                Long userId = tokenService.getUserIdFromToken(token);
+                documentReadService.markAsRead(userId, id);
+            } catch (Exception e) {
+                // 未登录或token无效，忽略
+            }
+        }
 
         Document doc = documentService.getById(id);
         return doc != null ? Result.success(doc) : Result.notFound("文档不存在");
@@ -290,6 +494,38 @@ public class DocumentController {
     }
 
     /**
+     * 生成文档AI摘要
+     */
+    @ApiOperation(value = "生成文档AI摘要")
+    @PostMapping("/documents/{id}/summary")
+    public Result<String> generateSummary(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long id) {
+        // 验证用户已登录
+        String token = authorization.replace("Bearer ", "");
+        tokenService.getUserIdFromToken(token);
+
+        // 检查文档是否存在
+        Document document = documentService.getById(id);
+        if (document == null) {
+            return Result.notFound("文档不存在");
+        }
+
+        // 如果已有摘要，直接返回
+        if (document.getSummary() != null && !document.getSummary().trim().isEmpty()) {
+            return Result.success(document.getSummary());
+        }
+
+        // 生成摘要
+        String summary = documentService.generateSummary(id);
+        if (summary != null) {
+            return Result.success(summary);
+        }
+
+        return Result.error("生成摘要失败，请稍后重试");
+    }
+
+    /**
      * 获取用户的文档收藏列表
      */
     @ApiOperation(value = "获取用户的文档收藏列表")
@@ -365,5 +601,31 @@ public class DocumentController {
                 page.getTotal(),
                 page.getRecords()
         ));
+    }
+
+    /**
+     * 从Markdown内容中提取第一张图片的URL
+     * 支持 Markdown 图片语法 ![alt](url) 和 HTML img 标签
+     */
+    private String extractFirstImage(String content) {
+        if (content == null || content.trim().isEmpty()) {
+            return null;
+        }
+
+        // 匹配 Markdown 图片语法: ![alt](url)
+        java.util.regex.Pattern mdPattern = java.util.regex.Pattern.compile("!\\[.*?\\]\\((.*?)\\)");
+        java.util.regex.Matcher mdMatcher = mdPattern.matcher(content);
+        if (mdMatcher.find()) {
+            return mdMatcher.group(1);
+        }
+
+        // 匹配 HTML img 标签: <img src="url" 或 <img src='url'
+        java.util.regex.Pattern htmlPattern = java.util.regex.Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", java.util.regex.Pattern.CASE_INSENSITIVE);
+        java.util.regex.Matcher htmlMatcher = htmlPattern.matcher(content);
+        if (htmlMatcher.find()) {
+            return htmlMatcher.group(1);
+        }
+
+        return null;
     }
 }

@@ -39,6 +39,16 @@ public class AnonymousPostController {
     private final TokenService tokenService;
 
     /**
+     * 获取分类统计
+     */
+    @ApiOperation(value = "获取分类统计")
+    @GetMapping("/categories")
+    public Result<List<Map<String, Object>>> getCategories() {
+        List<Map<String, Object>> categories = anonymousPostService.getCategoryStats();
+        return Result.success(categories);
+    }
+
+    /**
      * 获取帖子列表
      */
     @ApiOperation(value = "获取帖子列表")

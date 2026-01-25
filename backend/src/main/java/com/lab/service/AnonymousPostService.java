@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,7 +31,7 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
     /**
      * 分页查询可见帖子
      */
-    public IPage<AnonymousPost> getVisiblePosts(String keyword, String type, String sortBy, Integer pageNum, Integer pageSize) {
+    public IPage<AnonymousPost> getVisiblePosts(String keyword, String tag, String sortBy, Integer pageNum, Integer pageSize) {
         Page<AnonymousPost> page = new Page<>(pageNum, pageSize);
 
         // 排序方式
@@ -37,8 +39,12 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
 
         // 构建查询条件
         LambdaQueryWrapper<AnonymousPost> queryWrapper = new LambdaQueryWrapper<AnonymousPost>()
-                .eq(AnonymousPost::getStatus, "visible")
-                .eq(type != null && !type.isEmpty(), AnonymousPost::getType, type);
+                .eq(AnonymousPost::getStatus, "visible");
+
+        // 如果有标签筛选，搜索tags字段（JSON数组）
+        if (tag != null && !tag.isEmpty()) {
+            queryWrapper.like(AnonymousPost::getTags, "\"" + tag + "\"");
+        }
 
         // 如果有关键词，添加搜索条件
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -215,5 +221,74 @@ public class AnonymousPostService extends ServiceImpl<AnonymousPostMapper, Anony
             post.setCommentCount(post.getCommentCount() - 1);
             updateById(post);
         }
+    }
+
+    /**
+     * 获取标签统计（从帖子的tags字段动态统计）
+     */
+    public List<Map<String, Object>> getCategoryStats() {
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        // 获取所有可见帖子
+        List<AnonymousPost> posts = lambdaQuery()
+                .eq(AnonymousPost::getStatus, "visible")
+                .list();
+
+        // 统计标签数量
+        Map<String, Long> tagCounts = new HashMap<>();
+        long totalCount = posts.size();
+
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        for (AnonymousPost post : posts) {
+            String tagsJson = post.getTags();
+            if (tagsJson != null && !tagsJson.trim().isEmpty()) {
+                String trimmed = tagsJson.trim();
+                // 跳过空数组和null字符串
+                if (trimmed.equals("[]") || trimmed.equals("null")) {
+                    continue;
+                }
+
+                try {
+                    // 尝试解析为 JSON 数组
+                    if (trimmed.startsWith("[")) {
+                        String[] tags = mapper.readValue(trimmed, String[].class);
+                        for (String tag : tags) {
+                            if (tag != null && !tag.trim().isEmpty()) {
+                                tagCounts.merge(tag.trim(), 1L, Long::sum);
+                            }
+                        }
+                    } else {
+                        // 不是数组格式，作为单个标签处理
+                        tagCounts.merge(trimmed, 1L, Long::sum);
+                    }
+                } catch (Exception e) {
+                    // JSON 解析失败，尝试作为普通字符串处理
+                    if (!trimmed.isEmpty()) {
+                        tagCounts.merge(trimmed, 1L, Long::sum);
+                    }
+                }
+            }
+        }
+
+        // 添加"全部"选项
+        Map<String, Object> allItem = new HashMap<>();
+        allItem.put("value", "");
+        allItem.put("label", "全部");
+        allItem.put("count", totalCount);
+        result.add(allItem);
+
+        // 按数量降序排列标签
+        tagCounts.entrySet().stream()
+                .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+                .forEach(entry -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("value", entry.getKey());
+                    item.put("label", entry.getKey());
+                    item.put("count", entry.getValue());
+                    result.add(item);
+                });
+
+        return result;
     }
 }
