@@ -21,6 +21,7 @@ frontend/dist/
 frontend/.vite/
 frontend/.env.local
 frontend/.env.*.local
+frontend_backup/
 
 # 模板
 vuepress-theme-plume/
@@ -33,3 +34,6 @@ database/*.sqlite
 
 # Docker
 .dockerignore
+
+# Claude
+nul

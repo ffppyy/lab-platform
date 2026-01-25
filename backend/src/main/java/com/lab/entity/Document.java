@@ -48,11 +48,17 @@ public class Document implements Serializable {
     @ApiModelProperty("评论数")
     private Integer commentCount;
 
+    @ApiModelProperty("AI生成的摘要")
+    private String summary;
+
     @ApiModelProperty("是否公开")
     private Integer isPublic;
 
     @ApiModelProperty("是否置顶")
     private Integer isTop;
+
+    @ApiModelProperty("分类内排序（越大越靠前）")
+    private Integer sortOrder;
 
     @TableField(fill = FieldFill.INSERT)
     @ApiModelProperty("创建时间")

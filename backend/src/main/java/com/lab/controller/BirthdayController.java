@@ -40,35 +40,6 @@ public class BirthdayController {
     }
 
     /**
-     * 获取我的生日设置
-     */
-    @ApiOperation(value = "获取我的生日设置")
-    @GetMapping("/my")
-    public Result<UserBirthday> getMyBirthday(@RequestHeader("Authorization") String authorization) {
-        String token = authorization.replace("Bearer ", "");
-        Long userId = tokenService.getUserIdFromToken(token);
-
-        UserBirthday birthday = birthdayService.getUserBirthday(userId);
-        return Result.success(birthday);
-    }
-
-    /**
-     * 更新我的生日设置
-     */
-    @ApiOperation(value = "更新我的生日设置")
-    @PutMapping("/my")
-    public Result<String> updateMyBirthday(
-            @RequestHeader("Authorization") String authorization,
-            @RequestBody UserBirthday userBirthday) {
-        String token = authorization.replace("Bearer ", "");
-        Long userId = tokenService.getUserIdFromToken(token);
-
-        userBirthday.setUserId(userId);
-        boolean success = birthdayService.saveOrUpdateBirthday(userBirthday);
-        return success ? Result.success("保存成功") : Result.error("保存失败");
-    }
-
-    /**
      * 获取用户的祝福列表
      */
     @ApiOperation(value = "获取用户的祝福列表")

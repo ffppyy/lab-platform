@@ -4,6 +4,10 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lab.common.PageResult;
 import com.lab.common.Result;
 import com.lab.dto.UserPublicationDTO;
+import com.lab.dto.PublicationClaimDTO;
+import com.lab.entity.User;
+import com.lab.entity.UserProfile;
+import com.lab.service.UserService;
 import com.lab.entity.Publication;
 import com.lab.entity.UserPublication;
 import com.lab.service.PublicationService;
@@ -17,6 +21,8 @@ import io.swagger.annotations.Api;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +31,7 @@ import java.util.Map;
  *
  * @author lab
  */
+@Slf4j
 @Api(tags = "论文成果", description = "论文和成果展示")
 @RestController
 @RequestMapping("/publication")
@@ -37,6 +44,7 @@ public class PublicationController {
     private final UserPublicationService userPublicationService;
     private final TopVenueService topVenueService;
     private final UserProfileService userProfileService;
+    private final UserService userService;
 
     /**
      * 获取论文列表
@@ -44,15 +52,22 @@ public class PublicationController {
     @ApiOperation(value = "获取论文列表")
     @GetMapping("/list")
     public Result<PageResult<Publication>> getPublications(
-            @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer pageNum,
-            @ApiParam(value = "页大小") @RequestParam(defaultValue = "10") Integer pageSize) {
+            @ApiParam(value = "页码") @RequestParam(defaultValue = "1") Integer page,
+            @ApiParam(value = "页大小") @RequestParam(defaultValue = "12") Integer size,
+            @ApiParam(value = "年份") @RequestParam(required = false) Integer year,
+            @ApiParam(value = "类型") @RequestParam(required = false) String type,
+            @ApiParam(value = "关键词") @RequestParam(required = false) String keyword) {
 
-        IPage<Publication> page = publicationService.getPublicationPage(pageNum, pageSize);
+        System.out.println("=== 论文查询参数 === page=" + page + ", size=" + size + ", year=" + year + ", type=" + type + ", keyword=" + keyword);
+        log.info("查询论文列表: page={}, size={}, year={}, type={}, keyword={}", page, size, year, type, keyword);
+        IPage<Publication> result = publicationService.getPublicationPage(page, size, year, type, keyword);
+        System.out.println("=== 论文查询结果 === total=" + result.getTotal() + ", records=" + result.getRecords().size());
+        log.info("查询结果: total={}, records={}", result.getTotal(), result.getRecords().size());
         return Result.success(PageResult.of(
-                page.getCurrent(),
-                page.getSize(),
-                page.getTotal(),
-                page.getRecords()
+                result.getCurrent(),
+                result.getSize(),
+                result.getTotal(),
+                result.getRecords()
         ));
     }
 
@@ -370,11 +385,40 @@ public class PublicationController {
      */
     @ApiOperation(value = "获取论文的认领情况")
     @GetMapping("/{id}/claims")
-    public Result<java.util.List<UserPublication>> getPublicationClaims(@PathVariable Long id) {
+    public Result<java.util.List<PublicationClaimDTO>> getPublicationClaims(@PathVariable Long id) {
         java.util.List<UserPublication> claims = userPublicationService.lambdaQuery()
                 .eq(UserPublication::getPublicationId, id)
                 .list();
-        return Result.success(claims);
+
+        // 转换为DTO并添加用户信息
+        java.util.List<PublicationClaimDTO> dtoList = new java.util.ArrayList<>();
+        for (UserPublication claim : claims) {
+            PublicationClaimDTO dto = new PublicationClaimDTO();
+            dto.setId(claim.getId());
+            dto.setPublicationId(claim.getPublicationId());
+            dto.setUserId(claim.getUserId());
+            dto.setAuthorOrder(claim.getAuthorOrder());
+            dto.setIsCorresponding(claim.getIsCorrespondingAuthor());
+            dto.setCreatedAt(claim.getCreatedAt());
+
+            // 获取用户信息
+            User user = userService.getById(claim.getUserId());
+            if (user != null) {
+                dto.setUserName(user.getNickname() != null ? user.getNickname() : user.getUsername());
+            }
+
+            // 获取用户头像
+            UserProfile profile = userProfileService.lambdaQuery()
+                    .eq(UserProfile::getUserId, claim.getUserId())
+                    .one();
+            if (profile != null) {
+                dto.setUserAvatar(profile.getAvatar());
+            }
+
+            dtoList.add(dto);
+        }
+
+        return Result.success(dtoList);
     }
 
     /**
