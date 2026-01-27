@@ -2,6 +2,9 @@ package com.lab.ai.controller;
 
 import com.lab.ai.dto.CodeAnalysisResponse;
 import com.lab.ai.dto.PaperUploadResponse;
+import com.lab.ai.dto.PaperCodeInfo;
+import com.lab.ai.dto.CodeImproveRequest;
+import com.lab.ai.dto.CodeImproveResult;
 import com.lab.ai.entity.AiPaper;
 import com.lab.ai.mapper.AiPaperMapper;
 import com.lab.ai.rag.EmbeddingService;
@@ -10,6 +13,8 @@ import com.lab.ai.service.CodeAnalysisService;
 import com.lab.ai.service.CodeGenerationService;
 import com.lab.ai.service.PaperAnalysisService;
 import com.lab.ai.service.PaperRetrievalService;
+import com.lab.ai.service.PaperCodeService;
+import com.lab.ai.service.CodeImproveService;
 import com.lab.common.Result;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -27,7 +32,7 @@ import java.util.List;
 @Slf4j
 @Api(tags = "AI助手")
 @RestController
-@RequestMapping("/api/ai")
+@RequestMapping("/ai")
 @RequiredArgsConstructor
 public class AIController {
 
@@ -38,6 +43,8 @@ public class AIController {
     private final AiPaperMapper paperMapper;
     private final EmbeddingService embeddingService;
     private final SupabaseVectorService supabaseVectorService;
+    private final PaperCodeService paperCodeService;
+    private final CodeImproveService codeImproveService;
 
     // ==================== 论文相关接口 ====================
 
@@ -50,55 +57,37 @@ public class AIController {
             // 1. 解析论文
             PaperAnalysisService.PaperAnalysisResult analysis = paperAnalysisService.analyzePaper(file);
 
-            // 2. 保存到本地MySQL数据库
-            AiPaper paper = new AiPaper();
-            paper.setTitle(analysis.getTitle());
-            paper.setAbstractText(analysis.getAbstractText());
-            paper.setAuthors(analysis.getAuthors());
-            paper.setVenue(analysis.getVenue());
-            paper.setYear(analysis.getYear());
-            paper.setMethodName(analysis.getMethodName());
-            paper.setMethodDescription(analysis.getMethodDescription());
-            paper.setMethodCategory(analysis.getMethodCategory());
-            paper.setKeyInnovations(analysis.getKeyInnovations());
-            paper.setPdfPath(analysis.getPdfPath());
-            paper.setUsageCount(0);
+            // 2. 生成唯一ID（使用时间戳）
+            Long localId = System.currentTimeMillis();
 
-            paperMapper.insert(paper);
-
-            log.info("论文解析完成，ID: {}, 标题: {}", paper.getId(), paper.getTitle());
+            log.info("论文解析完成，localId: {}, 标题: {}", localId, analysis.getTitle());
 
             // 3. 向量化并保存到Supabase
-            try {
-                float[] embedding = embeddingService.embedPaper(
-                        analysis.getTitle(),
-                        analysis.getAbstractText(),
-                        analysis.getMethodDescription(),
-                        analysis.getKeyInnovations()
-                );
+            float[] embedding = embeddingService.embedPaper(
+                    analysis.getTitle(),
+                    analysis.getAbstractText(),
+                    analysis.getMethodDescription(),
+                    analysis.getKeyInnovations()
+            );
 
-                Long supabaseId = supabaseVectorService.savePaper(
-                        paper.getId(),
-                        analysis.getTitle(),
-                        analysis.getAbstractText(),
-                        analysis.getAuthors(),
-                        analysis.getVenue(),
-                        analysis.getYear(),
-                        analysis.getMethodName(),
-                        analysis.getMethodDescription(),
-                        analysis.getMethodCategory(),
-                        analysis.getKeyInnovations(),
-                        embedding
-                );
+            Long supabaseId = supabaseVectorService.savePaper(
+                    localId,
+                    analysis.getTitle(),
+                    analysis.getAbstractText(),
+                    analysis.getAuthors(),
+                    analysis.getVenue(),
+                    analysis.getYear(),
+                    analysis.getMethodName(),
+                    analysis.getMethodDescription(),
+                    analysis.getMethodCategory(),
+                    analysis.getKeyInnovations(),
+                    null,  // AI analysis
+                    embedding
+            );
 
-                log.info("论文向量化成功: localId={}, supabaseId={}", paper.getId(), supabaseId);
+            log.info("论文向量化成功: localId={}, supabaseId={}", localId, supabaseId);
 
-            } catch (Exception e) {
-                log.error("论文向量化失败（论文已保存到MySQL）", e);
-                // 不影响主流程，继续返回
-            }
-
-            return Result.success(PaperUploadResponse.success(analysis, paper.getId()));
+            return Result.success(PaperUploadResponse.success(analysis, localId));
 
         } catch (Exception e) {
             log.error("论文上传失败", e);
@@ -111,13 +100,13 @@ public class AIController {
     public Result<List<AiPaper>> getPapers(
             @RequestParam(required = false) String category) {
         try {
+            List<SupabaseVectorService.PaperInfo> papers;
             if (category != null && !category.isEmpty()) {
-                List<PaperRetrievalService.PaperMatch> matches = paperRetrievalService.searchByCategory(category);
-                return Result.success(matches.stream().map(this::toPaper).toList());
+                papers = supabaseVectorService.getPapersByCategory(category);
+            } else {
+                papers = supabaseVectorService.getAllPapers();
             }
-
-            return Result.success(paperMapper.selectList(null));
-
+            return Result.success(papers.stream().map(this::toAiPaper).toList());
         } catch (Exception e) {
             log.error("获取论文列表失败", e);
             return Result.error("获取论文列表失败");
@@ -127,16 +116,15 @@ public class AIController {
     @ApiOperation("获取论文详情")
     @GetMapping("/papers/{id}")
     public Result<AiPaper> getPaper(@PathVariable Long id) {
-        AiPaper paper = paperMapper.selectById(id);
-        if (paper == null) {
+        SupabaseVectorService.PaperInfo info = supabaseVectorService.getPaperByLocalId(id);
+        if (info == null) {
             return Result.error("论文不存在");
         }
 
         // 增加使用次数
-        paper.setUsageCount(paper.getUsageCount() + 1);
-        paperMapper.updateById(paper);
+        supabaseVectorService.incrementUsageCountByLocalId(id);
 
-        return Result.success(paper);
+        return Result.success(toAiPaper(info));
     }
 
 /**
@@ -149,10 +137,11 @@ public class AIController {
     @ApiOperation("删除论文")
     @DeleteMapping("/papers/{id}")
     public Result<Void> deletePaper(@PathVariable Long id) {
-    // 调用paperMapper的deleteById方法，根据ID删除论文
-        paperMapper.deleteById(id);
-    // 返回成功结果
-        return Result.success();
+        boolean deleted = supabaseVectorService.deletePaperByLocalId(id);
+        if (deleted) {
+            return Result.success();
+        }
+        return Result.error("论文不存在");
     }
 
     @ApiOperation("根据模型类型检索相关论文")
@@ -161,6 +150,53 @@ public class AIController {
             @RequestParam String modelType) {
         List<PaperRetrievalService.PaperMatch> papers = paperRetrievalService.searchByModelType(modelType);
         return Result.success(papers);
+    }
+
+    // ==================== 论文代码管理接口 ====================
+
+    @ApiOperation("上传论文参考代码")
+    @PostMapping("/papers/{paperId}/code/upload")
+    public Result<PaperCodeInfo> uploadPaperCode(
+            @PathVariable Long paperId,
+            @RequestParam("file") MultipartFile file) {
+        try {
+            log.info("上传论文代码: paperId={}, file={}", paperId, file.getOriginalFilename());
+            PaperCodeInfo info = paperCodeService.uploadCode(paperId, file);
+            return Result.success(info);
+        } catch (Exception e) {
+            log.error("上传论文代码失败", e);
+            return Result.error("上传失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("获取论文代码信息")
+    @GetMapping("/papers/{paperId}/code")
+    public Result<PaperCodeInfo> getPaperCode(@PathVariable Long paperId) {
+        try {
+            PaperCodeInfo info = paperCodeService.getPaperCode(paperId);
+            if (info == null) {
+                return Result.error("论文代码不存在");
+            }
+            return Result.success(info);
+        } catch (Exception e) {
+            log.error("获取论文代码失败", e);
+            return Result.error("获取失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("删除论文代码")
+    @DeleteMapping("/papers/{paperId}/code")
+    public Result<Void> deletePaperCode(@PathVariable Long paperId) {
+        try {
+            boolean deleted = paperCodeService.deletePaperCode(paperId);
+            if (deleted) {
+                return Result.success();
+            }
+            return Result.error("论文代码不存在");
+        } catch (Exception e) {
+            log.error("删除论文代码失败", e);
+            return Result.error("删除失败: " + e.getMessage());
+        }
     }
 
     // ==================== 代码分析接口 ====================
@@ -258,40 +294,19 @@ public class AIController {
         }
     }
 
-    @ApiOperation("一键改进代码")
+    @ApiOperation("一键改进代码（新版：基于论文代码库）")
     @PostMapping("/improve/run")
-    public Result<CodeGenerationService.CodeGenerationResult> improveRun(@RequestBody ImproveRunRequest request) {
+    public Result<CodeImproveResult> improveRun(@RequestBody CodeImproveRequest request) {
         try {
-            // 1. 分析代码
-            CodeAnalysisService.CodeAnalysisResult codeAnalysis =
-                    codeAnalysisService.analyzeCode(request.getCode());
+            log.info("开始代码改进，语言: {}, 框架: {}", request.getLanguage(), request.getFramework());
 
-            // 2. 检索最相关的论文
-            List<PaperRetrievalService.PaperMatch> papers =
-                    paperRetrievalService.searchByCodeAnalysis(codeAnalysis);
+            CodeImproveResult result = codeImproveService.improveCode(request);
 
-            if (papers.isEmpty()) {
-                return Result.error("未找到相关论文，请先上传论文库");
-            }
-
-            // 3. 选择最佳论文方法
-            PaperRetrievalService.PaperMatch bestPaper = papers.get(0);
-
-            // 4. 生成改进代码
-            CodeGenerationService.CodeGenerationResult result = codeGenerationService.generateCode(
-                    request.getCode(),
-                    bestPaper.getMethodDescription(),
-                    bestPaper.getTitle(),
-                    codeAnalysis.getModelType()
-            );
-
-            // 添加参考论文信息
-            result.setReferencePaper(bestPaper.getTitle());
-
+            log.info("代码改进完成");
             return Result.success(result);
 
         } catch (Exception e) {
-            log.error("一键改进失败", e);
+            log.error("代码改进失败", e);
             return Result.error("改进失败: " + e.getMessage());
         }
     }
@@ -308,7 +323,9 @@ public class AIController {
                 "paper-analysis",
                 "code-analysis",
                 "code-generation",
-                "paper-retrieval"
+                "paper-retrieval",
+                "paper-code-upload",
+                "code-improve"
         ));
         return Result.success(status);
     }
@@ -324,6 +341,22 @@ public class AIController {
         paper.setMethodName(match.getMethodName());
         paper.setMethodDescription(match.getMethodDescription());
         paper.setMethodCategory(match.getMethodCategory());
+        return paper;
+    }
+
+    private AiPaper toAiPaper(SupabaseVectorService.PaperInfo info) {
+        AiPaper paper = new AiPaper();
+        paper.setId(info.getId());
+        paper.setTitle(info.getTitle());
+        paper.setAbstractText(info.getAbstractText());
+        paper.setAuthors(info.getAuthors());
+        paper.setVenue(info.getVenue());
+        paper.setYear(info.getYear());
+        paper.setMethodName(info.getMethodName());
+        paper.setMethodDescription(info.getMethodDescription());
+        paper.setMethodCategory(info.getMethodCategory());
+        paper.setKeyInnovations(info.getKeyInnovations());
+        paper.setUsageCount(info.getUsageCount());
         return paper;
     }
 

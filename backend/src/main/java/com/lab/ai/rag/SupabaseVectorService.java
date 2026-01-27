@@ -1,6 +1,7 @@
 package com.lab.ai.rag;
 
 import com.lab.ai.config.SupabaseConfig;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -34,40 +35,40 @@ public class SupabaseVectorService {
      * @param methodDesc      方法描述
      * @param methodCategory  方法类别
      * @param keyInnovations  关键创新点
+     * @param aiAnalysis      AI分析内容
      * @param embedding       向量
      * @return 保存后的记录ID
      */
     public Long savePaper(Long paperId, String title, String abstractText, String authors,
                           String venue, Integer year, String methodName, String methodDesc,
-                          String methodCategory, String keyInnovations, float[] embedding) {
+                          String methodCategory, String keyInnovations, String aiAnalysis, float[] embedding) {
         try {
             // 检查是否已存在
             Long existingId = findPaperByLocalId(paperId);
             if (existingId != null) {
-                // 更新现有记录
-                updatePaperVector(existingId, embedding);
+                // 更新现有记录（包括AI分析）
+                updatePaperWithAnalysis(existingId, aiAnalysis, embedding);
                 log.info("更新论文向量: paperId={}, supabaseId={}", paperId, existingId);
                 return existingId;
             }
 
-            // 插入新记录
+            // 插入新记录（包含AI分析）
             String sql = """
                 INSERT INTO ai_paper (
                     local_id, title, abstract, authors, venue, year,
-                    method_name, method_description, method_category, key_innovations,
+                    method_name, method_description, method_category, key_innovations, ai_analysis,
                     embedding
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::vector)
                 RETURNING id
                 """;
 
-            List<Long> result = supabaseJdbcTemplate.query(sql,
+            Long id = supabaseJdbcTemplate.queryForObject(sql,
                     (rs, rowNum) -> rs.getLong("id"),
                     paperId, title, abstractText, authors, venue, year,
-                    methodName, methodDesc, methodCategory, keyInnovations,
+                    methodName, methodDesc, methodCategory, keyInnovations, aiAnalysis,
                     vectorToArray(embedding)
             );
 
-            Long id = result.isEmpty() ? null : result.get(0);
             log.info("保存论文向量成功: paperId={}, supabaseId={}", paperId, id);
             return id;
 
@@ -121,6 +122,20 @@ public class SupabaseVectorService {
         } catch (Exception e) {
             log.error("更新论文向量失败: id={}", supabaseId, e);
             throw new RuntimeException("更新论文向量失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 更新论文（包含AI分析）
+     */
+    public void updatePaperWithAnalysis(Long supabaseId, String aiAnalysis, float[] embedding) {
+        try {
+            String sql = "UPDATE ai_paper SET ai_analysis = ?, embedding = ? WHERE id = ?";
+            int rows = supabaseJdbcTemplate.update(sql, aiAnalysis, vectorToArray(embedding), supabaseId);
+            log.info("更新论文AI分析和向量: id={}, rows={}", supabaseId, rows);
+        } catch (Exception e) {
+            log.error("更新论文AI分析和向量失败: id={}", supabaseId, e);
+            throw new RuntimeException("更新论文AI分析和向量失败: " + e.getMessage());
         }
     }
 
@@ -183,9 +198,172 @@ public class SupabaseVectorService {
     }
 
     /**
+     * 获取所有论文列表
+     */
+    public List<PaperInfo> getAllPapers() {
+        try {
+            String sql = """
+                SELECT
+                    id, local_id, title, abstract, authors, venue, year,
+                    method_name, method_description, method_category, key_innovations, ai_analysis,
+                    usage_count
+                FROM ai_paper
+                ORDER BY id DESC
+                """;
+
+            return supabaseJdbcTemplate.query(sql, (rs, rowNum) -> {
+                PaperInfo info = new PaperInfo();
+                info.setId(rs.getLong("local_id"));  // 返回 MySQL 中的 ID
+                info.setTitle(rs.getString("title"));
+                info.setAbstractText(rs.getString("abstract"));
+                info.setAuthors(rs.getString("authors"));
+                info.setVenue(rs.getString("venue"));
+                info.setYear(getInt(rs, "year"));
+                info.setMethodName(rs.getString("method_name"));
+                info.setMethodDescription(rs.getString("method_description"));
+                info.setMethodCategory(rs.getString("method_category"));
+                info.setKeyInnovations(rs.getString("key_innovations"));
+                info.setAiAnalysis(rs.getString("ai_analysis"));
+                info.setUsageCount(getInt(rs, "usage_count"));
+                return info;
+            });
+        } catch (Exception e) {
+            log.error("获取论文列表失败", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * 按类别获取论文
+     */
+    public List<PaperInfo> getPapersByCategory(String category) {
+        try {
+            String sql = """
+                SELECT
+                    id, local_id, title, abstract, authors, venue, year,
+                    method_name, method_description, method_category, key_innovations, ai_analysis,
+                    usage_count
+                FROM ai_paper
+                WHERE method_category = ?
+                ORDER BY id DESC
+                """;
+
+            return supabaseJdbcTemplate.query(sql, (rs, rowNum) -> {
+                PaperInfo info = new PaperInfo();
+                info.setId(rs.getLong("local_id"));
+                info.setTitle(rs.getString("title"));
+                info.setAbstractText(rs.getString("abstract"));
+                info.setAuthors(rs.getString("authors"));
+                info.setVenue(rs.getString("venue"));
+                info.setYear(getInt(rs, "year"));
+                info.setMethodName(rs.getString("method_name"));
+                info.setMethodDescription(rs.getString("method_description"));
+                info.setMethodCategory(rs.getString("method_category"));
+                info.setKeyInnovations(rs.getString("key_innovations"));
+                info.setAiAnalysis(rs.getString("ai_analysis"));
+                info.setUsageCount(getInt(rs, "usage_count"));
+                return info;
+            }, category);
+        } catch (Exception e) {
+            log.error("按类别获取论文失败: category={}", category, e);
+            return List.of();
+        }
+    }
+
+    /**
+     * 根据 local_id 获取论文详情
+     */
+    public PaperInfo getPaperByLocalId(Long localId) {
+        try {
+            String sql = """
+                SELECT
+                    id, local_id, title, abstract, authors, venue, year,
+                    method_name, method_description, method_category, key_innovations, ai_analysis,
+                    usage_count
+                FROM ai_paper
+                WHERE local_id = ?
+                """;
+
+            List<PaperInfo> result = supabaseJdbcTemplate.query(sql, (rs, rowNum) -> {
+                PaperInfo info = new PaperInfo();
+                info.setId(rs.getLong("local_id"));
+                info.setTitle(rs.getString("title"));
+                info.setAbstractText(rs.getString("abstract"));
+                info.setAuthors(rs.getString("authors"));
+                info.setVenue(rs.getString("venue"));
+                info.setYear(getInt(rs, "year"));
+                info.setMethodName(rs.getString("method_name"));
+                info.setMethodDescription(rs.getString("method_description"));
+                info.setMethodCategory(rs.getString("method_category"));
+                info.setKeyInnovations(rs.getString("key_innovations"));
+                info.setAiAnalysis(rs.getString("ai_analysis"));
+                info.setUsageCount(getInt(rs, "usage_count"));
+                return info;
+            }, localId);
+            return result.isEmpty() ? null : result.get(0);
+        } catch (Exception e) {
+            log.error("获取论文详情失败: localId={}", localId, e);
+            return null;
+        }
+    }
+
+    /**
+     * 删除论文（根据 local_id）
+     */
+    public boolean deletePaperByLocalId(Long localId) {
+        try {
+            Long supabaseId = findPaperByLocalId(localId);
+            if (supabaseId != null) {
+                deletePaper(supabaseId);
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            log.error("删除论文失败: localId={}", localId, e);
+            return false;
+        }
+    }
+
+    /**
+     * 增加论文使用次数（根据 local_id）
+     */
+    public void incrementUsageCountByLocalId(Long localId) {
+        try {
+            String sql = "UPDATE ai_paper SET usage_count = usage_count + 1 WHERE local_id = ?";
+            supabaseJdbcTemplate.update(sql, localId);
+        } catch (Exception e) {
+            log.error("增加使用次数失败: localId={}", localId, e);
+        }
+    }
+
+    private Integer getInt(java.sql.ResultSet rs, String columnName) throws java.sql.SQLException {
+        int value = rs.getInt(columnName);
+        return rs.wasNull() ? null : value;
+    }
+
+    /**
      * 获取向量维度
      */
     public int getVectorDimension() {
         return EmbeddingService.EMBEDDING_DIMENSION;
+    }
+
+    /**
+     * 论文信息 DTO
+     */
+    @Data
+    public static class PaperInfo {
+        private Long id;
+        private String title;
+        private String abstractText;
+        private String authors;
+        private String venue;
+        private Integer year;
+        private String methodName;
+        private String methodDescription;
+        private String methodCategory;
+        private String keyInnovations;
+        private String aiAnalysis;
+        private Integer usageCount;
     }
 }

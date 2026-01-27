@@ -22,7 +22,7 @@ import java.util.List;
 @Slf4j
 @Api(tags = "RAG检索增强生成")
 @RestController
-@RequestMapping("/api/ai/rag")
+@RequestMapping("/ai/rag")
 @RequiredArgsConstructor
 public class RAGController {
 
@@ -125,6 +125,7 @@ public class RAGController {
                     request.getMethodDesc(),
                     request.getMethodCategory(),
                     request.getKeyInnovations(),
+                    null,  // AI analysis
                     embedding
             );
 

@@ -1,6 +1,7 @@
 package com.lab.ai.config;
 
 import lombok.Data;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -74,8 +75,8 @@ public class SupabaseConfig {
      * 创建Supabase JdbcTemplate Bean
      */
     @Bean(name = "supabaseJdbcTemplate")
-    public JdbcTemplate supabaseJdbcTemplate(DataSource supabaseDataSource) {
-        return new JdbcTemplate(supabaseDataSource);
+    public JdbcTemplate supabaseJdbcTemplate(@Qualifier("supabaseDataSource") DataSource dataSource) {
+        return new JdbcTemplate(dataSource);
     }
 
     /**

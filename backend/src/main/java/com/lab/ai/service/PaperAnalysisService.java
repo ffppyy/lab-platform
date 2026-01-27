@@ -18,6 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 论文解析服务
@@ -27,6 +29,11 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class PaperAnalysisService {
+
+    // 静态初始化：禁用PDFBox字体扫描，避免字体文件损坏问题
+    static {
+        System.setProperty("org.apache.pdfbox.fontCache", "false");
+    }
 
     private final ChatLanguageModel chatLanguageModel;
     private final LLMConfig.LLMProperties llmProperties;
@@ -97,14 +104,11 @@ public class PaperAnalysisService {
 
             String text = stripper.getText(document);
 
-            // 限制文本长度，避免超过LLM上下文限制
-            int maxLength = 12000;
-            if (text.length() > maxLength) {
-                text = text.substring(0, maxLength);
-                log.warn("PDF内容过长，截取前{}字符", maxLength);
-            }
+            // 智能提取核心内容：Abstract + 完整Method
+            String coreContent = extractCoreContent(text);
+            log.info("提取核心内容: 原文{}字符 -> 核心{}字符", text.length(), coreContent.length());
 
-            return text;
+            return coreContent;
         } catch (IOException e) {
             log.error("PDF文本提取失败", e);
             throw new RuntimeException("PDF文本提取失败: " + e.getMessage());
@@ -135,8 +139,7 @@ public class PaperAnalysisService {
                 请以JSON格式返回以下信息：
                 {
                     "title": "论文标题",
-                    "abstract": "论文摘要（100字以内）",
-                    "authors": "作者列表",
+                    "abstract": "论文摘要（200字以内）",
                     "venue": "发表的会议或期刊",
                     "year": 发表年份,
                     "methodName": "提出的方法名称",
@@ -150,25 +153,103 @@ public class PaperAnalysisService {
     }
 
     /**
+     * 精准提取论文核心内容：摘要 + 完整方法
+     */
+    private String extractCoreContent(String fullText) {
+        String abstractText = extractSection(fullText, "Abstract");
+
+        // Method 可能的标题
+        String methodText = null;
+        String[] methodAliases = {"Method", "Methods", "Methodology", "Approach", "Model", "Our Method", "Our Approach", "Proposed Method"};
+        for (String alias : methodAliases) {
+            methodText = extractSection(fullText, alias);
+            if (methodText != null && !methodText.isEmpty()) {
+                break;
+            }
+        }
+
+        // 都没找到，降级处理
+        if (abstractText == null && methodText == null) {
+            log.warn("未找到Abstract和Method章节，提取前8000字符");
+            return fullText.substring(0, Math.min(fullText.length(), 8000));
+        }
+
+        StringBuilder result = new StringBuilder();
+        if (abstractText != null && !abstractText.isEmpty()) {
+            result.append("=== Abstract ===\n").append(abstractText).append("\n\n");
+        }
+        if (methodText != null && !methodText.isEmpty()) {
+            result.append("=== Method ===\n").append(methodText);
+        }
+
+        log.info("提取到Abstract: {} 字符, Method: {} 字符",
+                abstractText != null ? abstractText.length() : 0,
+                methodText != null ? methodText.length() : 0);
+
+        return result.toString();
+    }
+
+    /**
+     * 提取指定章节的完整内容（不截断）
+     */
+    private String extractSection(String text, String sectionName) {
+        // 匹配章节标题：# Method, 3. Method, Method 等
+        Pattern pattern = Pattern.compile(
+                "(?m)^\\s*(#{1,3}\\s*)?\\b" + Pattern.quote(sectionName) + "\\b\\s*$",
+                Pattern.CASE_INSENSITIVE
+        );
+
+        Matcher matcher = pattern.matcher(text);
+        if (!matcher.find()) {
+            return null;
+        }
+
+        int start = matcher.end();
+
+        // 找下一个章节标题作为结束
+        // 匹配：数字开头的章节 (3. xxx) 或 # 开头的标题 或 全大写的单词行
+        Pattern nextPattern = Pattern.compile(
+                "(?m)^\\s*(#{1,3}\\s*[A-Z]|\\d+\\.\\d*\\s+[A-Z]|[A-Z][A-Z\\s]{5,}\\s*$)"
+        );
+
+        Matcher nextMatcher = nextPattern.matcher(text.substring(start));
+        int end = nextMatcher.find() ? start + nextMatcher.start() : text.length();
+
+        return text.substring(start, end).trim();
+    }
+
+    /**
      * 解析AI返回的分析结果
      */
     private PaperAnalysisResult parseAnalysisResult(String result) {
         try {
+            log.info("AI返回结果: {}", result);
+
+            if (result == null || result.trim().isEmpty()) {
+                throw new RuntimeException("AI返回结果为空");
+            }
+
             // 提取JSON内容
-            String jsonContent = result;
+            String jsonContent = result.trim();
             int jsonStart = result.indexOf("{");
             int jsonEnd = result.lastIndexOf("}");
 
-            if (jsonStart >= 0 && jsonEnd > jsonStart) {
-                jsonContent = result.substring(jsonStart, jsonEnd + 1);
+            if (jsonStart < 0 || jsonEnd <= jsonStart) {
+                throw new RuntimeException("AI返回内容中未找到有效的JSON格式");
             }
 
+            jsonContent = result.substring(jsonStart, jsonEnd + 1);
+            log.info("提取的JSON: {}", jsonContent);
+
             JSONObject json = JSON.parseObject(jsonContent);
+
+            if (json == null) {
+                throw new RuntimeException("JSON解析失败，结果为null");
+            }
 
             PaperAnalysisResult analysis = new PaperAnalysisResult();
             analysis.setTitle(json.getString("title"));
             analysis.setAbstractText(json.getString("abstract"));
-            analysis.setAuthors(json.getString("authors"));
             analysis.setVenue(json.getString("venue"));
             analysis.setYear(json.getInteger("year"));
             analysis.setMethodName(json.getString("methodName"));
@@ -179,8 +260,19 @@ public class PaperAnalysisService {
             return analysis;
 
         } catch (Exception e) {
-            log.error("解析AI结果失败: {}", result, e);
-            throw new RuntimeException("解析AI结果失败: " + e.getMessage());
+            log.error("解析AI结果失败, 原始结果: [{}]", result, e);
+            // 返回默认结果而不是抛异常
+            PaperAnalysisResult fallback = new PaperAnalysisResult();
+            fallback.setTitle("未知标题");
+            fallback.setAbstractText("解析失败，无法提取摘要");
+            fallback.setAuthors("未知作者");
+            fallback.setVenue("未知会议/期刊");
+            fallback.setYear(2024);
+            fallback.setMethodName("未知方法");
+            fallback.setMethodDescription("AI解析失败");
+            fallback.setMethodCategory("other");
+            fallback.setKeyInnovations("无");
+            return fallback;
         }
     }
 

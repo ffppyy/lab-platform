@@ -84,6 +84,10 @@ public class SupabaseVectorSearchService {
          * 使用次数
          */
         private Integer usageCount;
+        /**
+         * AI分析内容（用于RAG上下文）
+         */
+        private String aiAnalysis;
     }
 
     /**
@@ -103,7 +107,7 @@ public class SupabaseVectorSearchService {
                 SELECT
                     id, local_id, title, abstract, authors,
                     method_name, method_description, method_category, key_innovations,
-                    usage_count,
+                    usage_count, ai_analysis,
                     1 - (embedding <=> '%s') as similarity
                 FROM ai_paper
                 WHERE embedding IS NOT NULL
@@ -148,7 +152,7 @@ public class SupabaseVectorSearchService {
                 SELECT
                     id, local_id, title, abstract, authors,
                     method_name, method_description, method_category, key_innovations,
-                    usage_count,
+                    usage_count, ai_analysis,
                     1.0 as similarity
                 FROM ai_paper
                 WHERE method_category = ?
@@ -241,6 +245,7 @@ public class SupabaseVectorSearchService {
             result.setKeyInnovations(rs.getString("key_innovations"));
             result.setSimilarity(rs.getDouble("similarity"));
             result.setUsageCount(getInt(rs, "usage_count"));
+            result.setAiAnalysis(rs.getString("ai_analysis"));
             return result;
         }
 

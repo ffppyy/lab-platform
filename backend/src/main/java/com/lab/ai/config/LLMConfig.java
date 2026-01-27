@@ -1,7 +1,9 @@
 package com.lab.ai.config;
 
 import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.model.chat.StreamingChatLanguageModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.Data;
@@ -93,13 +95,31 @@ public class LLMConfig {
 
     /**
      * 创建ChatLanguageModel Bean
-     * 用于对话和代码生成
+     * 用于对话和代码生成（同步模式）
      */
     @Bean
     public ChatLanguageModel chatLanguageModel(LLMProperties properties) {
         String baseUrl = getBaseUrl(properties);
 
         return OpenAiChatModel.builder()
+                .baseUrl(baseUrl)
+                .apiKey(properties.getApiKey())
+                .modelName(properties.getModel())
+                .temperature(properties.getTemperature())
+                .maxTokens(properties.getMaxTokens())
+                .timeout(Duration.ofSeconds(properties.getTimeout()))
+                .build();
+    }
+
+    /**
+     * 创建StreamingChatLanguageModel Bean
+     * 用于流式输出
+     */
+    @Bean
+    public StreamingChatLanguageModel streamingChatLanguageModel(LLMProperties properties) {
+        String baseUrl = getBaseUrl(properties);
+
+        return OpenAiStreamingChatModel.builder()
                 .baseUrl(baseUrl)
                 .apiKey(properties.getApiKey())
                 .modelName(properties.getModel())

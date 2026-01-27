@@ -229,6 +229,17 @@ export const aiAPI = {
   deletePaper: (id) => request.delete(`/ai/papers/${id}`),
   searchByModel: (modelType) => request.get('/ai/papers/search/by-model', { params: { modelType } }),
 
+  // 论文代码管理
+  uploadPaperCode: (paperId, file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request.post(`/ai/papers/${paperId}/code/upload`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  },
+  getPaperCode: (paperId) => request.get(`/ai/papers/${paperId}/code`),
+  deletePaperCode: (paperId) => request.delete(`/ai/papers/${paperId}/code`),
+
   // 代码分析
   analyzeCode: (data) => request.post('/ai/code/analyze', data),
 
@@ -237,7 +248,9 @@ export const aiAPI = {
 
   // 改进分析
   improveAnalyze: (data) => request.post('/ai/improve/analyze', data),
-  improveRun: (data) => request.post('/ai/improve/run', data),
+
+  // 代码改进（新版：基于论文代码库）
+  improveCode: (data) => request.post('/ai/improve/run', data),
 
   // RAG 问答
   askQuestion: (question) => request.post('/ai/rag/ask', { question }),

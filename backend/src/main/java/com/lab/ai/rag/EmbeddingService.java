@@ -22,7 +22,7 @@ public class EmbeddingService {
     private final EmbeddingModel embeddingModel;
 
     /**
-     * 向量维度（智谱AI Embedding-3为1024维）
+     * 向量维度（智谱AI embedding-2: 1024维）
      */
     public static final int EMBEDDING_DIMENSION = 1024;
 
