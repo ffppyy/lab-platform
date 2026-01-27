@@ -1,10 +1,11 @@
 <script setup lang='ts'>
 import { ref, watch, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { Bell, Close } from '@element-plus/icons-vue'
+import { Close } from '@element-plus/icons-vue'
 
 // 导入相关API
 import { getCateListAPI } from '@/api/Cate'
+import { weatherAPI, type WeatherInfo } from '@/api/Weather'
 import { useUserStore } from '@/stores/User'
 import { useNotificationStore } from '@/stores/Notification'
 
@@ -16,11 +17,32 @@ const router = useRouter()
 const userStore = useUserStore()
 const notificationStore = useNotificationStore()
 
+// 天气数据
+const weather = ref<WeatherInfo | null>(null)
+const weatherEnabled = ref(false)
+
+// 获取天气
+const fetchWeather = async () => {
+  try {
+    const configRes = await weatherAPI.getConfig()
+    if (configRes.code === 200 && configRes.data?.enabled) {
+      weatherEnabled.value = true
+      const res = await weatherAPI.getWeather()
+      if (res.code === 200 && res.data) {
+        weather.value = res.data
+      }
+    }
+  } catch (error) {
+    console.error('获取天气失败:', error)
+  }
+}
+
 // 获取未读消息数量
 onMounted(() => {
   if (userStore.token) {
     notificationStore.fetchUnreadCount()
   }
+  fetchWeather()
 })
 
 // 监听登录状态变化
@@ -72,7 +94,7 @@ const labNavList = [
   { name: "树洞", icon: "🕳️", url: "/lab/treehole" },
   { name: "论文", icon: "📄", url: "/lab/publications" },
   { name: "名人堂", icon: "🏆", url: "/lab/hall-of-fame" },
-  { name: "AI助手", icon: "🤖", url: "/lab/ai-chat" },
+  { name: "AI助手", icon:"🤖" , url: "/lab/ai-chat" },
 ]
 
 const ExtendPage = {
@@ -80,13 +102,14 @@ const ExtendPage = {
   icon: "💡",
   url: "",
   children: [
-    { id: 1, name: "🎂 生日", url: "/lab/birthday" },
-    { id: 2, name: "📸 相册", url: "/lab/photos" },
-    { id: 3, name: "📅 大事记", url: "/lab/milestones" },
-    { id: 4, name: "📊 统计", url: "/lab/stats" },
-    { id: 5, name: "🔗 资源导航", url: "/lab/links" },
-    { id: 6, name: "💻 关于我们", url: "/lab/my" },
-    { id: 7, name: "⚙️ 设置", url: "/lab/profile" },
+    { id: 1, name: "🎮 游戏中心", url: "/lab/games" },
+    { id: 2, name: "🎂 生日", url: "/lab/birthday" },
+    { id: 3, name: "📸 相册", url: "/lab/photos" },
+    { id: 4, name: "📅 大事记", url: "/lab/milestones" },
+    { id: 5, name: "📊 统计", url: "/lab/stats" },
+    { id: 6, name: "🔗 资源导航", url: "/lab/links" },
+    { id: 7, name: "📝 更新日志", url: "/lab/changelog" },
+    { id: 8, name: "💻 关于我们", url: "/lab/my" },
   ]
 }
 
@@ -102,24 +125,38 @@ const mobileNavList = [
 ]
 
 // 移动端"更多"菜单中的所有页面
-const mobileMenuList = [
-  { name: "首页", icon: "💎", url: "/" },
-  { name: "星际空间", icon: "🌌", url: "/lab/space" },
-  { name: "知识库", icon: "📚", url: "/lab/docs" },
-  { name: "动态墙", icon: "📝", url: "/lab/moments" },
-  { name: "树洞", icon: "🕳️", url: "/lab/treehole" },
-  { name: "论文成果", icon: "📄", url: "/lab/publications" },
-  { name: "名人堂", icon: "🏆", url: "/lab/hall-of-fame" },
-  { name: "AI助手", icon: "🤖", url: "/lab/ai-chat" },
-  { name: "消息通知", icon: "🔔", url: "/lab/notifications" },
-  { name: "生日祝福", icon: "🎂", url: "/lab/birthday" },
-  { name: "实验室相册", icon: "📸", url: "/lab/photos" },
-  { name: "大事记", icon: "📅", url: "/lab/milestones" },
-  { name: "数据统计", icon: "📊", url: "/lab/stats" },
-  { name: "资源导航", icon: "🔗", url: "/lab/links" },
-  { name: "关于我们", icon: "💻", url: "/lab/my" },
-  { name: "个人设置", icon: "⚙️", url: "/lab/profile" },
-]
+// 移动端菜单列表（动态生成，包含个人主页）
+const mobileMenuList = computed(() => {
+  const baseList = [
+    { name: "首页", icon: "💎", url: "/" },
+    { name: "星际空间", icon: "🌌", url: "/lab/space" },
+    { name: "知识库", icon: "📚", url: "/lab/docs" },
+    { name: "动态墙", icon: "📝", url: "/lab/moments" },
+    { name: "树洞", icon: "🕳️", url: "/lab/treehole" },
+    { name: "论文成果", icon: "📄", url: "/lab/publications" },
+    { name: "名人堂", icon: "🏆", url: "/lab/hall-of-fame" },
+    { name: "游戏中心", icon: "🎮", url: "/lab/games" },
+    { name: "AI助手", icon: "🤖", url: "/lab/ai-chat" },
+    { name: "消息通知", icon: "🔔", url: "/lab/notifications" },
+    { name: "生日祝福", icon: "🎂", url: "/lab/birthday" },
+    { name: "实验室相册", icon: "📸", url: "/lab/photos" },
+    { name: "大事记", icon: "📅", url: "/lab/milestones" },
+    { name: "数据统计", icon: "📊", url: "/lab/stats" },
+    { name: "资源导航", icon: "🔗", url: "/lab/links" },
+    { name: "更新日志", icon: "📋", url: "/lab/changelog" },
+    { name: "关于我们", icon: "💻", url: "/lab/my" },
+  ]
+
+  // 如果已登录，添加个人主页和设置
+  if (isLoggedIn.value && userStore.userInfo?.id) {
+    baseList.push(
+      { name: "个人主页", icon: "🏠", url: `/lab/homepage/${userStore.userInfo.id}` },
+      { name: "个人设置", icon: "⚙️", url: "/lab/profile" }
+    )
+  }
+
+  return baseList
+})
 
 // 打开/关闭移动端菜单
 const toggleMobileMenu = () => {
@@ -213,44 +250,98 @@ const handleLogout = () => {
             <li class="two_item" v-for="two in ExtendPage.children" :key="two.id">
               <RouterLink :to="two.url" class="two_item_nav">{{ two.name }}</RouterLink>
             </li>
-            <!-- 退出登录 -->
-            <li class="two_item logout" v-if="isLoggedIn">
-              <a class="two_item_nav" @click="handleLogout">退出登录</a>
-            </li>
           </ul>
         </li>
 
-        <!-- 通知铃铛 -->
-        <li class="one_item notification-bell">
-          <RouterLink to="/lab/notifications" class="bell-link"
-            :style="{ color: top > 100 || is ? 'var(--textColor, #333)' : '#fff' }">
+        <!-- 右侧功能区 -->
+        <li class="one_item right-section">
+          <!-- 天气 -->
+          <div class="weather-mini" v-if="weatherEnabled && weather" :style="{ color: top > 100 || is ? 'var(--textColor, #333)' : '#fff' }">
+            <span class="weather-icon">{{ weather.icon }}</span>
+            <span class="weather-temp">{{ weather.temperature }}°</span>
+            <span class="weather-city">{{ weather.city }}</span>
+          </div>
+
+          <!-- 通知铃铛 -->
+          <RouterLink to="/lab/notifications" class="bell-link">
             <el-badge :value="notificationStore.unreadCount" :hidden="notificationStore.unreadCount === 0" :max="99">
-              <el-icon :size="20"><Bell /></el-icon>
+              <span class="bell-emoji">🔔</span>
             </el-badge>
           </RouterLink>
+
+          <!-- 用户头像下拉菜单 -->
+          <div class="user-dropdown-wrap" v-if="isLoggedIn">
+          <div class="user-avatar-btn">
+            <img
+              :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'"
+              class="avatar-img"
+              alt="用户头像"
+            />
+            <iconpark-icon name="down" class="dropdown-arrow"></iconpark-icon>
+          </div>
+          <!-- 下拉菜单 -->
+          <ul class="user-menu">
+            <li class="user-menu-item">
+              <RouterLink :to="`/lab/homepage/${userStore.userInfo?.id}`" class="menu-link">
+                <span class="menu-icon">🏠</span>
+                <span>个人主页</span>
+              </RouterLink>
+            </li>
+            <li class="user-menu-item">
+              <RouterLink to="/lab/profile" class="menu-link">
+                <span class="menu-icon">⚙️</span>
+                <span>个人设置</span>
+              </RouterLink>
+            </li>
+            <li class="user-menu-item divider">
+              <a class="menu-link logout" @click="handleLogout">
+                <span class="menu-icon">🚪</span>
+                <span>退出登录</span>
+              </a>
+            </li>
+          </ul>
+          </div>
         </li>
       </ul>
 
-      <!-- 宽度小于等于800显示 -->
+      <!-- 移动端顶部导航 -->
       <div class="top">
-        <!-- 图片LOGO模式 -->
-        <RouterLink to="/" class="one_item_nav" v-if="light_logo && dark_logo">
-          <!-- 白天 -->
-          <template v-if="!store.isTheme">
-            <img :src="top > 100 || is ? light_logo : dark_logo" alt="">
-          </template>
+        <!-- 左侧 LOGO -->
+        <div class="top-left">
+          <!-- 图片LOGO模式 -->
+          <RouterLink to="/" class="one_item_nav" v-if="light_logo && dark_logo">
+            <template v-if="!store.isTheme">
+              <img :src="top > 100 || is ? light_logo : dark_logo" alt="">
+            </template>
+            <template v-else>
+              <img :src="dark_logo" alt="">
+            </template>
+          </RouterLink>
 
-          <!-- 黑夜 -->
-          <template v-else>
-            <img :src="dark_logo" alt="">
-          </template>
-        </RouterLink>
+          <!-- 文字LOGO模式 -->
+          <RouterLink to="/" class="one_item_nav"
+            :style="{ color: top > 100 || is ? 'var(--textColor, #333)' : '#fff' }" v-else>
+            <b>🔬 实验室</b>
+          </RouterLink>
+        </div>
 
-        <!-- 文字LOGO模式 -->
-        <RouterLink to="/" class="one_item_nav"
-          :style="{ color: top > 100 || is ? 'var(--textColor, #333)' : '#fff' }" v-else>
-          <b>🔬 实验室</b>
-        </RouterLink>
+        <!-- 右侧：通知 + 用户头像 -->
+        <div class="top-right">
+          <!-- 通知铃铛 -->
+          <RouterLink to="/lab/notifications" class="top-bell">
+            <el-badge :value="notificationStore.unreadCount" :hidden="notificationStore.unreadCount === 0" :max="99">
+              <span class="bell-emoji" :style="{ filter: top > 100 || is ? 'none' : 'brightness(10)' }">🔔</span>
+            </el-badge>
+          </RouterLink>
+
+          <!-- 用户头像 -->
+          <img
+            v-if="isLoggedIn"
+            :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'"
+            class="top-avatar"
+            @click="toggleMobileMenu"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -287,12 +378,13 @@ const handleLogout = () => {
         </div>
 
         <!-- 用户信息（如果已登录） -->
-        <div class="user-section" v-if="isLoggedIn">
+        <div class="user-section" v-if="isLoggedIn" @click="navigateTo(`/lab/homepage/${userStore.userInfo?.id}`)">
           <img :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'" class="user-avatar" />
           <div class="user-info">
             <span class="user-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '用户' }}</span>
-            <span class="user-hint">点击下方菜单导航</span>
+            <span class="user-hint">点击查看个人主页</span>
           </div>
+          <span class="user-arrow">›</span>
         </div>
 
         <!-- 菜单列表 -->
@@ -379,15 +471,16 @@ const handleLogout = () => {
         // 导航
         .one_item_nav {
           display: inline-block;
-          padding: 20px;
+          padding: 20px 18px;
           color: #333;
           font-size: 15px;
           transition: color $move;
+          white-space: nowrap;
 
           // 文字模式
           b {
             font-size: 20px;
-            padding-right: 40px;
+            padding-right: 30px;
           }
 
           // 导航与图标颜色
@@ -478,25 +571,65 @@ const handleLogout = () => {
           display: block;
         }
 
-        // 通知铃铛样式
-        &.notification-bell {
+        // 右侧功能区样式
+        &.right-section {
           margin-left: auto;
+          display: flex;
+          align-items: center;
+          height: 60px;
+          gap: 12px;
           padding-right: 20px;
+
+          .weather-mini {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: default;
+            transition: all $move;
+
+            .weather-icon {
+              font-size: 16px;
+              line-height: 1;
+            }
+
+            .weather-temp {
+              font-weight: 600;
+            }
+
+            .weather-city {
+              font-size: 12px;
+              opacity: 0.85;
+            }
+
+            &:hover {
+              background: rgba(255, 255, 255, 0.25);
+            }
+          }
 
           .bell-link {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px;
+            padding: 8px;
             border-radius: 50%;
             transition: all $move;
             cursor: pointer;
 
+            .bell-emoji {
+              font-size: 18px;
+              display: inline-block;
+              transition: transform 0.3s ease;
+            }
+
             &:hover {
               background: rgba(83, 157, 253, 0.1);
 
-              .el-icon {
-                color: $color !important;
+              .bell-emoji {
                 animation: bell-shake 0.5s ease-in-out;
               }
             }
@@ -504,10 +637,101 @@ const handleLogout = () => {
             :deep(.el-badge__content) {
               background: #e74c3c;
               border: none;
-              font-size: 11px;
-              height: 18px;
-              line-height: 18px;
-              padding: 0 5px;
+              font-size: 10px;
+              height: 16px;
+              line-height: 16px;
+              padding: 0 4px;
+            }
+          }
+
+          // 用户头像下拉菜单
+          .user-dropdown-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+
+            .user-avatar-btn {
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              padding: 4px;
+              border-radius: 50%;
+              cursor: pointer;
+              transition: all $move;
+
+              .avatar-img {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                object-fit: cover;
+                border: 2px solid rgba(255, 255, 255, 0.4);
+                transition: all $move;
+              }
+
+              .dropdown-arrow {
+                display: none;
+              }
+
+              &:hover {
+                .avatar-img {
+                  border-color: $color;
+                  transform: scale(1.05);
+                }
+              }
+            }
+
+            .user-menu {
+              display: none;
+              position: absolute;
+              top: 45px;
+              right: 0;
+              min-width: 150px;
+              background: #fff;
+              border-radius: $round;
+              box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08);
+              overflow: hidden;
+              z-index: 100;
+
+              .user-menu-item {
+                .menu-link {
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 10px 14px;
+                  color: #333;
+                  font-size: 13px;
+                  transition: all $move;
+                  cursor: pointer;
+
+                  .menu-icon {
+                    font-size: 14px;
+                  }
+
+                  &:hover {
+                    background: #f5f7fa;
+                    color: $color;
+                  }
+
+                  &.logout {
+                    color: #e74c3c;
+
+                    &:hover {
+                      background: #fdf2f2;
+                      color: #c0392b;
+                    }
+                  }
+                }
+
+                &.divider {
+                  border-top: 1px solid #eee;
+                  margin-top: 4px;
+                  padding-top: 4px;
+                }
+              }
+            }
+
+            &:hover .user-menu {
+              display: block;
             }
           }
         }
@@ -523,22 +747,62 @@ const handleLogout = () => {
 
     .top {
       display: none;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
       height: 60px;
+      width: 100%;
 
-      img {
-        height: 50px;
-        transition: all $move;
+      .top-left {
+        display: flex;
+        align-items: center;
+
+        img {
+          height: 40px;
+          transition: all $move;
+        }
+
+        &:hover img {
+          transform: scale(0.95);
+        }
       }
 
-      &:hover img {
-        transition: transform $move;
-        transform: scale(0.9);
-      }
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
 
-      &:hover .one_item_nav {
-        color: $color !important;
+        .top-bell {
+          display: flex;
+          align-items: center;
+          padding: 8px;
+
+          .bell-emoji {
+            font-size: 18px;
+          }
+
+          :deep(.el-badge__content) {
+            background: #e74c3c;
+            border: none;
+            font-size: 10px;
+            height: 16px;
+            line-height: 16px;
+            padding: 0 4px;
+          }
+        }
+
+        .top-avatar {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          cursor: pointer;
+          transition: all $move;
+
+          &:active {
+            transform: scale(0.95);
+          }
+        }
       }
     }
   }
@@ -549,6 +813,32 @@ const handleLogout = () => {
   border-bottom: 1px solid #eee;
   background-color: rgba(255, 255, 255, 0.9);
   transition: all $move;
+
+  // 滚动后右侧功能区样式调整
+  .right-section {
+    .weather-mini {
+      background: rgba(83, 157, 253, 0.1) !important;
+
+      &:hover {
+        background: rgba(83, 157, 253, 0.15) !important;
+      }
+    }
+
+    .user-avatar-btn {
+      .avatar-img {
+        border-color: #ddd !important;
+      }
+
+      &:hover .avatar-img {
+        border-color: $color !important;
+      }
+    }
+  }
+
+  // 滚动后移动端头像样式
+  .top .top-right .top-avatar {
+    border-color: #eee;
+  }
 }
 
 // 渐变
@@ -567,9 +857,27 @@ const handleLogout = () => {
     padding: 0 20px;
     box-sizing: border-box;
 
-    .one .one_item .one_item_nav {
-      padding: 15px 12px;
-      font-size: 14px;
+    .one .one_item {
+      .one_item_nav {
+        padding: 18px 14px;
+        font-size: 14px;
+      }
+
+      &.right-section .weather-mini .weather-city {
+        display: none;
+      }
+    }
+  }
+}
+
+@media (max-width: 1000px) {
+  .header .w .one .one_item.right-section {
+    .weather-mini {
+      display: none;
+    }
+
+    .user-dropdown-wrap .dropdown-arrow {
+      display: none;
     }
   }
 }
@@ -715,6 +1023,16 @@ const handleLogout = () => {
     padding: 16px;
     background: #fafbfc;
     border-bottom: 1px solid #eee;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: #f5f7fa;
+    }
+
+    &:active {
+      background: #eef2f7;
+    }
 
     .user-avatar {
       width: 48px;
@@ -726,6 +1044,7 @@ const handleLogout = () => {
     }
 
     .user-info {
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -740,6 +1059,17 @@ const handleLogout = () => {
         font-size: 12px;
         color: #999;
       }
+    }
+
+    .user-arrow {
+      font-size: 20px;
+      color: #ccc;
+      transition: transform 0.2s ease;
+    }
+
+    &:hover .user-arrow {
+      transform: translateX(3px);
+      color: $color;
     }
   }
 
@@ -882,8 +1212,38 @@ const handleLogout = () => {
   }
 }
 
-// 暗色模式移动端导航
+// 暗色模式
 :global(.dark) {
+  // 用户下拉菜单暗色模式
+  .user-dropdown-wrap .user-menu {
+    background: #1a1a2e;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+
+    .user-menu-item {
+      .menu-link {
+        color: #e5e7eb;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.08);
+          color: $color;
+        }
+
+        &.logout {
+          color: #e74c3c;
+
+          &:hover {
+            background: rgba(231, 76, 60, 0.15);
+          }
+        }
+      }
+
+      &.divider {
+        border-top-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+
+  // 移动端导航暗色模式
   .mobile-nav {
     background: rgba(15, 23, 42, 0.98);
     border-top-color: rgba(255, 255, 255, 0.1);

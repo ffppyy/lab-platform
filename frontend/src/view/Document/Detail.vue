@@ -105,6 +105,72 @@ const isAuthor = computed(() => {
   return document.value && currentUserId.value === document.value.authorId
 })
 
+// 计算文章字数（中文按字符，英文按单词）
+const wordCount = computed(() => {
+  if (!document.value?.content) return 0
+  const content = document.value.content
+  // 移除Markdown语法
+  const plainText = content
+    .replace(/```[\s\S]*?```/g, '') // 移除代码块
+    .replace(/`[^`]*`/g, '') // 移除行内代码
+    .replace(/!\[.*?\]\(.*?\)/g, '') // 移除图片
+    .replace(/\[.*?\]\(.*?\)/g, '') // 移除链接
+    .replace(/[#*_~>`-]/g, '') // 移除Markdown符号
+    .replace(/\s+/g, ' ') // 合并空白
+    .trim()
+
+  // 中文字符数
+  const chineseChars = (plainText.match(/[\u4e00-\u9fa5]/g) || []).length
+  // 英文单词数
+  const englishWords = (plainText.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[a-zA-Z]+/g) || []).length
+
+  return chineseChars + englishWords
+})
+
+// 格式化字数显示
+const formattedWordCount = computed(() => {
+  const count = wordCount.value
+  if (count >= 10000) {
+    return (count / 10000).toFixed(1) + '万字'
+  }
+  return count + '字'
+})
+
+// 打字机效果相关
+const typedSummary = ref('')
+const isTyping = ref(false)
+const typewriterTimer = ref<number | null>(null)
+
+// 打字机效果
+const startTypewriter = (text: string) => {
+  if (!text || isTyping.value) return
+
+  isTyping.value = true
+  typedSummary.value = ''
+  let index = 0
+
+  const type = () => {
+    if (index < text.length) {
+      typedSummary.value += text[index]
+      index++
+      typewriterTimer.value = window.setTimeout(type, 30) // 30ms per char
+    } else {
+      isTyping.value = false
+    }
+  }
+
+  type()
+}
+
+// 停止打字机
+const stopTypewriter = () => {
+  if (typewriterTimer.value) {
+    clearTimeout(typewriterTimer.value)
+    typewriterTimer.value = null
+  }
+  isTyping.value = false
+}
+
 // 加载文档
 const loadDocument = async () => {
   try {
@@ -309,6 +375,10 @@ const generateSummary = async () => {
     if (res.code === 200 && res.data) {
       document.value.summary = res.data
       ElMessage.success('摘要生成成功')
+      // 触发打字机效果
+      nextTick(() => {
+        startTypewriter(res.data)
+      })
     } else {
       summaryError.value = res.message || '生成失败'
       ElMessage.error(summaryError.value)
@@ -339,6 +409,13 @@ onMounted(async () => {
   // 确保 DOM 渲染完成后再启动阅读功能
   await nextTick()
 
+  // 启动打字机效果（如果有摘要）
+  if (document.value?.summary) {
+    setTimeout(() => {
+      startTypewriter(document.value!.summary!)
+    }, 300)
+  }
+
   // 添加滚动监听
   window.addEventListener('scroll', updateReadingProgress, { passive: true })
 
@@ -354,6 +431,7 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('scroll', updateReadingProgress)
   stopReadingTimer()
+  stopTypewriter()
 })
 </script>
 
@@ -388,6 +466,9 @@ onUnmounted(() => {
           <span>
             <el-icon><View /></el-icon> {{ document.viewCount }}
           </span>
+          <span>
+            <el-icon><DocumentIcon /></el-icon> {{ formattedWordCount }}
+          </span>
           <span v-if="document.categoryName">
             <el-icon><PriceTag /></el-icon> {{ document.categoryName }}
           </span>
@@ -414,7 +495,9 @@ onUnmounted(() => {
         </div>
         <div class="summary-content">
           <template v-if="document.summary">
-            <p>{{ document.summary }}</p>
+            <p class="typewriter-text">
+              {{ typedSummary }}<span class="cursor" v-if="isTyping">|</span>
+            </p>
           </template>
           <template v-else-if="summaryLoading">
             <div class="summary-loading">
@@ -660,6 +743,21 @@ onUnmounted(() => {
       color: #555;
     }
 
+    .typewriter-text {
+      .cursor {
+        display: inline-block;
+        color: $color;
+        font-weight: 600;
+        animation: cursor-blink 0.8s infinite;
+        margin-left: 2px;
+      }
+    }
+
+    @keyframes cursor-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
     .summary-loading {
       display: flex;
       align-items: center;
@@ -739,10 +837,11 @@ onUnmounted(() => {
           font-size: 14px;
         }
 
-        &:nth-child(1) .el-icon { background-color: #539dfd; }
-        &:nth-child(2) .el-icon { background-color: #eb373a; }
-        &:nth-child(3) .el-icon { background-color: #f5a630; }
-        &:nth-child(4) .el-icon { background-color: #b335ec; }
+        &:nth-child(1) .el-icon { background-color: #539dfd; } // 时间
+        &:nth-child(2) .el-icon { background-color: #eb373a; } // 阅读量
+        &:nth-child(3) .el-icon { background-color: #22c55e; } // 字数
+        &:nth-child(4) .el-icon { background-color: #f5a630; } // 分类
+        &:nth-child(5) .el-icon { background-color: #b335ec; } // 作者
       }
     }
   }

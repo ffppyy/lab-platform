@@ -21,13 +21,13 @@ const StarrySkyList = ["/chat", "/diary"]
 
 // 动态更改标题
 const updateTitle = (r: any) => {
-  // 如果是首页就显示副标题
+  // 如果是首页就显示网站标题
   if (r.path === "/") {
-    document.title = `${webConfig.value.title} - ${webConfig.value.subhead}`
+    document.title = webConfig.value.title || '首页'
   } else {
-    let title = `${webConfig.value.title} - ` + (r.meta.title as string)
+    let title = r.meta.title as string
 
-    if (r.query.name) title = `${(r.meta.title as string)} - ${r.query.name}下的文章`
+    if (r.query.name) title = `${r.query.name}分类`
 
     document.title = title
   }

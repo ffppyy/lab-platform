@@ -1,0 +1,131 @@
+[1mdiff --git a/frontend/.gitignore b/frontend/.gitignore[m
+[1mindex a96d2c6..a547bf3 100644[m
+[1m--- a/frontend/.gitignore[m
+[1m+++ b/frontend/.gitignore[m
+[36m@@ -1,33 +1,24 @@[m
+[31m-# Dependencies[m
+[31m-node_modules/[m
+[31m-[m
+[31m-# Build outputs[m
+[31m-dist/[m
+[31m-build/[m
+[31m-coverage/[m
+[31m-[m
+[31m-# Environment variables[m
+[31m-.env*.local[m
+[31m-.env*.dev[m
+[31m-[m
+[31m-# IDE[m
+[31m-.vscode/[m
+[31m-.idea/[m
+[31m-*.swp[m
+[31m-*.swo[m
+[31m-.DS_Store[m
+[31m-[m
+ # Logs[m
+[32m+[m[32mlogs[m
+[32m+[m[32m*.log[m
+ npm-debug.log*[m
+ yarn-debug.log*[m
+ yarn-error.log*[m
+[32m+[m[32mpnpm-debug.log*[m
+[32m+[m[32mlerna-debug.log*[m
+ [m
+[31m-# Production[m
+[31m-public/dist/[m
+[31m-[m
+[31m-# Vite[m
+[31m-.vite/[m
+[32m+[m[32mnode_modules[m
+[32m+[m[32mdist[m
+[32m+[m[32mdist-ssr[m
+[32m+[m[32m*.local[m
+ [m
+[31m-# Sensitive files[m
+[31m-config/[m
+[31m-secrets/[m
+\ No newline at end of file[m
+[32m+[m[32m# Editor directories and files[m
+[32m+[m[32m.vscode/*[m
+[32m+[m[32m!.vscode/extensions.json[m
+[32m+[m[32m.idea[m
+[32m+[m[32m.DS_Store[m
+[32m+[m[32m*.suo[m
+[32m+[m[32m*.ntvs*[m
+[32m+[m[32m*.njsproj[m
+[32m+[m[32m*.sln[m
+[32m+[m[32m*.sw?[m
+[1mdiff --git a/frontend/Dockerfile b/frontend/Dockerfile[m
+[1mdeleted file mode 100644[m
+[1mindex 6cafc6d..0000000[m
+[1m--- a/frontend/Dockerfile[m
+[1m+++ /dev/null[m
+[36m@@ -1,18 +0,0 @@[m
+[31m-FROM node:16-alpine AS builder[m
+[31m-[m
+[31m-WORKDIR /app[m
+[31m-[m
+[31m-COPY package.json ./[m
+[31m-RUN npm install --registry=https://registry.npmmirror.com[m
+[31m-[m
+[31m-COPY . .[m
+[31m-RUN npm run build[m
+[31m-[m
+[31m-FROM nginx:alpine[m
+[31m-[m
+[31m-COPY --from=builder /app/dist /usr/share/nginx/html[m
+[31m-COPY nginx.conf /etc/nginx/conf.d/default.conf[m
+[31m-[m
+[31m-EXPOSE 80[m
+[31m-[m
+[31m-CMD ["nginx", "-g", "daemon off;"][m
+[1mdiff --git a/frontend/index.html b/frontend/index.html[m
+[1mindex 836bfaf..aada6b9 100644[m
+[1m--- a/frontend/index.html[m
+[1m+++ b/frontend/index.html[m
+[36m@@ -1,13 +1,31 @@[m
+ <!DOCTYPE html>[m
+[31m-<html lang="zh-CN">[m
+[32m+[m[32m<html lang="en" class="light">[m
+[32m+[m
+ <head>[m
+[31m-  <meta charset="UTF-8">[m
+[31m-  <link rel="icon" type="image/svg+xml" href="/vite.svg">[m
+[31m-  <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[31m-  <title>实验室协作平台</title>[m
+[32m+[m[32m  <meta charset="UTF-8" />[m
+[32m+[m[32m  <link rel="icon" type="image/x-icon" href="/favicon.ico" />[m
+[32m+[m[32m  <meta name="viewport" content="width=device-width, initial-scale=1.0" />[m
+[32m+[m[32m  <meta name="referrer" content="no-referrer" />[m
+[32m+[m[32m  <!-- <title>Thrive - 花有重开日, 人无再少年</title> -->[m
+[32m+[m[32m  <title>加载中~</title>[m
+ </head>[m
+[32m+[m
+ <body>[m
+[32m+[m[32m  <!-- Author：刘宇阳 -->[m
+[32m+[m[32m  <!-- Blog：https://blog.liuyuyang.net/ -->[m
+[32m+[m[32m  <!-- Info：互联网从不缺乏天才，而努力才是最终的入场券 -->[m
+[32m+[m[32m  <script[m
+[32m+[m[32m    src="https://lf1-cdn-tos.bytegoofy.com/obj/iconpark/icons_24682_16.59f30dbcb7ce70ad85b8b9426f55711b.js"></script>[m
+[32m+[m
+   <div id="app"></div>[m
+[31m-  <script type="module" src="/src/main.js"></script>[m
+[32m+[m
+[32m+[m[32m  <!-- 工具栏 -->[m
+[32m+[m[32m  <div id="ToolBar"></div>[m
+[32m+[m
+[32m+[m[32m  <!-- Live2D 看板娘 -->[m
+[32m+[m[32m  <script src="https://cdn.jsdelivr.net/npm/live2d-widget@3.1.4/lib/L2Dwidget.min.js"></script>[m
+[32m+[m
+[32m+[m[32m  <script type="module" src="/src/main.ts"></script>[m
+ </body>[m
+[31m-</html>[m
+[32m+[m
+[32m+[m[32m</html>[m
+\ No newline at end of file[m
+[1mdiff --git a/frontend/nginx.conf b/frontend/nginx.conf[m
+[1mindex 81f9412..0ad4957 100644[m
+[1m--- a/frontend/nginx.conf[m
+[1m+++ b/frontend/nginx.conf[m
+[36m@@ -13,18 +13,46 @@[m [mserver {[m
+     # 允许上传最大 20M

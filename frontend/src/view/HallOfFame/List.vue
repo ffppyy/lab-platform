@@ -1235,6 +1235,36 @@ onUnmounted(() => {
 
   .view-toggle {
     margin-left: auto;
+
+    :deep(.el-button-group) {
+      .el-button {
+        // 非激活状态：透明背景，图标有颜色
+        &:not(.el-button--primary) {
+          background: transparent;
+          border-color: $borderColor;
+
+          .el-icon {
+            color: #666;
+          }
+
+          &:hover {
+            border-color: $color;
+            background: rgba(83, 157, 253, 0.05);
+
+            .el-icon {
+              color: $color;
+            }
+          }
+        }
+
+        // 激活状态：primary 类型，图标白色
+        &.el-button--primary {
+          .el-icon {
+            color: #fff;
+          }
+        }
+      }
+    }
   }
 }
 

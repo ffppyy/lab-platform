@@ -6,8 +6,10 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type UploadFile, type UploadFiles } from 'element-plus'
-import { Star, Picture, User, ChatDotRound, Plus, Top, Document, ChatLineSquare, StarFilled } from '@element-plus/icons-vue'
+import { Star, Picture, User, ChatDotRound, Plus, Top, Document, ChatLineSquare, StarFilled, Iphone } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/User'
+import QrcodeUpload from '@/components/QrcodeUpload/index.vue'
+import type { MobileUploadImage } from '@/api/MobileUpload'
 import { momentAPI } from '@/api/Moment'
 import { fileAPI } from '@/api/File'
 import { getAnonymousToken } from '@/utils/AnonymousToken'
@@ -55,6 +57,9 @@ const publishing = ref(false)
 const uploadedImages = ref<string[]>([])
 const imageFileList = ref<UploadFile[]>([])
 const uploadingImage = ref(false)
+
+// 二维码上传
+const showQrcodeUpload = ref(false)
 
 const publishForm = reactive<{
   content: string
@@ -393,6 +398,25 @@ const handleImageRemove = (file: UploadFile) => {
   }
 }
 
+// 手机扫码上传成功回调
+const handleQrcodeUploadSuccess = (images: MobileUploadImage[]) => {
+  // 将图片 URL 添加到已上传列表
+  const newUrls = images.map(img => img.imageUrl)
+  uploadedImages.value.push(...newUrls)
+
+  // 同时添加到 fileList 用于显示
+  images.forEach((img, index) => {
+    imageFileList.value.push({
+      uid: Date.now() + index,
+      name: img.filename,
+      status: 'success',
+      url: img.imageUrl
+    } as UploadFile)
+  })
+
+  ElMessage.success(`已添加 ${images.length} 张图片`)
+}
+
 const cancelPublish = () => {
   showPublishDialog.value = false
   publishForm.content = ''
@@ -511,7 +535,7 @@ onMounted(() => {
             </span>
           </div>
           <el-button type="primary" round class="publish-btn" @click="openPublishDialog">
-            <el-icon><Plus /></el-icon> 发布动态
+            发布动态
           </el-button>
         </div>
       </div>
@@ -700,18 +724,24 @@ onMounted(() => {
       />
 
       <div class="upload-section">
-        <el-upload
-          v-model:file-list="imageFileList"
-          :auto-upload="false"
-          :on-change="handleImageChange"
-          :on-remove="handleImageRemove"
-          :limit="9"
-          list-type="picture-card"
-          accept="image/*"
-        >
-          <el-icon><Picture /></el-icon>
-        </el-upload>
-        <p class="upload-tip">最多可上传 9 张图片</p>
+        <div class="upload-actions">
+          <el-upload
+            v-model:file-list="imageFileList"
+            :auto-upload="false"
+            :on-change="handleImageChange"
+            :on-remove="handleImageRemove"
+            :limit="9"
+            list-type="picture-card"
+            accept="image/*"
+          >
+            <el-icon><Picture /></el-icon>
+          </el-upload>
+          <div class="qrcode-upload-btn" @click="showQrcodeUpload = true">
+            <el-icon><Iphone /></el-icon>
+            <span>手机上传</span>
+          </div>
+        </div>
+        <p class="upload-tip">最多可上传 9 张图片，支持手机扫码上传</p>
       </div>
 
       <el-checkbox v-model="publishForm.isAnonymous">
@@ -731,6 +761,12 @@ onMounted(() => {
       </el-button>
     </template>
   </el-dialog>
+
+  <!-- 二维码上传组件 -->
+  <QrcodeUpload
+    v-model="showQrcodeUpload"
+    @success="handleQrcodeUploadSuccess"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -1359,18 +1395,57 @@ onMounted(() => {
   .upload-section {
     margin: 24px 0;
 
+    .upload-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .qrcode-upload-btn {
+      width: 148px;
+      height: 148px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px dashed #c0ccda;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all $move;
+      color: #9ca3af;
+      background: #fafafa;
+
+      .el-icon {
+        font-size: 32px;
+      }
+
+      span {
+        font-size: 14px;
+      }
+
+      &:hover {
+        border-color: $color;
+        color: $color;
+        background: rgba($color, 0.05);
+      }
+    }
+
     .upload-tip {
       margin: 10px 0 0;
       font-size: 12px;
       color: #9ca3af;
     }
 
-    :deep(.el-upload--picture-card) {
-      border-radius: 14px;
+    :deep(.el-upload--picture-card),
+    :deep(.el-upload-list--picture-card .el-upload-list__item) {
+      width: 148px;
+      height: 148px;
+      border-radius: 8px;
       border-style: dashed;
 
       .el-icon {
-        font-size: 24px;
+        font-size: 32px;
         color: #9ca3af;
       }
     }

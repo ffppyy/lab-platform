@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { CircleCheck, Loading, Plus, Picture, ZoomIn, Upload, User, Reading } from '@element-plus/icons-vue'
+import { CircleCheck, Loading, Plus, Picture, ZoomIn, Upload, User, Reading, Iphone, ArrowLeft, ArrowRight, Close, Calendar } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { photoAPI, type Photo } from '@/api/Photo'
+import QrcodeUpload from '@/components/QrcodeUpload/index.vue'
+import type { MobileUploadImage } from '@/api/MobileUpload'
 
 // Hero 背景图
 const heroImage = 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600&q=80'
@@ -24,6 +26,7 @@ const previewUrl = ref('')
 const previewIndex = ref(0)
 const uploadDialogVisible = ref(false)
 const uploading = ref(false)
+const showQrcodeUpload = ref(false)
 
 // 分页
 const pageNum = ref(1)
@@ -273,6 +276,32 @@ const resetUploadForm = () => {
   uploadFile.value = null
 }
 
+// 手机扫码上传成功回调
+const handleQrcodeUploadSuccess = async (images: MobileUploadImage[]) => {
+  if (images.length === 0) return
+
+  // 取第一张图片，转换为 File 对象用于上传
+  const firstImage = images[0]
+
+  try {
+    // 从 URL 获取图片并转换为 File
+    const response = await fetch(firstImage.imageUrl)
+    const blob = await response.blob()
+    const file = new File([blob], firstImage.filename, { type: blob.type })
+
+    uploadFile.value = file
+    ElMessage.success('已选择手机上传的图片')
+
+    // 如果有多张图片，提示用户
+    if (images.length > 1) {
+      ElMessage.info(`已选择第 1 张图片，其余 ${images.length - 1} 张请分次上传`)
+    }
+  } catch (error) {
+    console.error('处理手机上传图片失败:', error)
+    ElMessage.error('处理图片失败')
+  }
+}
+
 // 格式化日期
 const formatDate = (dateStr: string) => {
   if (!dateStr) return ''
@@ -362,25 +391,32 @@ onMounted(() => {
   <el-dialog v-model="uploadDialogVisible" title="上传照片" width="500px" destroy-on-close>
     <el-form :model="uploadForm" label-width="80px">
       <el-form-item label="选择图片" required>
-        <el-upload
-          class="upload-area"
-          :auto-upload="false"
-          :show-file-list="false"
-          :on-change="handleFileChange"
-          accept="image/*"
-        >
-          <div class="upload-trigger" v-if="!uploadFile && !compressing">
-            <el-icon class="upload-icon"><Upload /></el-icon>
-            <span>点击选择图片</span>
+        <div class="upload-options">
+          <el-upload
+            class="upload-area"
+            :auto-upload="false"
+            :show-file-list="false"
+            :on-change="handleFileChange"
+            accept="image/*"
+          >
+            <div class="upload-trigger" v-if="!uploadFile && !compressing">
+              <el-icon class="upload-icon"><Upload /></el-icon>
+              <span>点击选择图片</span>
+            </div>
+            <div class="upload-trigger" v-else-if="compressing">
+              <el-icon class="upload-icon is-loading"><Loading /></el-icon>
+              <span>压缩中...</span>
+            </div>
+            <div class="upload-preview" v-else>
+              <span>{{ uploadFile.name }} ({{ (uploadFile.size / 1024).toFixed(0) }}KB)</span>
+            </div>
+          </el-upload>
+
+          <div class="qrcode-upload-btn" @click="showQrcodeUpload = true">
+            <el-icon><Iphone /></el-icon>
+            <span>手机上传</span>
           </div>
-          <div class="upload-trigger" v-else-if="compressing">
-            <el-icon class="upload-icon is-loading"><Loading /></el-icon>
-            <span>压缩中...</span>
-          </div>
-          <div class="upload-preview" v-else>
-            <span>{{ uploadFile.name }} ({{ (uploadFile.size / 1024).toFixed(0) }}KB)</span>
-          </div>
-        </el-upload>
+        </div>
       </el-form-item>
 
       <el-form-item label="标题" required>
@@ -425,7 +461,7 @@ onMounted(() => {
       <div class="lightbox" v-if="previewVisible" @click.self="previewVisible = false">
         <!-- 关闭按钮 -->
         <button class="lightbox-close" @click="previewVisible = false">
-          <iconpark-icon name="close" />
+          <el-icon><Close /></el-icon>
         </button>
 
         <!-- 左箭头 -->
@@ -434,7 +470,7 @@ onMounted(() => {
           :disabled="previewIndex === 0"
           @click="prevPhoto"
         >
-          <iconpark-icon name="left" />
+          <el-icon><ArrowLeft /></el-icon>
         </button>
 
         <!-- 图片主体 -->
@@ -449,7 +485,7 @@ onMounted(() => {
             </p>
             <div class="lightbox-meta">
               <span class="date">
-                <iconpark-icon name="calendar" />
+                <el-icon><Calendar /></el-icon>
                 {{ formatDate(filteredPhotos[previewIndex].photoDate) }}
               </span>
               <span class="counter">{{ previewIndex + 1 }} / {{ filteredPhotos.length }}</span>
@@ -463,11 +499,17 @@ onMounted(() => {
           :disabled="previewIndex === filteredPhotos.length - 1"
           @click="nextPhoto"
         >
-          <iconpark-icon name="right" />
+          <el-icon><ArrowRight /></el-icon>
         </button>
       </div>
     </Transition>
   </Teleport>
+
+  <!-- 二维码上传组件 -->
+  <QrcodeUpload
+    v-model="showQrcodeUpload"
+    @success="handleQrcodeUploadSuccess"
+  />
 </template>
 
 <style scoped lang="scss">
@@ -651,8 +693,20 @@ onMounted(() => {
 }
 
 // 上传区域
-.upload-area {
+.upload-options {
+  display: flex;
+  gap: 12px;
   width: 100%;
+
+  // 覆盖 el-upload 默认宽度
+  :deep(.el-upload) {
+    width: 100%;
+  }
+}
+
+.upload-area {
+  flex: 1;
+  min-width: 0;
 
   .upload-trigger, .upload-preview {
     display: flex;
@@ -669,10 +723,40 @@ onMounted(() => {
     &:hover { border-color: $color; }
 
     .upload-icon { font-size: 32px; color: #999; margin-bottom: 10px; }
-    span { color: #999; }
+    span { color: #999; font-size: 14px; }
   }
 
   .upload-preview { border-style: solid; border-color: $color; }
+}
+
+.qrcode-upload-btn {
+  flex: 1;
+  min-width: 0;
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed #ddd;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all $move;
+  color: #999;
+
+  .el-icon {
+    font-size: 32px;
+  }
+
+  span {
+    font-size: 14px;
+  }
+
+  &:hover {
+    border-color: $color;
+    color: $color;
+    background: rgba($color, 0.05);
+  }
 }
 
 // 全屏灯箱预览

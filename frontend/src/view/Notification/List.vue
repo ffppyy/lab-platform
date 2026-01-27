@@ -7,7 +7,7 @@ import type { Notification, NotificationType } from '@/types/Notification'
 import { randomImage } from '@/utils/RandomImage'
 import {
   Star, ChatDotRound, User, Bell, Document,
-  Check, Calendar, Reading
+  Check, Calendar, Reading, Promotion
 } from '@element-plus/icons-vue'
 
 // 图标映射
@@ -21,7 +21,8 @@ const iconComponents: Record<string, any> = {
   system: Bell,
   document: Document,
   publication: Reading,
-  claim: Check
+  claim: Check,
+  changelog: Promotion
 }
 
 const notificationStore = useNotificationStore()
@@ -42,7 +43,8 @@ const getActionText = (type: NotificationType): string => {
     system: '系统通知',
     document: '文档更新',
     publication: '论文更新',
-    claim: '认领通知'
+    claim: '认领通知',
+    changelog: '系统更新'
   }
   return actionMap[type] || '发送了一条通知'
 }
@@ -85,6 +87,8 @@ const fetchNotifications = async () => {
   }
 }
 
+const router = useRouter()
+
 const handleNotificationClick = async (notification: Notification) => {
   if (!notification.isRead) {
     try {
@@ -96,10 +100,26 @@ const handleNotificationClick = async (notification: Notification) => {
     }
   }
 
-  // 使用后端字段名 sourceType 和 sourceId
-  if (notification.sourceId && notification.sourceType) {
-    // TODO: 根据 sourceType 跳转到对应页面
-    console.log('Navigate to:', notification.sourceType, notification.sourceId)
+  // 根据 sourceType 跳转到对应页面
+  if (notification.sourceType) {
+    switch (notification.sourceType) {
+      case 'changelog':
+        router.push('/lab/changelog')
+        break
+      case 'moment':
+        router.push('/lab/moments')
+        break
+      case 'document':
+        if (notification.sourceId) {
+          router.push(`/lab/docs/${notification.sourceId}`)
+        }
+        break
+      case 'birthday':
+        router.push('/lab/birthday')
+        break
+      default:
+        console.log('Navigate to:', notification.sourceType, notification.sourceId)
+    }
   }
 }
 
@@ -368,6 +388,7 @@ const formatTime = (time: string): string => {
         &.like .el-icon { color: #eb373a; }
         &.birthday .el-icon { color: #f5a630; }
         &.follow .el-icon { color: #22c55e; }
+        &.changelog .el-icon { color: #6366f1; }
       }
     }
 

@@ -7,11 +7,11 @@ import { randomImage } from '@/utils/RandomImage'
 const route = useRoute()
 
 onMounted(() => {
-  document.title = "分类 - " + (route.query.name as string) + "下的文章"
+  document.title = (route.query.name as string) + "分类"
 })
 
 onBeforeRouteUpdate(to => {
-  document.title = "分类 - " + (to.query.name as string) + "下的文章"
+  document.title = (to.query.name as string) + "分类"
 })
 
 // 全屏加载效果

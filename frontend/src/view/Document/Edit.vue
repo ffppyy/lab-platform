@@ -22,6 +22,21 @@ VMdEditor.use(githubTheme, {
   codeHighlightExtensionMap: {
     vue: 'html',
   },
+  extend(md: any) {
+    // 修改图片渲染规则，添加 referrerpolicy 属性以支持外部图片
+    const defaultRender = md.renderer.rules.image || function(tokens: any, idx: any, options: any, env: any, self: any) {
+      return self.renderToken(tokens, idx, options);
+    };
+
+    md.renderer.rules.image = function(tokens: any, idx: any, options: any, env: any, self: any) {
+      const token = tokens[idx];
+      // 添加 referrerpolicy 属性避免 referrer 检查
+      token.attrSet('referrerpolicy', 'no-referrer');
+      // 添加懒加载
+      token.attrSet('loading', 'lazy');
+      return defaultRender(tokens, idx, options, env, self);
+    };
+  },
 })
 
 const route = useRoute()

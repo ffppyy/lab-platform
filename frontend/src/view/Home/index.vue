@@ -1,6 +1,8 @@
 <script setup lang='ts'>
-import { ArrowRight } from '@element-plus/icons-vue'
+import { ArrowRight, Refresh } from '@element-plus/icons-vue'
 import { useConfigStore } from '@/stores/Config'
+import { statsAPI } from '@/api/Stats'
+import { announcementAPI, type Announcement } from '@/api/Announcement'
 
 const store = useConfigStore()
 const { layout } = storeToRefs(store)
@@ -8,56 +10,17 @@ const { layout } = storeToRefs(store)
 // 使用默认值，确保首页 Swiper 显示
 const swiperText = ref<string[]>(store.layout.swiperText || ['欢迎来到实验室平台', '探索 · 创新 · 协作'])
 
-// 实验室功能模块
+// 页面加载动画状态
+const isLoaded = ref(false)
+
+// 实验室功能模块 - 添加渐变色彩
 const labModules = [
-  {
-    name: "星际空间",
-    icon: "🌌",
-    url: "/lab/space",
-    desc: "探索实验室成员的星球",
-    color: "#6366f1",
-    gradient: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)"
-  },
-  {
-    name: "知识库",
-    icon: "📚",
-    url: "/lab/docs",
-    desc: "共享学习资料与文档",
-    color: "#0ea5e9",
-    gradient: "linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%)"
-  },
-  {
-    name: "动态墙",
-    icon: "📝",
-    url: "/lab/moments",
-    desc: "分享日常与心得体会",
-    color: "#ec4899",
-    gradient: "linear-gradient(135deg, #ec4899 0%, #f472b6 100%)"
-  },
-  {
-    name: "论文成果",
-    icon: "📄",
-    url: "/lab/publications",
-    desc: "展示学术研究成果",
-    color: "#14b8a6",
-    gradient: "linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%)"
-  },
-  {
-    name: "名人堂",
-    icon: "🏆",
-    url: "/lab/hall-of-fame",
-    desc: "历届优秀毕业生风采",
-    color: "#f59e0b",
-    gradient: "linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)"
-  },
-  {
-    name: "匿名树洞",
-    icon: "🕳️",
-    url: "/lab/treehole",
-    desc: "倾诉心事的秘密角落",
-    color: "#64748b",
-    gradient: "linear-gradient(135deg, #64748b 0%, #94a3b8 100%)"
-  },
+  { name: "星际空间", icon: "🌌", url: "/lab/space", desc: "探索实验室成员的星球", gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)" },
+  { name: "知识库", icon: "📚", url: "/lab/docs", desc: "共享学习资料与文档", gradient: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)" },
+  { name: "动态墙", icon: "📝", url: "/lab/moments", desc: "分享日常与心得体会", gradient: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)" },
+  { name: "论文成果", icon: "📄", url: "/lab/publications", desc: "展示学术研究成果", gradient: "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)" },
+  { name: "名人堂", icon: "🏆", url: "/lab/hall-of-fame", desc: "历届优秀毕业生风采", gradient: "linear-gradient(135deg, #fa709a 0%, #fee140 100%)" },
+  { name: "匿名树洞", icon: "🕳️", url: "/lab/treehole", desc: "倾诉心事的秘密角落", gradient: "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)" },
 ]
 
 // 快捷入口
@@ -67,153 +30,317 @@ const quickLinks = [
   { name: "数据统计", icon: "📊", url: "/lab/stats" },
   { name: "资源导航", icon: "🔗", url: "/lab/links" },
   { name: "生日祝福", icon: "🎂", url: "/lab/birthday" },
-  { name: "消息通知", icon: "🔔", url: "/lab/notifications" },
+  { name: "AI助手", icon: "🤖", url: "/lab/ai-chat" },
 ]
 
-// 平台特色
-const features = [
-  {
-    icon: "🚀",
-    title: "高效协作",
-    desc: "知识共享、实时交流，提升团队研究效率"
-  },
-  {
-    icon: "🎯",
-    title: "成果展示",
-    desc: "论文管理、项目追踪，记录每一个里程碑"
-  },
-  {
-    icon: "🌟",
-    title: "传承发展",
-    desc: "名人堂、校友录，延续实验室优良传统"
-  },
-  {
-    icon: "💬",
-    title: "情感交流",
-    desc: "动态墙、树洞，构建温馨的实验室氛围"
+// 站点运行时间
+const siteStartDate = ref<Date | null>(null)
+const runningTime = ref({ years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 })
+
+const calcRunningTime = () => {
+  if (!siteStartDate.value) return
+
+  const now = new Date()
+  const diff = now.getTime() - siteStartDate.value.getTime()
+
+  const seconds = Math.floor(diff / 1000) % 60
+  const minutes = Math.floor(diff / (1000 * 60)) % 60
+  const hours = Math.floor(diff / (1000 * 60 * 60)) % 24
+
+  let years = now.getFullYear() - siteStartDate.value.getFullYear()
+  let months = now.getMonth() - siteStartDate.value.getMonth()
+  let days = now.getDate() - siteStartDate.value.getDate()
+
+  if (days < 0) {
+    months--
+    const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
+    days += lastMonth.getDate()
   }
-]
+  if (months < 0) {
+    years--
+    months += 12
+  }
+
+  runningTime.value = { years, months, days, hours, minutes, seconds }
+}
+
+// 站点统计数据
+const siteStats = ref({
+  userCount: 0,
+  documentCount: 0,
+  publicationCount: 0,
+  momentCount: 0
+})
+
+// 获取站点统计
+const fetchSiteStats = async () => {
+  try {
+    const res: any = await statsAPI.getOverview()
+    if (res.code === 200) {
+      siteStats.value = {
+        userCount: res.data.userCount || 0,
+        documentCount: res.data.documentCount || 0,
+        publicationCount: res.data.publicationCount || 0,
+        momentCount: res.data.momentCount || 0
+      }
+      // 获取建站日期
+      if (res.data.siteStartDate) {
+        siteStartDate.value = new Date(res.data.siteStartDate)
+        calcRunningTime()
+      }
+    }
+  } catch (e) {
+    console.error('获取站点统计失败', e)
+  }
+}
+
+// 公告数据
+const announcements = ref<Announcement[]>([])
+
+// 获取公告
+const fetchAnnouncements = async () => {
+  try {
+    const res: any = await announcementAPI.getHomeAnnouncements(5)
+    if (res.code === 200) {
+      announcements.value = res.data || []
+    }
+  } catch (e) {
+    console.error('获取公告失败', e)
+  }
+}
+
+// 格式化公告时间
+const formatAnnouncementTime = (dateStr: string) => {
+  const date = new Date(dateStr)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+
+  if (days === 0) return '今天'
+  if (days === 1) return '昨天'
+  if (days < 7) return `${days}天前`
+  if (days < 30) return `${Math.floor(days / 7)}周前`
+  if (days < 365) return `${Math.floor(days / 30)}个月前`
+  return `${Math.floor(days / 365)}年前`
+}
+
+// 随机推荐模块
+const randomModules = ref<typeof labModules>([])
+const isRefreshing = ref(false)
+const refreshRandom = () => {
+  isRefreshing.value = true
+  setTimeout(() => {
+    const shuffled = [...labModules, ...quickLinks].sort(() => Math.random() - 0.5)
+    randomModules.value = shuffled.slice(0, 4)
+    isRefreshing.value = false
+  }, 300)
+}
+
+// 定时器引用
+let runningTimeTimer: number | null = null
+
+onMounted(async () => {
+  refreshRandom()
+  // 先获取站点统计（包含建站日期）
+  await fetchSiteStats()
+  fetchAnnouncements()
+  // 每秒更新运行时间（显示实时秒数）
+  runningTimeTimer = window.setInterval(calcRunningTime, 1000)
+  // 触发入场动画
+  setTimeout(() => {
+    isLoaded.value = true
+  }, 100)
+})
+
+onUnmounted(() => {
+  if (runningTimeTimer) {
+    clearInterval(runningTimeTimer)
+  }
+})
 </script>
 
 <template>
   <!-- 首页 Banner -->
   <Swiper :data="swiperText" :src="layout.swiperImage"></Swiper>
 
-  <!-- 平台介绍 -->
-  <section class="intro-section">
-    <!-- 装饰性背景元素 -->
-    <div class="intro-bg-decor">
-      <div class="floating-shape shape-1"></div>
-      <div class="floating-shape shape-2"></div>
-      <div class="floating-shape shape-3"></div>
-    </div>
+  <!-- 主内容区：左右布局 -->
+  <div class="home-main" :class="{ 'is-loaded': isLoaded }">
+    <div class="home-container">
+      <!-- 左侧主内容 -->
+      <div class="home-left">
+        <!-- 核心功能 -->
+        <section class="card-section modules-section" :style="{ '--delay': '0.1s' }">
+          <div class="section-header">
+            <div class="section-title-wrapper">
+              <span class="section-icon">🚀</span>
+              <h2 class="section-title">核心功能</h2>
+            </div>
+            <span class="section-subtitle">探索实验室的各项服务</span>
+          </div>
+          <div class="modules-grid">
+            <RouterLink
+              v-for="(item, index) in labModules"
+              :key="item.name"
+              :to="item.url"
+              class="module-card"
+              :style="{ '--index': index, '--gradient': item.gradient }"
+            >
+              <div class="module-glow"></div>
+              <div class="module-icon-wrapper">
+                <span class="module-icon">{{ item.icon }}</span>
+              </div>
+              <div class="module-info">
+                <span class="module-name">{{ item.name }}</span>
+                <span class="module-desc">{{ item.desc }}</span>
+              </div>
+              <div class="module-arrow-wrapper">
+                <el-icon class="module-arrow"><ArrowRight /></el-icon>
+              </div>
+            </RouterLink>
+          </div>
+        </section>
 
-    <div class="intro-container">
-      <div class="intro-header">
-        <span class="section-badge">Laboratory Platform</span>
-        <h2 class="section-title">实验室协作平台</h2>
-        <p class="section-desc">一站式实验室管理与协作解决方案，连接过去与未来</p>
+        <!-- 快捷入口 -->
+        <section class="card-section quick-section" :style="{ '--delay': '0.2s' }">
+          <div class="section-header">
+            <div class="section-title-wrapper">
+              <span class="section-icon">⚡</span>
+              <h2 class="section-title">快捷入口</h2>
+            </div>
+            <span class="section-subtitle">常用功能一键直达</span>
+          </div>
+          <div class="quick-grid">
+            <RouterLink
+              v-for="item in quickLinks"
+              :key="item.name"
+              :to="item.url"
+              class="quick-item"
+            >
+              <span class="quick-icon">{{ item.icon }}</span>
+              <span class="quick-name">{{ item.name }}</span>
+            </RouterLink>
+          </div>
+        </section>
       </div>
 
-      <!-- 平台特色 -->
-      <div class="features-grid">
-        <div
-          class="feature-item"
-          v-for="(item, index) in features"
-          :key="item.title"
-          :style="{ animationDelay: `${index * 0.1}s` }"
-        >
-          <div class="feature-icon-wrapper">
-            <span class="feature-icon">{{ item.icon }}</span>
+      <!-- 右侧边栏 -->
+      <div class="home-right">
+        <!-- 站点信息卡片 -->
+        <div class="sidebar-card site-info-card" :style="{ '--delay': '0.15s' }">
+          <div class="card-header">
+            <span class="card-title">🔬 站点信息</span>
           </div>
-          <h3 class="feature-title">{{ item.title }}</h3>
-          <p class="feature-desc">{{ item.desc }}</p>
-          <div class="feature-line"></div>
+          <div class="running-time-display">
+            <div class="time-label">已稳定运行</div>
+            <div class="time-numbers">
+              <div class="time-block">
+                <span class="time-value">{{ runningTime.years }}</span>
+                <span class="time-unit">年</span>
+              </div>
+              <div class="time-block">
+                <span class="time-value">{{ runningTime.months }}</span>
+                <span class="time-unit">月</span>
+              </div>
+              <div class="time-block">
+                <span class="time-value">{{ runningTime.days }}</span>
+                <span class="time-unit">天</span>
+              </div>
+            </div>
+            <div class="time-seconds">
+              <span class="seconds-value">{{ String(runningTime.hours).padStart(2, '0') }}:{{ String(runningTime.minutes).padStart(2, '0') }}:{{ String(runningTime.seconds).padStart(2, '0') }}</span>
+            </div>
+          </div>
+          <div class="site-stats">
+            <div class="stat-item">
+              <span class="stat-icon">👥</span>
+              <div class="stat-content">
+                <span class="stat-value">{{ siteStats.userCount }}</span>
+                <span class="stat-label">实验室成员</span>
+              </div>
+            </div>
+            <div class="stat-item">
+              <span class="stat-icon">📄</span>
+              <div class="stat-content">
+                <span class="stat-value">{{ siteStats.documentCount }}</span>
+                <span class="stat-label">知识文档</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 公告卡片 -->
+        <div class="sidebar-card announcement-card" :style="{ '--delay': '0.25s' }">
+          <div class="card-header">
+            <span class="card-title">📢 公告</span>
+          </div>
+          <div class="announcement-list" v-if="announcements.length > 0">
+            <div
+              v-for="(item, index) in announcements"
+              :key="item.id"
+              class="announcement-item"
+              :class="{ 'is-top': item.isTop }"
+              :style="{ '--index': index }"
+            >
+              <span class="announcement-badge" v-if="item.isTop">置顶</span>
+              <span class="announcement-dot" v-else></span>
+              <span class="announcement-text">{{ item.content }}</span>
+              <span class="announcement-time" v-if="!item.isTop">{{ formatAnnouncementTime(item.createdAt) }}</span>
+            </div>
+          </div>
+          <div class="announcement-empty" v-else>
+            <span>暂无公告</span>
+          </div>
+        </div>
+
+        <!-- 随机推荐 -->
+        <div class="sidebar-card random-card" :style="{ '--delay': '0.35s' }">
+          <div class="card-header">
+            <span class="card-title">🎲 随机推荐</span>
+            <button class="refresh-btn" :class="{ 'is-spinning': isRefreshing }" @click="refreshRandom">
+              <el-icon><Refresh /></el-icon>
+              <span>换一批</span>
+            </button>
+          </div>
+          <div class="random-list" :class="{ 'is-refreshing': isRefreshing }">
+            <RouterLink
+              v-for="(item, index) in randomModules"
+              :key="item.name"
+              :to="item.url"
+              class="random-item"
+              :style="{ '--index': index }"
+            >
+              <span class="random-icon">{{ item.icon }}</span>
+              <span class="random-name">{{ item.name }}</span>
+              <el-icon class="random-arrow"><ArrowRight /></el-icon>
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- 友情提示 -->
+        <div class="sidebar-card tip-card" :style="{ '--delay': '0.45s' }">
+          <div class="tip-content">
+            <div class="tip-icon-wrapper">
+              <span class="tip-icon">💡</span>
+            </div>
+            <div class="tip-text-wrapper">
+              <p class="tip-text">让科研更有温度</p>
+              <p class="tip-text">让协作更加高效</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </section>
-
-  <!-- 功能模块 -->
-  <section class="modules-section">
-    <div class="modules-container">
-      <div class="section-header">
-        <span class="section-badge">Core Features</span>
-        <h2 class="section-title">核心功能</h2>
-      </div>
-
-      <div class="modules-grid">
-        <RouterLink
-          v-for="(item, index) in labModules"
-          :key="item.name"
-          :to="item.url"
-          class="module-card"
-          :style="{ animationDelay: `${index * 0.08}s` }"
-        >
-          <div class="module-glow" :style="{ background: item.gradient }"></div>
-          <div class="module-content">
-            <div class="module-icon" :style="{ background: item.gradient }">
-              <span>{{ item.icon }}</span>
-            </div>
-            <div class="module-info">
-              <h3 class="module-name">{{ item.name }}</h3>
-              <p class="module-desc">{{ item.desc }}</p>
-            </div>
-            <div class="module-arrow">
-              <el-icon><ArrowRight /></el-icon>
-            </div>
-          </div>
-        </RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <!-- 快捷入口 -->
-  <section class="quick-section">
-    <div class="quick-container">
-      <div class="section-header">
-        <span class="section-badge">Quick Access</span>
-        <h2 class="section-title">快捷入口</h2>
-      </div>
-
-      <div class="quick-grid">
-        <RouterLink
-          v-for="(item, index) in quickLinks"
-          :key="item.name"
-          :to="item.url"
-          class="quick-card"
-          :style="{ animationDelay: `${index * 0.06}s` }"
-        >
-          <div class="quick-icon-wrapper">
-            <span class="quick-icon">{{ item.icon }}</span>
-          </div>
-          <span class="quick-name">{{ item.name }}</span>
-          <div class="quick-hover-effect"></div>
-        </RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <!-- 底部装饰 -->
-  <section class="bottom-section">
-    <div class="bottom-container">
-      <div class="slogan-wrapper">
-        <div class="slogan-decoration left"></div>
-        <p class="slogan">让科研更有温度，让协作更加高效</p>
-        <div class="slogan-decoration right"></div>
-      </div>
-    </div>
-  </section>
+  </div>
 </template>
 
 <style scoped lang="scss">
 @import '@/styles/global.scss';
 
-// ==================== 动画定义 ====================
+// 入场动画关键帧
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -221,302 +348,173 @@ const features = [
   }
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
   }
-  50% {
-    transform: translateY(-20px) rotate(5deg);
-  }
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 0.4;
+  to {
+    opacity: 1;
     transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.05);
   }
 }
 
 @keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
-// ==================== 通用样式 ====================
-.section-badge {
-  display: inline-block;
-  padding: 6px 16px;
-  background: rgba($color, 0.1);
-  color: $color;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  border-radius: 20px;
-  margin-bottom: 16px;
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
-.section-title {
-  font-size: 32px;
-  font-weight: 700;
-  color: $textColor;
-  text-align: center;
-  margin-bottom: 12px;
-  letter-spacing: 2px;
-  transition: color $move;
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-.section-desc {
-  font-size: 16px;
-  color: #6b7280;
-  text-align: center;
-  margin-bottom: 0;
-  line-height: 1.8;
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
-.section-header {
-  text-align: center;
-  margin-bottom: 50px;
-}
-
-// ==================== 平台介绍区域 ====================
-.intro-section {
+// 主内容区
+.home-main {
+  padding: 40px 20px 80px;
+  background: #fafbfc;
+  min-height: calc(100vh - 400px);
   position: relative;
-  padding: 100px 20px;
-  background: linear-gradient(180deg, #fafbfc 0%, #fff 100%);
-  overflow: hidden;
 }
 
-.intro-bg-decor {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-
-  .floating-shape {
-    position: absolute;
-    border-radius: 50%;
-    background: linear-gradient(135deg, rgba($color, 0.08) 0%, rgba($color, 0.02) 100%);
-    animation: float 8s ease-in-out infinite;
-
-    &.shape-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      right: -100px;
-      animation-delay: 0s;
-    }
-
-    &.shape-2 {
-      width: 300px;
-      height: 300px;
-      bottom: -50px;
-      left: -50px;
-      animation-delay: -3s;
-    }
-
-    &.shape-3 {
-      width: 200px;
-      height: 200px;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      animation-delay: -5s;
-    }
-  }
-}
-
-.intro-container {
-  position: relative;
+.home-container {
+  display: flex;
+  gap: 28px;
   max-width: $w;
   margin: 0 auto;
-  z-index: 1;
-}
-
-.intro-header {
-  text-align: center;
-  margin-bottom: 60px;
-}
-
-// 特色功能网格
-.features-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-
-  @media (max-width: 1000px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.feature-item {
   position: relative;
-  text-align: center;
-  padding: 40px 24px 32px;
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba($borderColor, 0.5);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease-out both;
-  overflow: hidden;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: $color;
-    transform: scaleX(0);
-    transition: transform 0.4s ease;
+// 左侧主内容
+.home-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+// 右侧边栏
+.home-right {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// 通用卡片区块
+.card-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid $borderColor;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: box-shadow 0.3s ease;
+
+  .is-loaded & {
+    animation: fadeInUp 0.6s ease forwards;
+    animation-delay: var(--delay, 0s);
   }
 
   &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 40px rgba($color, 0.12);
-    border-color: rgba($color, 0.2);
-
-    &::before {
-      transform: scaleX(1);
-    }
-
-    .feature-icon-wrapper {
-      transform: scale(1.1);
-    }
-
-    .feature-line {
-      width: 60px;
-    }
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
   }
+}
 
-  .feature-icon-wrapper {
-    display: inline-flex;
+.section-header {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .section-title-wrapper {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 72px;
-    height: 72px;
-    background: linear-gradient(135deg, rgba($color, 0.1) 0%, rgba($color, 0.05) 100%);
-    border-radius: 20px;
-    margin-bottom: 20px;
-    transition: transform 0.4s ease;
+    gap: 8px;
+
+    .section-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: $textColor;
+      margin: 0;
+    }
   }
 
-  .feature-icon {
-    font-size: 36px;
-    line-height: 1;
-  }
-
-  .feature-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: $textColor;
-    margin-bottom: 12px;
-    transition: color $move;
-  }
-
-  .feature-desc {
-    font-size: 14px;
-    color: #6b7280;
-    line-height: 1.7;
-    margin-bottom: 20px;
-  }
-
-  .feature-line {
-    width: 40px;
-    height: 3px;
-    background: $color;
-    border-radius: 2px;
-    margin: 0 auto;
-    transition: width 0.4s ease;
+  .section-subtitle {
+    font-size: 13px;
+    color: #999;
   }
 }
 
-// ==================== 功能模块区域 ====================
-.modules-section {
-  padding: 100px 20px;
-  background: #fff;
-}
-
-.modules-container {
-  max-width: $w;
-  margin: 0 auto;
-}
-
+// 功能模块网格 - 增强卡片效果
 .modules-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-
-  @media (max-width: 800px) {
-    grid-template-columns: 1fr;
-  }
+  gap: 18px;
 }
 
 .module-card {
   position: relative;
-  display: block;
-  padding: 28px;
-  background: #fff;
-  border: 1px solid $borderColor;
-  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: #fafbfc;
+  border: 1px solid transparent;
+  border-radius: 12px;
   text-decoration: none;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease-out both;
+  transition: all 0.3s ease;
   overflow: hidden;
 
+  // 光晕效果
   .module-glow {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
+    right: 0;
+    bottom: 0;
+    background: var(--gradient);
     opacity: 0;
-    transition: opacity 0.4s ease;
-    filter: blur(40px);
-    transform: scale(0.8);
-  }
-
-  .module-content {
-    position: relative;
-    display: flex;
-    align-items: center;
-    z-index: 1;
+    transition: opacity 0.3s ease;
+    border-radius: 12px;
   }
 
   &:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: transparent;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    border-color: rgba(83, 157, 253, 0.2);
 
     .module-glow {
-      opacity: 0.15;
+      opacity: 0.06;
     }
 
-    .module-arrow {
+    .module-icon-wrapper {
+      transform: scale(1.05);
+    }
+
+    .module-arrow-wrapper {
       opacity: 1;
       transform: translateX(0);
-    }
-
-    .module-icon {
-      transform: scale(1.1) rotate(5deg);
-
-      span {
-        animation: pulse 1s ease infinite;
-      }
     }
 
     .module-name {
@@ -524,131 +522,98 @@ const features = [
     }
   }
 
-  .module-icon {
+  .module-icon-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 18px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: transform 0.3s ease;
     flex-shrink: 0;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 
-    span {
-      font-size: 28px;
+    .module-icon {
+      font-size: 26px;
       line-height: 1;
     }
   }
 
   .module-info {
+    position: relative;
+    z-index: 1;
     flex: 1;
-    margin-left: 20px;
+    min-width: 0;
 
     .module-name {
-      font-size: 18px;
+      display: block;
+      font-size: 15px;
       font-weight: 600;
       color: $textColor;
-      margin-bottom: 6px;
-      transition: color $move;
+      margin-bottom: 4px;
+      transition: color 0.3s ease;
     }
 
     .module-desc {
-      font-size: 14px;
-      color: #9ca3af;
-      margin: 0;
-      line-height: 1.5;
+      display: block;
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
     }
   }
 
-  .module-arrow {
+  .module-arrow-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: rgba($color, 0.1);
-    border-radius: 10px;
+    background: rgba(83, 157, 253, 0.1);
+    border-radius: 6px;
     opacity: 0;
-    transform: translateX(-10px);
-    transition: all 0.4s ease;
-    color: $color;
-    font-size: 18px;
+    transform: translateX(-8px);
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+
+    .module-arrow {
+      color: $color;
+      font-size: 13px;
+    }
   }
 }
 
-// ==================== 快捷入口区域 ====================
-.quick-section {
-  padding: 100px 20px;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent 0%, $borderColor 50%, transparent 100%);
-  }
-}
-
-.quick-container {
-  max-width: $w;
-  margin: 0 auto;
-}
-
+// 快捷入口 - 更有趣的交互
 .quick-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 500px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 
-.quick-card {
-  position: relative;
+.quick-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 32px 16px;
-  background: #fff;
-  border-radius: 20px;
+  gap: 8px;
+  padding: 20px 12px;
+  background: #fafbfc;
+  border-radius: 12px;
   text-decoration: none;
-  border: 1px solid transparent;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease-out both;
-  overflow: hidden;
-
-  .quick-hover-effect {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba($color, 0.05) 0%, rgba($color, 0.02) 100%);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-  }
+  transition: all 0.3s ease;
 
   &:hover {
-    transform: translateY(-8px);
-    border-color: rgba($color, 0.2);
-    box-shadow: 0 20px 40px rgba($color, 0.12);
+    transform: translateY(-2px);
+    background: rgba(83, 157, 253, 0.08);
 
-    .quick-hover-effect {
-      opacity: 1;
-    }
-
-    .quick-icon-wrapper {
-      transform: scale(1.15) rotate(-5deg);
+    .quick-icon {
+      transform: scale(1.1);
     }
 
     .quick-name {
@@ -656,169 +621,465 @@ const features = [
     }
   }
 
-  .quick-icon-wrapper {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 56px;
-    height: 56px;
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-    border-radius: 16px;
-    margin-bottom: 14px;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
   .quick-icon {
     font-size: 28px;
     line-height: 1;
+    transition: transform 0.3s ease;
   }
 
   .quick-name {
-    position: relative;
-    z-index: 1;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13px;
     color: $textColor;
-    transition: color $move;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    text-align: center;
   }
 }
 
-// ==================== 底部区域 ====================
-.bottom-section {
-  padding: 80px 20px;
+// 侧边栏卡片
+.sidebar-card {
   background: #fff;
-}
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid $borderColor;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.3s ease;
 
-.bottom-container {
-  max-width: $w;
-  margin: 0 auto;
-}
+  .is-loaded & {
+    animation: fadeInUp 0.6s ease forwards;
+    animation-delay: var(--delay, 0s);
+  }
 
-.slogan-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
 
-  .slogan-decoration {
-    width: 60px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent 0%, $color 100%);
-    border-radius: 1px;
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed $borderColor;
 
-    &.right {
-      background: linear-gradient(90deg, $color 0%, transparent 100%);
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: $textColor;
+    }
+
+    .refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: $color;
+      background: rgba(83, 157, 253, 0.08);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+
+      .el-icon {
+        font-size: 13px;
+        transition: transform 0.3s ease;
+      }
+
+      &.is-spinning .el-icon {
+        animation: spin 0.6s ease;
+      }
+
+      &:hover {
+        background: rgba(83, 157, 253, 0.15);
+      }
     }
   }
 }
 
-.slogan {
-  font-size: 22px;
-  color: $textColor;
-  font-weight: 500;
-  margin: 0;
-  letter-spacing: 2px;
+// 站点信息卡片 - 运行时间显示增强
+.site-info-card {
+  background: #fff;
+  overflow: hidden;
   position: relative;
+}
 
-  &::before {
-    content: '🌈';
-    margin-right: 12px;
+.running-time-display {
+  text-align: center;
+  padding: 16px 0 20px;
+  position: relative;
+  z-index: 1;
+
+  .time-label {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  .time-numbers {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+
+    .time-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 48px;
+      padding: 8px 12px;
+      background: #f5f7fa;
+      border-radius: 12px;
+
+      .time-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: $textColor;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .time-unit {
+        font-size: 11px;
+        color: #888;
+        margin-top: 2px;
+      }
+    }
+  }
+
+  .time-seconds {
+    .seconds-value {
+      font-size: 14px;
+      color: #999;
+      font-family: 'SF Mono', 'Menlo', 'Monaco', monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+    }
   }
 }
 
-// ==================== 移动端适配 ====================
-@media (max-width: 768px) {
-  .section-title {
-    font-size: 24px;
-  }
+.site-stats {
+  display: flex;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid $borderColor;
 
-  .section-badge {
-    font-size: 11px;
-    padding: 4px 12px;
-  }
+  .stat-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background: #f5f7fa;
+    border-radius: 10px;
 
-  .intro-section {
-    padding: 60px 16px;
-  }
-
-  .intro-header {
-    margin-bottom: 40px;
-  }
-
-  .feature-item {
-    padding: 28px 18px 24px;
-
-    .feature-icon-wrapper {
-      width: 60px;
-      height: 60px;
-    }
-
-    .feature-icon {
-      font-size: 28px;
-    }
-
-    .feature-title {
+    .stat-icon {
       font-size: 16px;
+      line-height: 1;
     }
 
-    .feature-desc {
+    .stat-content {
+      display: flex;
+      flex-direction: column;
+
+      .stat-value {
+        font-size: 15px;
+        font-weight: 600;
+        color: $textColor;
+        line-height: 1.2;
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: #999;
+        margin-top: 2px;
+      }
+    }
+  }
+}
+
+// 公告列表 - 增强样式
+.announcement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .announcement-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.01);
+    border-radius: 10px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(83, 157, 253, 0.04);
+    }
+
+    &.is-top {
+      background: linear-gradient(135deg, rgba(83, 157, 253, 0.06) 0%, rgba(83, 157, 253, 0.02) 100%);
+      border: 1px solid rgba(83, 157, 253, 0.1);
+    }
+
+    .announcement-badge {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, $color 0%, #7bb8ff 100%);
+      border-radius: 10px;
+      margin-top: 1px;
+    }
+
+    .announcement-dot {
+      width: 6px;
+      height: 6px;
+      background: $color;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+      opacity: 0.6;
+    }
+
+    .announcement-text {
+      flex: 1;
       font-size: 13px;
+      color: $textColor;
+      line-height: 1.5;
+    }
+
+    .announcement-time {
+      font-size: 11px;
+      color: #bbb;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   }
+}
 
-  .modules-section {
-    padding: 60px 16px;
+.announcement-empty {
+  text-align: center;
+  padding: 20px 0;
+  color: #999;
+  font-size: 13px;
+}
+
+// 随机推荐
+.random-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  transition: opacity 0.3s ease;
+
+  &.is-refreshing {
+    opacity: 0.5;
   }
 
-  .section-header {
-    margin-bottom: 30px;
+  .random-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #fafbfc;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: rgba(83, 157, 253, 0.08);
+
+      .random-name {
+        color: $color;
+      }
+
+      .random-arrow {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .random-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .random-name {
+      flex: 1;
+      font-size: 13px;
+      color: $textColor;
+      transition: color 0.3s ease;
+    }
+
+    .random-arrow {
+      font-size: 12px;
+      color: $color;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: all 0.3s ease;
+    }
+  }
+}
+
+// 提示卡片
+.tip-card {
+  background: rgba(83, 157, 253, 0.05);
+  border-color: rgba(83, 157, 253, 0.12);
+
+  .tip-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .tip-icon-wrapper {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      border-radius: 10px;
+      flex-shrink: 0;
+
+      .tip-icon {
+        font-size: 22px;
+        line-height: 1;
+      }
+    }
+
+    .tip-text-wrapper {
+      flex: 1;
+
+      .tip-text {
+        margin: 0;
+        font-size: 13px;
+        color: #666;
+        line-height: 1.6;
+
+        &:first-child {
+          color: $color;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+}
+
+// 响应式
+@media (max-width: 1100px) {
+  .home-right {
+    width: 280px;
   }
 
   .module-card {
-    padding: 20px;
+    padding: 16px;
 
-    .module-icon {
-      width: 52px;
-      height: 52px;
+    .module-icon-wrapper {
+      width: 44px;
+      height: 44px;
 
-      span {
+      .module-icon {
         font-size: 24px;
+      }
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .home-container {
+    flex-direction: column;
+  }
+
+  .home-right {
+    width: 100%;
+  }
+
+  .modules-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .site-stats {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-main {
+    padding: 20px 12px 100px;
+  }
+
+  .home-container {
+    gap: 20px;
+  }
+
+  .home-left {
+    gap: 20px;
+  }
+
+  .card-section {
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .sidebar-card {
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .modules-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .module-card {
+    padding: 14px;
+    gap: 12px;
+
+    .module-icon-wrapper {
+      width: 40px;
+      height: 40px;
+
+      .module-icon {
+        font-size: 22px;
       }
     }
 
     .module-info {
-      margin-left: 14px;
-
       .module-name {
-        font-size: 16px;
+        font-size: 14px;
       }
 
       .module-desc {
-        font-size: 13px;
+        font-size: 12px;
       }
     }
 
-    .module-arrow {
+    .module-arrow-wrapper {
       display: none;
     }
   }
 
-  .quick-section {
-    padding: 60px 16px;
+  .quick-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
   }
 
-  .quick-card {
-    padding: 24px 12px;
-
-    .quick-icon-wrapper {
-      width: 48px;
-      height: 48px;
-    }
+  .quick-item {
+    padding: 16px 10px;
+    gap: 8px;
 
     .quick-icon {
-      font-size: 24px;
+      font-size: 26px;
     }
 
     .quick-name {
@@ -826,183 +1087,228 @@ const features = [
     }
   }
 
-  .bottom-section {
-    padding: 50px 16px 100px;
+  .running-time-display {
+    padding: 12px 0 16px;
+
+    .time-numbers {
+      gap: 6px;
+
+      .time-block {
+        min-width: 40px;
+        padding: 6px 8px;
+
+        .time-value {
+          font-size: 20px;
+        }
+
+        .time-unit {
+          font-size: 10px;
+        }
+      }
+    }
+
+    .time-seconds .seconds-value {
+      font-size: 12px;
+    }
   }
 
-  .slogan-wrapper {
-    flex-direction: column;
-    gap: 16px;
+  .site-stats {
+    gap: 8px;
+    padding-top: 12px;
 
-    .slogan-decoration {
-      width: 40px;
+    .stat-item {
+      padding: 10px;
+      gap: 8px;
 
-      &.left {
-        background: linear-gradient(180deg, transparent 0%, $color 100%);
-        width: 2px;
-        height: 30px;
+      .stat-icon {
+        font-size: 16px;
       }
 
-      &.right {
-        background: linear-gradient(180deg, $color 0%, transparent 100%);
-        width: 2px;
-        height: 30px;
+      .stat-content {
+        .stat-value {
+          font-size: 14px;
+        }
+
+        .stat-label {
+          font-size: 10px;
+        }
       }
     }
   }
 
-  .slogan {
-    font-size: 18px;
-    text-align: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .section-title {
-    font-size: 20px;
-  }
-
-  .intro-section {
-    padding: 40px 12px;
-  }
-
-  .features-grid {
-    gap: 16px;
-  }
-
-  .feature-item {
-    padding: 24px 14px 20px;
-  }
-
-  .modules-section,
-  .quick-section {
-    padding: 40px 12px;
-  }
-
-  .quick-grid {
+  .announcement-list {
     gap: 10px;
+
+    .announcement-item {
+      padding: 8px 10px;
+      gap: 8px;
+
+      .announcement-text {
+        font-size: 12px;
+      }
+
+      .announcement-time {
+        font-size: 10px;
+      }
+    }
   }
 
-  .quick-card {
-    padding: 18px 8px;
-    border-radius: 14px;
+  .random-list {
+    gap: 8px;
 
-    .quick-icon-wrapper {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      margin-bottom: 10px;
+    .random-item {
+      padding: 10px 12px;
+
+      .random-icon {
+        font-size: 18px;
+      }
+
+      .random-name {
+        font-size: 12px;
+      }
+
+      .random-arrow {
+        display: none;
+      }
+    }
+  }
+
+  .tip-card {
+    padding: 16px;
+
+    .tip-content {
+      gap: 12px;
+
+      .tip-icon-wrapper {
+        width: 40px;
+        height: 40px;
+
+        .tip-icon {
+          font-size: 20px;
+        }
+      }
+
+      .tip-text-wrapper .tip-text {
+        font-size: 13px;
+      }
+    }
+  }
+
+  .section-header {
+    margin-bottom: 16px;
+
+    .section-title-wrapper {
+      gap: 8px;
+
+      .section-icon {
+        font-size: 18px;
+      }
+
+      .section-title {
+        font-size: 16px;
+      }
     }
 
-    .quick-icon {
-      font-size: 20px;
+    .section-subtitle {
+      font-size: 12px;
+    }
+  }
+
+  .card-header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+
+    .card-title {
+      font-size: 14px;
     }
 
-    .quick-name {
+    .refresh-btn {
+      padding: 4px 10px;
       font-size: 11px;
     }
   }
+}
 
-  .bottom-section {
-    padding: 40px 12px 90px;
+@media (max-width: 400px) {
+  .quick-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  .slogan {
-    font-size: 16px;
-    letter-spacing: 1px;
+  .random-list {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 375px) {
-  .section-title {
-    font-size: 18px;
+// 暗色模式
+:global(.dark) {
+  .home-main {
+    background: #0f172a;
   }
 
-  .feature-item .feature-title {
-    font-size: 14px;
+  .card-section,
+  .sidebar-card {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
   }
 
-  .module-card {
-    padding: 16px;
+  .module-card,
+  .quick-item,
+  .random-item {
+    background: rgba(255, 255, 255, 0.03);
 
-    .module-icon {
-      width: 46px;
-      height: 46px;
+    &:hover {
+      background: rgba(83, 157, 253, 0.1);
+    }
+  }
 
-      span {
-        font-size: 20px;
+  .module-icon-wrapper {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .site-info-card {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .running-time-display .time-numbers .time-block {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .site-stats .stat-item {
+    background: rgba(255, 255, 255, 0.03);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  .tip-card {
+    background: rgba(83, 157, 253, 0.08);
+    border-color: rgba(83, 157, 253, 0.15);
+
+    .tip-icon-wrapper {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tip-text {
+      color: #aaa;
+
+      &:first-child {
+        color: #7bb8ff;
       }
     }
-
-    .module-info .module-name {
-      font-size: 14px;
-    }
-  }
-}
-
-// ==================== 暗色模式适配 ====================
-:global(.dark) {
-  .intro-section {
-    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
   }
 
-  .intro-bg-decor .floating-shape {
-    background: linear-gradient(135deg, rgba($color, 0.15) 0%, rgba($color, 0.05) 100%);
-  }
-
-  .feature-item {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.08);
+  .announcement-item {
+    background: rgba(255, 255, 255, 0.02);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba($color, 0.3);
+      background: rgba(83, 157, 253, 0.06);
     }
 
-    .feature-icon-wrapper {
-      background: linear-gradient(135deg, rgba($color, 0.2) 0%, rgba($color, 0.1) 100%);
+    &.is-top {
+      background: rgba(83, 157, 253, 0.08);
+      border-color: rgba(83, 157, 253, 0.15);
     }
-
-    .feature-desc {
-      color: #9ca3af;
-    }
-  }
-
-  .modules-section {
-    background: #0f172a;
-  }
-
-  .module-card {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.08);
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
-  }
-
-  .quick-section {
-    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-
-    &::before {
-      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
-    }
-  }
-
-  .quick-card {
-    background: rgba(255, 255, 255, 0.03);
-
-    &:hover {
-      border-color: rgba($color, 0.3);
-    }
-
-    .quick-icon-wrapper {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
-    }
-  }
-
-  .bottom-section {
-    background: #0f172a;
   }
 }
 </style>
