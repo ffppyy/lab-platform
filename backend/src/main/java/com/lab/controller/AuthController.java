@@ -187,6 +187,7 @@ public class AuthController {
         data.put("realName", userInfo.getRealName());
         data.put("nickname", userInfo.getNickname());
         data.put("status", userInfo.getStatus());
+        data.put("role", userInfo.getRole());
         data.put("lastLoginTime", userInfo.getLastLoginTime());
         data.put("lastLoginIp", userInfo.getLastLoginIp());
         data.put("createdAt", userInfo.getCreatedAt());

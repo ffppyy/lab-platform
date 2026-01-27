@@ -37,6 +37,10 @@ public class ConfigController {
             Map<String, Object> allConfig = readConfig();
             @SuppressWarnings("unchecked")
             Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
+            // 确保有playlist字段
+            if (!musicConfig.containsKey("playlist")) {
+                musicConfig.put("playlist", new java.util.ArrayList<>());
+            }
             return Result.success(musicConfig);
         } catch (Exception e) {
             return Result.success(new HashMap<>());
@@ -56,6 +60,51 @@ public class ConfigController {
             return Result.success("保存成功", null);
         } catch (Exception e) {
             return Result.error("保存失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 添加歌曲到播放列表
+     */
+    @ApiOperation("添加歌曲")
+    @PostMapping("/music/add")
+    @SuppressWarnings("unchecked")
+    public Result<Void> addMusic(@RequestBody Map<String, Object> music) {
+        try {
+            Map<String, Object> allConfig = readConfig();
+            Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
+            java.util.List<Map<String, Object>> playlist = (java.util.List<Map<String, Object>>) musicConfig.getOrDefault("playlist", new java.util.ArrayList<>());
+            playlist.add(music);
+            musicConfig.put("playlist", playlist);
+            allConfig.put("music", musicConfig);
+            writeConfig(allConfig);
+            return Result.success("添加成功", null);
+        } catch (Exception e) {
+            return Result.error("添加失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 删除歌曲
+     */
+    @ApiOperation("删除歌曲")
+    @DeleteMapping("/music/{index}")
+    @SuppressWarnings("unchecked")
+    public Result<Void> removeMusic(@PathVariable int index) {
+        try {
+            Map<String, Object> allConfig = readConfig();
+            Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
+            java.util.List<Map<String, Object>> playlist = (java.util.List<Map<String, Object>>) musicConfig.getOrDefault("playlist", new java.util.ArrayList<>());
+            if (index >= 0 && index < playlist.size()) {
+                playlist.remove(index);
+                musicConfig.put("playlist", playlist);
+                allConfig.put("music", musicConfig);
+                writeConfig(allConfig);
+                return Result.success("删除成功", null);
+            }
+            return Result.error("索引无效");
+        } catch (Exception e) {
+            return Result.error("删除失败: " + e.getMessage());
         }
     }
 

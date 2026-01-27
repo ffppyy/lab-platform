@@ -34,6 +34,8 @@ import java.util.UUID;
 @CrossOrigin
 public class FileController {
 
+    private final com.lab.service.CosService cosService;
+
     @Value("${file.upload-path:./uploads/}")
     private String uploadPath;
 
@@ -140,6 +142,47 @@ public class FileController {
             return filename.substring(lastDotIndex);
         }
         return ".jpg"; // 默认扩展名
+    }
+
+    /**
+     * 上传游戏封面到COS
+     */
+    @ApiOperation(value = "上传游戏封面")
+    @PostMapping("/upload/game-cover")
+    public Result<Map<String, String>> uploadGameCover(@RequestParam("file") MultipartFile file) {
+        log.info("开始上传游戏封面: 原始文件名={}, 大小={}", file.getOriginalFilename(), file.getSize());
+
+        // 验证文件
+        if (file.isEmpty()) {
+            return Result.error("请选择文件");
+        }
+
+        // 验证文件类型
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            return Result.error("只支持图片文件");
+        }
+
+        // 验证文件大小（10MB）
+        if (file.getSize() > 10 * 1024 * 1024) {
+            return Result.error("文件大小不能超过10MB");
+        }
+
+        try {
+            // 上传到COS
+            String[] urls = cosService.uploadImage(file, "game-covers");
+            String fileUrl = urls[0];
+
+            Map<String, String> data = new HashMap<>();
+            data.put("url", fileUrl);
+            data.put("thumbnail", urls[1]);
+
+            log.info("游戏封面上传成功: {}", fileUrl);
+            return Result.success("上传成功", data);
+        } catch (Exception e) {
+            log.error("游戏封面上传失败", e);
+            return Result.error("上传失败: " + e.getMessage());
+        }
     }
 
     /**

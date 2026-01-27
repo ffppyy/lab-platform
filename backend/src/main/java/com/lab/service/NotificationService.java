@@ -242,4 +242,31 @@ public class NotificationService extends ServiceImpl<NotificationMapper, Notific
                 return senderName + " 回复了你的内容";
         }
     }
+
+    /**
+     * 给所有用户发送更新日志通知
+     */
+    public void sendChangelogNotificationToAll(String version, String title, Long changelogId) {
+        // 获取所有用户
+        List<User> allUsers = userService.list();
+
+        for (User user : allUsers) {
+            Notification notification = new Notification();
+            notification.setUserId(user.getId());
+            notification.setType("changelog");
+            notification.setContent(String.format("系统已更新至 %s：%s", version, title));
+            notification.setSenderId(null); // 系统消息
+            notification.setSenderName("系统更新");
+            notification.setSenderAvatar(null);
+            notification.setSourceType("changelog");
+            notification.setSourceId(changelogId);
+            notification.setSourceContent(version + " - " + title);
+            notification.setIsRead(false);
+            notification.setCreatedAt(LocalDateTime.now());
+
+            save(notification);
+        }
+
+        log.info("发送更新日志通知: 版本={}, 标题={}, 通知用户数={}", version, title, allUsers.size());
+    }
 }
