@@ -24,9 +24,9 @@ public class WeatherService {
     @Value("${weather.amap.key:}")
     private String amapKey;
 
-    // 简单的缓存，避免频繁调用 API（缓存10分钟）
+    // 简单的缓存，避免频繁调用 API（缓存24小时）
     private final Map<String, CacheEntry> cache = new ConcurrentHashMap<>();
-    private static final long CACHE_DURATION = 10 * 60 * 1000; // 10分钟
+    private static final long CACHE_DURATION = 24 * 60 * 60 * 1000; // 24小时
 
     /**
      * 根据 IP 地址获取天气信息
