@@ -1,5 +1,6 @@
 package com.lab.ai.service;
 
+import com.lab.ai.config.UserModelFactory;
 import com.lab.ai.dto.AgentDTO;
 import com.lab.ai.service.TempFileService.FileInfo;
 import com.lab.ai.rag.EmbeddingService;
@@ -12,13 +13,14 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.StreamingResponseHandler;
 import dev.langchain4j.model.output.Response;
 import dev.langchain4j.model.chat.StreamingChatLanguageModel;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,13 +36,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AgentService {
 
-    private final StreamingChatLanguageModel streamingChatLanguageModel;
-    private final ChatLanguageModel chatLanguageModel;
     private final StreamingEmitterService emitterService;
     private final TempFileService tempFileService;
     private final SupabaseVectorSearchService vectorSearchService;
     private final SupabaseVectorService vectorService;
     private final EmbeddingService embeddingService;
+    private final UserModelFactory userModelFactory;
 
     /**
      * 会话存储: sessionId -> SessionContext
@@ -77,9 +78,9 @@ public class AgentService {
                 switch (intent) {
                     case "CODE_IMPROVEMENT" ->
                         handleCodeImprovement(emitter, sessionId, request.getMessage(), files, userId);
-                    case "CODE_ANALYSIS" -> handleCodeAnalysis(emitter, request.getMessage(), files);
-                    case "QA" -> handleQuestionAnswer(emitter, request.getMessage(), files);
-                    default -> handleQuestionAnswer(emitter, request.getMessage(), files);
+                    case "CODE_ANALYSIS" -> handleCodeAnalysis(emitter, request.getMessage(), files, userId);
+                    case "QA" -> handleQuestionAnswer(emitter, request.getMessage(), files, userId);
+                    default -> handleQuestionAnswer(emitter, request.getMessage(), files, userId);
                 }
 
             } catch (Exception e) {
@@ -114,7 +115,17 @@ public class AgentService {
             !files.isEmpty() ? "用户上传了 " + files.size() + " 个代码文件" : "用户没有上传代码文件");
 
         try {
-            String result = chatLanguageModel.generate(intentPrompt);
+            // 使用默认模型进行意图识别（不需要用户配置）
+            dev.langchain4j.model.chat.ChatLanguageModel intentModel =
+                dev.langchain4j.model.openai.OpenAiChatModel.builder()
+                    .baseUrl("https://open.bigmodel.cn/api/paas/v4")
+                    .apiKey("37463272651f4b00aed07186e10feccb.y7cSMnk0aI5HAfM8")
+                    .modelName("glm-4-flash")
+                    .timeout(Duration.ofSeconds(30))
+                    .maxTokens(50)
+                    .build();
+
+            String result = intentModel.generate(intentPrompt);
             String intent = result.trim().toUpperCase();
 
             // 验证返回的意图是否有效
@@ -179,7 +190,7 @@ public class AgentService {
             emitterService.sendStepComplete(emitter, "search_papers", "论文搜索完成");
 
             // 直接改进代码
-            generateCodeImprovementWithoutPapers(emitter, message, files);
+            generateCodeImprovementWithoutPapers(emitter, message, files, userId);
         } else {
             emitterService.sendStepMessage(emitter, "找到 " + papers.size() + " 篇相关论文");
             emitterService.sendStepComplete(emitter, "search_papers", "论文搜索完成");
@@ -290,7 +301,7 @@ public class AgentService {
         AtomicReference<String> fullResult = new AtomicReference<>("");
 
         try {
-            streamingChatLanguageModel.generate(
+            getStreamingModelForUser(context.getUserId()).generate(
                 List.of(UserMessage.from(prompt)),
                 new StreamingResponseHandler<AiMessage>() {
                     @Override
@@ -339,7 +350,8 @@ public class AgentService {
      */
     private void generateCodeImprovementWithoutPapers(SseEmitter emitter,
                                                      String message,
-                                                     List<FileInfo> files) {
+                                                     List<FileInfo> files,
+                                                     Long userId) {
         StringBuilder userCode = new StringBuilder();
         for (FileInfo file : files) {
             userCode.append("\n==== 文件: ").append(file.getOriginalName()).append(" ====\n");
@@ -370,7 +382,7 @@ public class AgentService {
 
         AtomicReference<String> fullResult = new AtomicReference<>("");
 
-        streamingChatLanguageModel.generate(
+        getStreamingModelForUser(userId).generate(
             List.of(UserMessage.from(prompt)),
             new StreamingResponseHandler<AiMessage>() {
                 @Override
@@ -406,7 +418,7 @@ public class AgentService {
     /**
      * 处理代码分析
      */
-    private void handleCodeAnalysis(SseEmitter emitter, String message, List<FileInfo> files) {
+    private void handleCodeAnalysis(SseEmitter emitter, String message, List<FileInfo> files, Long userId) {
         emitterService.sendStepStart(emitter, "analyze_code", "正在分析代码...");
 
         StringBuilder allCode = new StringBuilder();
@@ -442,7 +454,7 @@ public class AgentService {
 
         AtomicReference<String> fullResult = new AtomicReference<>("");
 
-        streamingChatLanguageModel.generate(
+        getStreamingModelForUser(userId).generate(
             List.of(UserMessage.from(prompt)),
             new StreamingResponseHandler<AiMessage>() {
                 @Override
@@ -478,7 +490,7 @@ public class AgentService {
     /**
      * 处理问答
      */
-    private void handleQuestionAnswer(SseEmitter emitter, String message, List<FileInfo> files) {
+    private void handleQuestionAnswer(SseEmitter emitter, String message, List<FileInfo> files, Long userId) {
         emitterService.sendStepStart(emitter, "search_knowledge", "正在检索相关知识...");
 
         // 检索论文
@@ -524,7 +536,7 @@ public class AgentService {
 
         AtomicReference<String> fullAnswer = new AtomicReference<>("");
 
-        streamingChatLanguageModel.generate(
+        getStreamingModelForUser(userId).generate(
             List.of(UserMessage.from(prompt)),
             new StreamingResponseHandler<AiMessage>() {
                 @Override
@@ -711,6 +723,23 @@ public class AgentService {
             paper.getMethodName() != null ? paper.getMethodName() : "未命名",
             paper.getMethodDescription() != null ? paper.getMethodDescription() : "无描述",
             !referenceCode.isEmpty() ? referenceCode : "【提示】该论文暂无关联代码，请根据论文的【核心方法描述】中的技术思路，用代码实现该方法来改进用户代码。");
+    }
+
+    /**
+     * 为用户创建流式 ChatLanguageModel
+     * 根据用户配置动态创建模型
+     */
+    private StreamingChatLanguageModel getStreamingModelForUser(Long userId) {
+        UserModelFactory.ModelConfig config = userModelFactory.createStreamingModelConfigForUser(userId);
+
+        return OpenAiStreamingChatModel.builder()
+                .baseUrl(config.baseUrl())
+                .apiKey(config.apiKey())
+                .modelName(config.modelName())
+                .temperature(config.temperature())
+                .maxTokens(config.maxTokens())
+                .timeout(Duration.ofSeconds(300))
+                .build();
     }
 
     /**
