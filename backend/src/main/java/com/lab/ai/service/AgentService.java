@@ -311,6 +311,9 @@ public class AgentService {
                         data.put("hasReferenceCode", !relatedCodes.isEmpty());
                         emitterService.sendDone(emitter, data);
 
+                        // 清理用户上传的临时文件
+                        cleanupUserFiles(context);
+
                         // 清理会话（在流式输出完成后）
                         sessions.remove(sessionId);
                     }
@@ -319,6 +322,8 @@ public class AgentService {
                     public void onError(Throwable error) {
                         log.error("代码改进生成失败", error);
                         emitterService.sendError(emitter, "生成失败: " + error.getMessage());
+                        // 清理用户上传的临时文件
+                        cleanupUserFiles(context);
                     }
                 }
             );
@@ -382,12 +387,17 @@ public class AgentService {
                     Map<String, Object> data = new HashMap<>();
                     data.put("result", fullResult.get());
                     emitterService.sendDone(emitter, data);
+
+                    // 清理用户上传的临时文件
+                    cleanupUserFilesDirectly(files);
                 }
 
                 @Override
                 public void onError(Throwable error) {
                     log.error("代码改进生成失败", error);
                     emitterService.sendError(emitter, "生成失败: " + error.getMessage());
+                    // 清理用户上传的临时文件
+                    cleanupUserFilesDirectly(files);
                 }
             }
         );
@@ -449,12 +459,17 @@ public class AgentService {
                     Map<String, Object> data = new HashMap<>();
                     data.put("result", fullResult.get());
                     emitterService.sendDone(emitter, data);
+
+                    // 清理用户上传的临时文件
+                    cleanupUserFilesDirectly(files);
                 }
 
                 @Override
                 public void onError(Throwable error) {
                     log.error("代码分析失败", error);
                     emitterService.sendError(emitter, "分析失败: " + error.getMessage());
+                    // 清理用户上传的临时文件
+                    cleanupUserFilesDirectly(files);
                 }
             }
         );
@@ -576,6 +591,36 @@ public class AgentService {
         }
 
         return summary.toString();
+    }
+
+    /**
+     * 清理用户上传的临时文件
+     */
+    private void cleanupUserFiles(SessionContext context) {
+        if (context == null || context.getFiles() == null) {
+            return;
+        }
+        for (FileInfo file : context.getFiles()) {
+            if (file.getFileId() != null) {
+                tempFileService.deleteFile(file.getFileId());
+                log.info("已清理临时文件: {}", file.getOriginalName());
+            }
+        }
+    }
+
+    /**
+     * 清理用户上传的临时文件（直接传入文件列表）
+     */
+    private void cleanupUserFilesDirectly(List<FileInfo> files) {
+        if (files == null || files.isEmpty()) {
+            return;
+        }
+        for (FileInfo file : files) {
+            if (file.getFileId() != null) {
+                tempFileService.deleteFile(file.getFileId());
+                log.info("已清理临时文件: {}", file.getOriginalName());
+            }
+        }
     }
 
     private String buildSearchQuery(String message, List<FileInfo> files, String codeSummary) {
