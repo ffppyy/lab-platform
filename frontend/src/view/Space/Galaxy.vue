@@ -2644,6 +2644,58 @@ const getExplorerSatelliteStyle = (index: number, total: number): Record<string,
     }
   }
 
+  // 星球移动端适配
+  .planet-wrapper {
+    // 调整星球位置，确保完整显示
+    &:nth-child(1) {
+      top: 55%;
+      left: 25%;
+    }
+
+    &:nth-child(2) {
+      top: 55%;
+      left: 75%;
+    }
+
+    &:nth-child(3) {
+      top: 25%;
+      left: 50%;
+    }
+  }
+
+  .planet {
+    width: 150px;
+    height: 150px;
+
+    &::before {
+      inset: -15px;
+    }
+  }
+
+  .planet-name {
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .planet-size {
+    font-size: 11px;
+  }
+
+  .satellite-orbit {
+    width: 240px;
+    height: 240px;
+  }
+
+  .member-satellite {
+    width: 32px;
+    height: 32px;
+
+    img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
   .galaxy-preview-section {
     padding: 60px 16px;
 
@@ -2703,6 +2755,33 @@ const getExplorerSatelliteStyle = (index: number, total: number): Record<string,
         font-size: 16px;
       }
     }
+
+    .zoom-controls {
+      top: 16px;
+      right: 16px;
+      gap: 8px;
+
+      .el-button-group {
+        padding: 4px;
+        border-radius: 20px;
+
+        .el-button {
+          font-size: 12px;
+          padding: 6px 10px;
+        }
+      }
+
+      .zoom-tip {
+        font-size: 10px;
+        padding: 8px 12px;
+        max-width: 200px;
+        text-align: right;
+
+        &:first-of-type {
+          display: none; // 隐藏第一个提示，节省空间
+        }
+      }
+    }
   }
 }
 
@@ -2749,6 +2828,68 @@ const getExplorerSatelliteStyle = (index: number, total: number): Record<string,
         font-size: 10px;
       }
     }
+  }
+
+  // 更小屏幕的星球适配
+  .planet-wrapper {
+    &:nth-child(1) {
+      top: 50%;
+      left: 20%;
+    }
+
+    &:nth-child(2) {
+      top: 50%;
+      left: 80%;
+    }
+
+    &:nth-child(3) {
+      top: 20%;
+      left: 50%;
+    }
+  }
+
+  .planet {
+    width: 120px;
+    height: 120px;
+
+    &::before {
+      inset: -12px;
+    }
+
+    &::after {
+      top: 10%;
+      left: 18%;
+      width: 30%;
+      height: 18%;
+    }
+
+    &:hover {
+      transform: scale(1.15) translateY(-10px);
+
+      &::before {
+        inset: -18px;
+      }
+    }
+  }
+
+  .planet-name {
+    font-size: 13px;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .planet-size {
+    font-size: 10px;
+  }
+
+  .satellite-orbit {
+    width: 200px;
+    height: 200px;
+  }
+
+  .member-satellite {
+    width: 28px;
+    height: 28px;
   }
 
   .galaxy-preview-section {
@@ -2826,6 +2967,26 @@ const getExplorerSatelliteStyle = (index: number, total: number): Record<string,
         font-size: 14px;
       }
     }
+
+    .zoom-controls {
+      top: 12px;
+      right: 12px;
+      gap: 6px;
+      scale: 0.9;
+
+      .el-button-group {
+        padding: 3px;
+
+        .el-button {
+          font-size: 11px;
+          padding: 5px 8px;
+        }
+      }
+
+      .zoom-tip {
+        display: none; // 小屏幕隐藏所有提示
+      }
+    }
   }
 }
 
@@ -2883,6 +3044,76 @@ const getExplorerSatelliteStyle = (index: number, total: number): Record<string,
 
     .btn-text {
       font-size: 13px;
+    }
+  }
+
+  // 超小屏幕星球适配
+  .planet {
+    width: 100px;
+    height: 100px;
+
+    &::before {
+      inset: -10px;
+    }
+
+    &:hover {
+      transform: scale(1.1) translateY(-8px);
+
+      &::before {
+        inset: -15px;
+      }
+    }
+  }
+
+  .planet-name {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+
+  .planet-size {
+    font-size: 9px;
+  }
+
+  .satellite-orbit {
+    width: 170px;
+    height: 170px;
+  }
+
+  .member-satellite {
+    width: 24px;
+    height: 24px;
+  }
+
+  // 确保星球容器有足够的可视区域
+  .planets-container {
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .galaxy-viewport {
+    touch-action: pan-x pan-y;
+    overflow: auto;
+  }
+
+  // 调整星球位置，确保不被截断
+  .planet-wrapper {
+    &:nth-child(1) {
+      left: 22%;
+    }
+
+    &:nth-child(2) {
+      left: 78%;
+    }
+  }
+
+  // 全屏模式下的viewport调整
+  .galaxy-fullscreen {
+    .zoom-controls {
+      scale: 0.85;
+
+      .el-button-group .el-button {
+        padding: 4px 6px;
+      }
     }
   }
 }

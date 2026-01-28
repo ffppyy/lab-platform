@@ -105,6 +105,12 @@ const isAuthor = computed(() => {
   return document.value && currentUserId.value === document.value.authorId
 })
 
+// 当前版本号显示
+const currentVersionNumber = computed(() => {
+  if (!currentVersion.value) return '未知'
+  return currentVersion.value.versionNumber || '未知'
+})
+
 // 计算文章字数（中文按字符，英文按单词）
 const wordCount = computed(() => {
   if (!document.value?.content) return 0
@@ -519,8 +525,8 @@ onUnmounted(() => {
       <div class="article" v-loading="loading">
         <!-- 版本提示 -->
         <div class="version-tip" v-if="viewingVersion && currentVersion">
-          <span>当前查看：版本 {{ currentVersion.version }}</span>
-          <a @click="exitVersionView">返回最新版本</a>
+          <span>📌 当前查看：历史版本 {{ currentVersionNumber }}</span>
+          <a @click="exitVersionView">← 返回最新版本</a>
         </div>
 
         <!-- Markdown 内容 -->
@@ -593,7 +599,7 @@ onUnmounted(() => {
         >
           <div class="version-item">
             <div class="version-info">
-              <el-tag size="small">版本 {{ version.version }}</el-tag>
+              <el-tag size="small">版本 {{ version.versionNumber }}</el-tag>
               <span class="editor-name" v-if="version.editorName">
                 {{ version.editorName }}
               </span>
@@ -862,17 +868,29 @@ onUnmounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 20px;
+    padding: 8px 16px;
     margin-bottom: 20px;
     background: #fff8e6;
     border: 1px solid #f5a630;
     border-radius: $round;
+    font-size: 13px;
     color: #b45309;
+
+    span {
+      font-weight: 500;
+    }
 
     a {
       color: $color;
       cursor: pointer;
-      &:hover { text-decoration: underline; }
+      font-size: 13px;
+      text-decoration: none;
+      transition: all $move;
+
+      &:hover {
+        text-decoration: underline;
+        opacity: 0.8;
+      }
     }
   }
 
@@ -1242,11 +1260,19 @@ onUnmounted(() => {
     border-radius: 12px;
 
     .version-tip {
-      padding: 10px 14px;
-      font-size: 13px;
+      padding: 8px 12px;
+      font-size: 12px;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       text-align: center;
+
+      span {
+        font-size: 12px;
+      }
+
+      a {
+        font-size: 12px;
+      }
     }
 
     .doc-actions {

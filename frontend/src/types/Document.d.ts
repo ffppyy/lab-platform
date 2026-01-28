@@ -27,9 +27,10 @@ export interface Document {
 export interface DocumentVersion {
   id: number;
   documentId: number;
-  version: number;
+  versionNumber: number;
   content: string;
   summary?: string;
+  changeLog?: string;
   editorId: number;
   editorName: string;
   createdAt: string;

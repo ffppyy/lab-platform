@@ -272,11 +272,11 @@ const handleLogout = () => {
           <!-- 用户头像下拉菜单 -->
           <div class="user-dropdown-wrap" v-if="isLoggedIn">
           <div class="user-avatar-btn">
-            <img
-              :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'"
+            <div
               class="avatar-img"
-              alt="用户头像"
-            />
+              :style="{ backgroundImage: `url(${userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'})` }"
+              :title="userStore.userInfo?.nickname || '用户头像'"
+            ></div>
             <iconpark-icon name="down" class="dropdown-arrow"></iconpark-icon>
           </div>
           <!-- 下拉菜单 -->
@@ -335,12 +335,13 @@ const handleLogout = () => {
           </RouterLink>
 
           <!-- 用户头像 -->
-          <img
+          <div
             v-if="isLoggedIn"
-            :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'"
             class="top-avatar"
+            :style="{ backgroundImage: `url(${userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'})` }"
             @click="toggleMobileMenu"
-          />
+            :title="userStore.userInfo?.nickname || '用户头像'"
+          ></div>
         </div>
       </div>
     </div>
@@ -379,7 +380,11 @@ const handleLogout = () => {
 
         <!-- 用户信息（如果已登录） -->
         <div class="user-section" v-if="isLoggedIn" @click="navigateTo(`/lab/homepage/${userStore.userInfo?.id}`)">
-          <img :src="userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'" class="user-avatar" />
+          <div
+            class="user-avatar"
+            :style="{ backgroundImage: `url(${userStore.userInfo?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user'})` }"
+            :title="userStore.userInfo?.nickname || '用户头像'"
+          ></div>
           <div class="user-info">
             <span class="user-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '用户' }}</span>
             <span class="user-hint">点击查看个人主页</span>
@@ -649,23 +654,31 @@ const handleLogout = () => {
             position: relative;
             display: flex;
             align-items: center;
+            flex-shrink: 0;
 
             .user-avatar-btn {
               display: flex;
               align-items: center;
               gap: 6px;
               padding: 4px;
-              border-radius: 50%;
               cursor: pointer;
               transition: all $move;
+              flex-shrink: 0;
 
               .avatar-img {
+                display: block;
                 width: 36px;
                 height: 36px;
+                min-width: 36px;
+                min-height: 36px;
                 border-radius: 50%;
-                object-fit: cover;
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
                 border: 2px solid rgba(255, 255, 255, 0.4);
                 transition: all $move;
+                flex-shrink: 0;
+                aspect-ratio: 1 / 1;
               }
 
               .dropdown-arrow {
@@ -685,7 +698,8 @@ const handleLogout = () => {
               position: absolute;
               top: 45px;
               right: 0;
-              min-width: 150px;
+              left: auto;
+              width: 130px;
               background: #fff;
               border-radius: $round;
               box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -697,7 +711,7 @@ const handleLogout = () => {
                   display: flex;
                   align-items: center;
                   gap: 8px;
-                  padding: 10px 14px;
+                  padding: 10px 12px;
                   color: #333;
                   font-size: 13px;
                   transition: all $move;
@@ -770,6 +784,7 @@ const handleLogout = () => {
         display: flex;
         align-items: center;
         gap: 12px;
+        flex-shrink: 0;
 
         .top-bell {
           display: flex;
@@ -791,13 +806,20 @@ const handleLogout = () => {
         }
 
         .top-avatar {
+          display: block;
           width: 32px;
           height: 32px;
+          min-width: 32px;
+          min-height: 32px;
           border-radius: 50%;
-          object-fit: cover;
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
           border: 2px solid rgba(255, 255, 255, 0.3);
           cursor: pointer;
           transition: all $move;
+          flex-shrink: 0;
+          aspect-ratio: 1 / 1;
 
           &:active {
             transform: scale(0.95);
@@ -910,9 +932,10 @@ const handleLogout = () => {
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(10px);
   border-top: 1px solid #eee;
-  z-index: 1000;
+  z-index: 9999;
   padding: 8px 0;
-  padding-bottom: env(safe-area-inset-bottom, 8px);
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
 
   @media (max-width: 900px) {
     display: flex;
@@ -1025,6 +1048,7 @@ const handleLogout = () => {
     border-bottom: 1px solid #eee;
     cursor: pointer;
     transition: background 0.2s ease;
+    flex-shrink: 0;
 
     &:hover {
       background: #f5f7fa;
@@ -1035,12 +1059,19 @@ const handleLogout = () => {
     }
 
     .user-avatar {
+      display: block;
       width: 48px;
       height: 48px;
+      min-width: 48px;
+      min-height: 48px;
       border-radius: 50%;
-      object-fit: cover;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       border: 2px solid #fff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+      aspect-ratio: 1 / 1;
     }
 
     .user-info {

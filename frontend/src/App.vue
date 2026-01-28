@@ -31,3 +31,12 @@ import Live2D from '@/components/Live2D/index.vue'
   height: 500px;
 }
 </style>
+
+<style>
+/* 移动端底部导航栏适配 */
+@media (max-width: 900px) {
+  body {
+    padding-bottom: calc(60px + 16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+</style>

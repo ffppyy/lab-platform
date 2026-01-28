@@ -1059,17 +1059,29 @@ onMounted(() => {
   :deep(.el-dialog) {
     width: 95% !important;
     margin: 5vh auto !important;
+    max-height: 85vh !important;
+    display: flex;
+    flex-direction: column;
 
     .el-dialog__header {
       padding: 15px;
+      flex-shrink: 0;
     }
 
     .el-dialog__body {
       padding: 15px;
+      max-height: calc(85vh - 120px);
+      overflow-y: auto;
+      flex: 1;
     }
 
     .el-dialog__footer {
       padding: 10px 15px 15px;
+      flex-shrink: 0;
+
+      .el-button {
+        width: 48%;
+      }
     }
   }
 
