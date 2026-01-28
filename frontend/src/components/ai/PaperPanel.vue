@@ -77,14 +77,14 @@
           <h4>论文信息</h4>
         </div>
         <el-descriptions :column="2" border class="info-table">
-          <el-descriptions-item label="标题">{{ uploadedPaperData.title || paperForm.title }}</el-descriptions-item>
-          <el-descriptions-item label="方法名称">{{ uploadedPaperData.methodName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="方法类别">{{ uploadedPaperData.methodCategory || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="标题">{{ uploadedPaperData?.title || paperForm.title }}</el-descriptions-item>
+          <el-descriptions-item label="方法名称">{{ uploadedPaperData?.methodName || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="方法类别">{{ uploadedPaperData?.methodCategory || '-' }}</el-descriptions-item>
         </el-descriptions>
 
-        <div class="result-section" v-if="uploadedPaperData.methodDescription">
+        <div class="result-section" v-if="uploadedPaperData?.methodDescription">
           <h4>核心方法描述</h4>
-          <p class="result-text">{{ uploadedPaperData.methodDescription }}</p>
+          <p class="result-text">{{ uploadedPaperData?.methodDescription }}</p>
         </div>
 
         <div class="result-section">
@@ -274,7 +274,7 @@ const loadPapers = async () => {
     if (searchCategory.value) {
       params.category = searchCategory.value
     }
-    const res = await aiAPI.getPapers(params)
+    const res = await aiAPI.getPapersList()
     if (res.code === 200) {
       papers.value = res.data || []
     }
@@ -467,7 +467,7 @@ const resetForm = () => {
 // 查看论文详情
 const viewPaper = async (paper) => {
   try {
-    const res = await aiAPI.getPaper(paper.id)
+    const res = await aiAPI.getPaperDetail(paper.id)
     if (res.code === 200) {
       currentPaper.value = res.data
       detailVisible.value = true

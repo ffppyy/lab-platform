@@ -1,18 +1,13 @@
 package com.lab.ai.controller;
 
-import com.lab.ai.dto.CodeImproveRequest;
-import com.lab.ai.dto.CodeImproveResult;
 import com.lab.ai.dto.PaperExtractRequest;
-import com.lab.ai.dto.PaperUploadResponse;
-import com.lab.ai.service.CodeImproveService;
 import com.lab.ai.service.PaperAnalysisService;
+import com.lab.service.TokenService;
 import com.lab.ai.service.StreamingEmitterService;
 import com.lab.ai.rag.EmbeddingService;
 import com.lab.ai.rag.SupabaseVectorService;
-import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.chat.StreamingChatLanguageModel;
 import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.output.Response;
 import dev.langchain4j.model.StreamingResponseHandler;
@@ -27,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
@@ -45,93 +41,13 @@ import java.util.regex.Matcher;
 @RequiredArgsConstructor
 public class StreamingAIController {
 
-    private final ChatLanguageModel chatLanguageModel;
     private final StreamingChatLanguageModel streamingChatLanguageModel;
     private final StreamingEmitterService emitterService;
-    private final CodeImproveService codeImproveService;
     private final PaperAnalysisService paperAnalysisService;
     private final EmbeddingService embeddingService;
     private final SupabaseVectorService supabaseVectorService;
+    private final TokenService tokenService;
 
-    /**
-     * Code improvement streaming endpoint
-     */
-    @ApiOperation("Code improvement (streaming)")
-    @PostMapping(value = "/code/improve", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter improveCodeStream(@RequestBody CodeImproveRequest request) {
-        SseEmitter emitter = emitterService.createEmitter();
-
-        CompletableFuture.runAsync(() -> {
-            try {
-                // Step 1: Analyze user code
-                emitterService.sendStepStart(emitter, "analyze_code", "Analyzing code...");
-
-                String analysisPrompt = buildCodeAnalysisPrompt(request);
-
-                // Use TRUE streaming API with StreamingResponseHandler
-                AtomicReference<String> analysisResult = new AtomicReference<>("");
-
-                streamingChatLanguageModel.generate(
-                    List.of(UserMessage.from(analysisPrompt)),
-                    new StreamingResponseHandler<AiMessage>() {
-                        @Override
-                        public void onNext(String token) {
-                            analysisResult.updateAndGet(v -> v + token);
-                            emitterService.sendContentChunk(emitter, token);
-                        }
-
-                        @Override
-                        public void onComplete(Response<AiMessage> response) {
-                            log.info("Code analysis streaming complete");
-                            emitterService.sendStepComplete(emitter, "analyze_code", "Analysis complete");
-
-                            emitterService.sendStepStart(emitter, "search_papers", "Searching papers...");
-                            try {
-                                Thread.sleep(500);
-                                emitterService.sendStepProgress(emitter, "search_papers", 50);
-                                Thread.sleep(500);
-                                emitterService.sendStepComplete(emitter, "search_papers", "Papers found");
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            }
-
-                            emitterService.sendStepStart(emitter, "generate_code", "Generating improvements...");
-                            emitterService.sendStepProgress(emitter, "generate_code", 30);
-
-                            try {
-                                CodeImproveResult result = codeImproveService.improveCode(request);
-                                emitterService.sendStepProgress(emitter, "generate_code", 100);
-                                emitterService.sendStepComplete(emitter, "generate_code", "Generation complete");
-
-                                Map<String, Object> data = Map.of(
-                                    "result", result,
-                                    "analysis", analysisResult.get()
-                                );
-                                emitterService.sendDone(emitter, data);
-                            } catch (Exception e) {
-                                log.error("Code generation failed", e);
-                                emitterService.sendError(emitter, "Generation failed: " + e.getMessage());
-                            }
-                        }
-
-                        @Override
-                        public void onError(Throwable error) {
-                            log.error("Code analysis streaming failed", error);
-                            emitterService.sendError(emitter, "Analysis failed: " + error.getMessage());
-                        }
-                    }
-                );
-
-                return;
-
-            } catch (Exception e) {
-                log.error("Streaming failed", e);
-                emitterService.sendError(emitter, e.getMessage());
-            }
-        });
-
-        return emitter;
-    }
 
     /**
      * Paper upload streaming endpoint
@@ -268,7 +184,6 @@ public class StreamingAIController {
                         1. 整体架构设计（如网络层数、主要模块组成）
                         2. 关键技术点（如特殊的卷积方式、注意力机制、残差连接等）
                         3. 模块之间的连接方式
-                        4. 与传统方法的区别
 
                         要求：5-10句话，尽可能详细，这将用于后续代码分析的参考依据]
                         """,
@@ -495,28 +410,6 @@ public class StreamingAIController {
         return "";
     }
 
-    private String buildCodeAnalysisPrompt(CodeImproveRequest request) {
-        return String.format("""
-                You are a deep learning code analysis expert. Analyze the following code.
-
-                [User Code]
-                %s
-
-                [Language] %s
-                [Framework] %s
-
-                Please analyze briefly:
-                1. Model type (e.g., CNN, Transformer, ResNet)
-                2. Task type (e.g., classification, detection, segmentation)
-                3. Main components
-                4. Improvement suggestions
-
-                Answer concisely without JSON format.
-                """,
-                truncateCode(request.getUserCode(), 2000),
-                request.getLanguage(),
-                request.getFramework());
-    }
 
     private String buildPaperAnalysisPrompt(PaperAnalysisService.PaperAnalysisResult analysis) {
         return String.format("""
@@ -549,11 +442,6 @@ public class StreamingAIController {
                 truncateText(analysis.getAbstractText(), 3000));
     }
 
-    private String truncateCode(String code, int maxLength) {
-        if (code == null) return "";
-        if (code.length() <= maxLength) return code;
-        return code.substring(0, maxLength) + "\n... (code truncated)";
-    }
 
     private String truncateText(String text, int maxLength) {
         if (text == null) return "";
@@ -569,13 +457,24 @@ public class StreamingAIController {
     @PostMapping(value = "/folder/upload", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter uploadFolderStream(
             @RequestParam("files") MultipartFile[] files,
-            @RequestParam("paperId") Long paperId) {
+            @RequestParam("paperId") Long paperId,
+            @RequestHeader("Authorization") String authorization) {
 
         SseEmitter emitter = emitterService.createEmitter(600000L);
 
         CompletableFuture.runAsync(() -> {
             try {
                 log.info("开始文件夹上传: {} 个文件, 关联论文ID: {}", files.length, paperId);
+
+                // 提取用户ID
+                Long userId = null;
+                try {
+                    String token = authorization.replace("Bearer ", "");
+                    userId = tokenService.getUserIdFromToken(token);
+                } catch (Exception e) {
+                    log.warn("无法获取用户ID: {}", e.getMessage());
+                }
+                final Long finalUserId = userId;
 
                 // Step 1: 验证论文ID并加载论文信息
                 emitterService.sendStepStart(emitter, "load_paper", "加载论文信息...");
@@ -667,6 +566,23 @@ public class StreamingAIController {
                             data.put("aiAnalysis", aiAnalysis.get());
                             emitterService.sendDone(emitter, data);
 
+                            // 保存代码分析结果到数据库
+                            if (finalUserId != null) {
+                                try {
+                                    String analysisResult = aiAnalysis.get();
+                                    // 生成分析结果的向量并保存
+                                    float[] embedding = embeddingService.embed(analysisResult);
+                                    // 构建描述：论文标题 + 文件数量
+                                    String description = "代码分析 - " + paperInfo.getTitle() + " (" + pythonFiles.size() + " 个文件)";
+                                    // 组合代码文本用于存储
+                                    String codeText = analysisResult + "\n\n关联论文: " + paperInfo.getTitle();
+                                    supabaseVectorService.saveCoreCode(finalUserId, description, codeText, embedding, paperId);
+                                    log.info("代码分析结果已保存: userId={}, paperId={}", finalUserId, paperId);
+                                } catch (Exception e) {
+                                    log.error("保存代码分析结果失败: userId={}, paperId={}", finalUserId, paperId, e);
+                                }
+                            }
+
                             log.info("文件夹上传流式处理完毕: {} 个文件已处理", files.length);
                         }
 
@@ -689,54 +605,6 @@ public class StreamingAIController {
         return emitter;
     }
 
-    private MultipartFile findMainFile(MultipartFile[] files) {
-        // 优先级: train.py > model.py > main.py > 第一个py文件
-        List<String> keywords = List.of("train", "main", "model");
-
-        for (String keyword : keywords) {
-            for (MultipartFile f : files) {
-                String name = f.getOriginalFilename();
-                if (name != null && name.toLowerCase().endsWith(".py")) {
-                    String baseName = name.substring(0, name.length() - 3).toLowerCase();
-                    if (baseName.contains(keyword)) {
-                        return f;
-                    }
-                }
-            }
-        }
-
-        // 默认返回第一个py文件
-        for (MultipartFile f : files) {
-            String name = f.getOriginalFilename();
-            if (name != null && name.toLowerCase().endsWith(".py")) {
-                return f;
-            }
-        }
-        return null;
-    }
-
-    private String buildCodeAnalysisPrompt(String code, String fileName) {
-        return String.format("""
-                You are a deep learning code analysis expert. Analyze the following Python code.
-
-                [File Name]
-                %s
-
-                [Code]
-                %s
-
-                Please analyze:
-                1. Model type (e.g., CNN, Transformer, ResNet, BERT)
-                2. Task type (e.g., classification, detection, segmentation, NLP)
-                3. Framework (PyTorch, TensorFlow, etc.)
-                4. Main components (Conv2d, Linear, Attention, etc.)
-                5. Brief improvement suggestions
-
-                Answer in a conversational style, like a smart assistant explaining to a researcher.
-                """,
-                fileName,
-                code.length() > 5000 ? code.substring(0, 5000) + "\n...(truncated)" : code);
-    }
 
 
     /**
@@ -807,8 +675,20 @@ public class StreamingAIController {
      */
     @ApiOperation("Get all papers for selection")
     @GetMapping("/papers/list")
-    public List<SupabaseVectorService.PaperInfo> getAllPapers() {
-        return supabaseVectorService.getAllPapers();
+    public Map<String, Object> getAllPapers() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<SupabaseVectorService.PaperInfo> papers = supabaseVectorService.getAllPapers();
+            result.put("code", 200);
+            result.put("data", papers);
+            result.put("msg", "获取成功");
+        } catch (Exception e) {
+            log.error("获取论文列表失败", e);
+            result.put("code", 500);
+            result.put("msg", "获取失败: " + e.getMessage());
+            result.put("data", new ArrayList<>());
+        }
+        return result;
     }
 
     /**
@@ -816,11 +696,53 @@ public class StreamingAIController {
      */
     @ApiOperation("Get paper detail by ID")
     @GetMapping("/papers/{paperId}")
-    public SupabaseVectorService.PaperInfo getPaperDetail(@PathVariable Long paperId) {
-        return supabaseVectorService.getPaperByLocalId(paperId);
+    public Map<String, Object> getPaperDetail(@PathVariable Long paperId) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            SupabaseVectorService.PaperInfo paper = supabaseVectorService.getPaperByLocalId(paperId);
+            if (paper != null) {
+                result.put("code", 200);
+                result.put("data", paper);
+                result.put("msg", "获取成功");
+            } else {
+                result.put("code", 404);
+                result.put("msg", "论文不存在");
+            }
+        } catch (Exception e) {
+            log.error("获取论文详情失败: paperId={}", paperId, e);
+            result.put("code", 500);
+            result.put("msg", "获取失败: " + e.getMessage());
+        }
+        return result;
     }
 
-        @ApiOperation("Health check")
+    /**
+     * 删除论文
+     */
+    @ApiOperation("Delete paper by ID")
+    @DeleteMapping("/papers/{paperId}")
+    public Map<String, Object> deletePaper(@PathVariable Long paperId) {
+        try {
+            boolean deleted = supabaseVectorService.deletePaperByLocalId(paperId);
+            Map<String, Object> result = new HashMap<>();
+            if (deleted) {
+                result.put("code", 200);
+                result.put("msg", "删除成功");
+            } else {
+                result.put("code", 404);
+                result.put("msg", "论文不存在");
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("删除论文失败: paperId={}", paperId, e);
+            Map<String, Object> result = new HashMap<>();
+            result.put("code", 500);
+            result.put("msg", "删除失败: " + e.getMessage());
+            return result;
+        }
+    }
+
+    @ApiOperation("Health check")
     @GetMapping("/health")
     public String health() {
         return "SSE Streaming Service is ready";

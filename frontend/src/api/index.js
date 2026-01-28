@@ -214,47 +214,24 @@ export const alumniAPI = {
   updateCompany: (id, data) => request.put(`/alumni/company/${id}`, data)
 }
 
-// AI Agent 相关
+// AI 相关
 export const aiAPI = {
   // 论文管理
-  uploadPaper: (file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return request.post('/ai/papers/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-  },
-  getPapers: (params) => request.get('/ai/papers', { params }),
-  getPaper: (id) => request.get(`/ai/papers/${id}`),
-  deletePaper: (id) => request.delete(`/ai/papers/${id}`),
-  searchByModel: (modelType) => request.get('/ai/papers/search/by-model', { params: { modelType } }),
+  getPapersList: () => request.get('/ai/stream/papers/list'),
+  getPaperDetail: (paperId) => request.get('/ai/stream/papers/' + paperId),
+  deletePaper: (id) => request.delete('/ai/stream/papers/' + id),
 
-  // 论文代码管理
-  uploadPaperCode: (paperId, file) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return request.post(`/ai/papers/${paperId}/code/upload`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-  },
-  getPaperCode: (paperId) => request.get(`/ai/papers/${paperId}/code`),
-  deletePaperCode: (paperId) => request.delete(`/ai/papers/${paperId}/code`),
+  // 论文分析 (手动输入)
+  analyzePaper: (data) => request.post('/ai/stream/paper/analyze', data),
 
-  // 代码分析
-  analyzeCode: (data) => request.post('/ai/code/analyze', data),
+  // 代码文件夹分析 (关联论文)
+  analyzeFolder: (formData) => request.post('/ai/stream/folder/upload', formData),
 
-  // 代码生成
-  generateCode: (data) => request.post('/ai/code/generate', data),
-
-  // 改进分析
-  improveAnalyze: (data) => request.post('/ai/improve/analyze', data),
-
-  // 代码改进（新版：基于论文代码库）
-  improveCode: (data) => request.post('/ai/improve/run', data),
-
-  // RAG 问答
-  askQuestion: (question) => request.post('/ai/rag/ask', { question }),
+  // 超级智能体
+  agentChat: () => '/api/ai/agent/chat',
+  agentUpload: (formData) => request.post('/ai/agent/upload', formData),
+  agentContinueImprove: (data) => request.post('/ai/agent/improve/continue', data),
 
   // 健康检查
-  health: () => request.get('/ai/health')
+  health: () => request.get('/ai/stream/health')
 }

@@ -13,6 +13,11 @@
 
     <!-- 功能标签页 -->
     <el-tabs v-model="activeTab" class="ai-tabs">
+      <!-- 超级智能体 -->
+      <el-tab-pane label="超级智能体" name="agent">
+        <AgentPanel />
+      </el-tab-pane>
+
       <!-- 论文管理 -->
       <el-tab-pane label="论文库" name="papers">
         <PaperPanel />
@@ -21,16 +26,6 @@
       <!-- 代码分析 -->
       <el-tab-pane label="代码分析" name="code-analysis">
         <CodeAnalysisPanel />
-      </el-tab-pane>
-
-      <!-- 代码改进 -->
-      <el-tab-pane label="智能改进" name="code-improve">
-        <CodeImprovePanel />
-      </el-tab-pane>
-
-      <!-- RAG 问答 -->
-      <el-tab-pane label="论文问答" name="rag-chat">
-        <RAGChatPanel />
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -41,10 +36,9 @@ import { ref } from 'vue'
 import { MagicStick } from '@element-plus/icons-vue'
 import PaperPanel from '@/components/ai/PaperPanel.vue'
 import CodeAnalysisPanel from '@/components/ai/CodeAnalysisPanel.vue'
-import CodeImprovePanel from '@/components/ai/CodeImprovePanel.vue'
-import RAGChatPanel from '@/components/ai/RAGChatPanel.vue'
+import AgentPanel from '@/components/ai/AgentPanel.vue'
 
-const activeTab = ref('papers')
+const activeTab = ref('agent')
 </script>
 
 <style scoped lang="scss">

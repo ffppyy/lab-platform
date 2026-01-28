@@ -19,13 +19,9 @@ export class SSEClient {
     this.maxRetries = 3
   }
 
-  /**
-   * 建立连接
-   */
   connect() {
-    // 从 localStorage 获取 token
     const token = localStorage.getItem('token')
-    const fullUrl = `${this.url}${token ? `?token=${token}` : ''}`
+    const fullUrl = this.url + (token ? '?token=' + token : '')
 
     try {
       this.eventSource = new EventSource(fullUrl)
@@ -35,13 +31,11 @@ export class SSEClient {
       return this
     }
 
-    // 连接成功
     this.eventSource.onopen = () => {
       this.retryCount = 0
       this.options.onOpen?.()
     }
 
-    // 监听步骤开始事件
     this.eventSource.addEventListener('step_start', (event) => {
       try {
         const data = JSON.parse(event.data)
@@ -51,7 +45,6 @@ export class SSEClient {
       }
     })
 
-    // 监听步骤进度事件
     this.eventSource.addEventListener('step_progress', (event) => {
       try {
         const data = JSON.parse(event.data)
@@ -61,7 +54,6 @@ export class SSEClient {
       }
     })
 
-    // 监听步骤完成事件
     this.eventSource.addEventListener('step_complete', (event) => {
       try {
         const data = JSON.parse(event.data)
@@ -71,7 +63,6 @@ export class SSEClient {
       }
     })
 
-    // 监听内容分块事件
     this.eventSource.addEventListener('content_chunk', (event) => {
       try {
         const data = JSON.parse(event.data)
@@ -81,7 +72,6 @@ export class SSEClient {
       }
     })
 
-    // 监听完成事件
     this.eventSource.addEventListener('done', (event) => {
       try {
         const data = JSON.parse(event.data)
@@ -92,7 +82,6 @@ export class SSEClient {
       }
     })
 
-    // 监听错误事件
     this.eventSource.addEventListener('error', (event) => {
       try {
         const data = event.data ? JSON.parse(event.data) : {}
@@ -104,13 +93,9 @@ export class SSEClient {
       this.close()
     })
 
-    // 通用错误处理
     this.eventSource.onerror = (error) => {
       if (!this.isAborted) {
-        // EventSource 会自动重连，这里只记录日志
         console.warn('SSE 连接中断，正在重连...')
-
-        // 如果重连次数过多，则报告错误
         this.retryCount++
         if (this.retryCount > this.maxRetries) {
           this.options.onError?.('连接失败，请检查网络')
@@ -122,17 +107,11 @@ export class SSEClient {
     return this
   }
 
-  /**
-   * 中断连接
-   */
   abort() {
     this.isAborted = true
     this.close()
   }
 
-  /**
-   * 关闭连接
-   */
   close() {
     if (this.eventSource) {
       this.eventSource.close()
@@ -140,68 +119,132 @@ export class SSEClient {
     }
   }
 
-  /**
-   * 获取连接状态
-   */
   getReadyState() {
-    return this.eventSource ? this.eventSource.readyState : 0 // 0=CONNECTING, 1=OPEN, 2=CLOSED
+    return this.eventSource ? this.eventSource.readyState : 0
   }
 
-  /**
-   * 是否已连接
-   */
   isConnected() {
     return this.eventSource && this.eventSource.readyState === 1
   }
 }
 
+export function createSSEConnection(url, options) {
+  return new SSEClient(url, options).connect()
+}
+
 /**
- * 创建 SSE 连接的工厂函数
+ * POST 请求的 SSE 流式处理
+ * EventSource 只支持 GET，这个函数使用 fetch 处理 POST 请求的流式响应
  *
- * @param {string} url - SSE 端点 URL
+ * @param {string} url - POST SSE 端点 URL
+ * @param {object} data - POST 数据
  * @param {object} options - 配置选项
- * @returns {SSEClient} SSE 客户端实例
+ * @returns {object} 包含 abort 方法的控制器
  *
  * @example
- * const client = createSSEConnection('/api/ai/stream/code/improve', {
+ * const controller = postStream('/api/ai/stream/rag/ask', { question: 'xxx' }, {
  *   onStep: (step) => console.log('步骤:', step),
  *   onMessage: (content) => console.log('内容:', content),
  *   onComplete: (result) => console.log('完成:', result),
  *   onError: (error) => console.error('错误:', error)
  * })
  */
-export function createSSEConnection(url, options) {
-  return new SSEClient(url, options).connect()
-}
+export function postStream(url, data, options = {}) {
+  const {
+    onStep = null,
+    onMessage = null,
+    onComplete = null,
+    onError = null,
+    onOpen = null
+  } = options
 
-/**
- * 发送 POST 请求并建立 SSE 连接的组合方法
- * 用于需要先发送请求数据再接收流式响应的场景
- *
- * @param {string} postUrl - POST 请求 URL
- * @param {object} data - POST 数据
- * @param {string} sseUrl - SSE 端点 URL
- * @param {object} sseOptions - SSE 配置选项
- * @returns {Promise<SSEClient>} SSE 客户端实例
- */
-export async function postWithStream(postUrl, data, sseUrl, sseOptions) {
-  // 先发送 POST 请求
-  const response = await fetch(postUrl, {
+  let aborted = false
+  let reader = null
+
+  const token = localStorage.getItem('token')
+  const fullUrl = url + (token ? '?token=' + token : '')
+
+  fetch(fullUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${localStorage.getItem('token')}`
+      'Authorization': token ? 'Bearer ' + token : ''
     },
     body: JSON.stringify(data)
   })
+  .then(async response => {
+    if (!response.ok) {
+      throw new Error('请求失败: ' + response.status)
+    }
 
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
+    onOpen?.()
+
+    reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (!aborted) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
+
+      for (const line of lines) {
+        if (!line.trim() || !line.startsWith('data:')) continue
+
+        try {
+          const jsonStr = line.substring(5).trim()
+          if (!jsonStr) continue
+
+          const eventData = JSON.parse(jsonStr)
+          const type = eventData.type
+
+          switch (type) {
+            case 'STEP_START':
+            case 'STEP_PROGRESS':
+            case 'STEP_COMPLETE':
+              onStep?.(eventData)
+              break
+            case 'STEP_MESSAGE':
+              onStep?.({ type: 'message', ...eventData })
+              break
+            case 'CONTENT_CHUNK':
+              onMessage?.(eventData.content, 'chunk')
+              break
+            case 'DONE':
+              onComplete?.(eventData.data || eventData)
+              aborted = true
+              break
+            case 'ERROR':
+              onError?.(eventData.content || eventData.message || '服务器错误')
+              aborted = true
+              break
+          }
+        } catch (e) {
+          console.error('解析 SSE 消息失败:', line, e)
+        }
+      }
+    }
+  })
+  .catch(error => {
+    if (!aborted && onError) {
+      onError(error.message || '网络错误')
+    }
+  })
+  .finally(() => {
+    reader?.cancel()
+  })
+
+  return {
+    abort: () => {
+      aborted = true
+      reader?.cancel()
+    }
   }
-
-  // 然后建立 SSE 连接
-  const client = new SSEClient(sseUrl, sseOptions)
-  return client.connect()
 }
 
 export default SSEClient

@@ -348,6 +348,104 @@ public class SupabaseVectorService {
         return EmbeddingService.EMBEDDING_DIMENSION;
     }
 
+
+    /**
+     * 保存代码分析结果到 ai_core_code 表
+     *
+     * @param userId 用户ID
+     * @param description 代码描述
+     * @param codeText 代码文本
+     * @param embedding 向量
+     * @param relatedPaperId 关联论文ID
+     * @return 保存后的记录ID
+     */
+    public Long saveCoreCode(Long userId, String description, String codeText,
+                             float[] embedding, Long relatedPaperId) {
+        try {
+            String sql = """
+                INSERT INTO ai_core_code (
+                    user_id, description, code_text, embedding, related_paper_id
+                ) VALUES (?, ?, ?, ?::vector, ?)
+                RETURNING id
+                """;
+
+            Long id = supabaseJdbcTemplate.queryForObject(sql,
+                    (rs, rowNum) -> rs.getLong("id"),
+                    userId, description, codeText, vectorToArray(embedding), relatedPaperId
+            );
+
+            log.info("保存代码分析成功: userId={}, relatedPaperId={}, id={}", userId, relatedPaperId, id);
+            return id;
+
+        } catch (Exception e) {
+            log.error("保存代码分析失败: userId={}, relatedPaperId={}", userId, relatedPaperId, e);
+            throw new RuntimeException("保存代码分析失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 获取用户的所有代码分析记录
+     */
+    public List<CoreCodeInfo> getUserCoreCodes(Long userId) {
+        try {
+            String sql = """
+                SELECT
+                    id, user_id, description, code_text, related_paper_id, created_at
+                FROM ai_core_code
+                WHERE user_id = ?
+                ORDER BY created_at DESC
+                """;
+
+            return supabaseJdbcTemplate.query(sql, (rs, rowNum) -> {
+                CoreCodeInfo info = new CoreCodeInfo();
+                info.setId(rs.getLong("id"));
+                info.setUserId(rs.getLong("user_id"));
+                info.setDescription(rs.getString("description"));
+                info.setCodeText(rs.getString("code_text"));
+                info.setRelatedPaperId(getLong(rs, "related_paper_id"));
+                info.setCreatedAt(rs.getTimestamp("created_at"));
+                return info;
+            }, userId);
+        } catch (Exception e) {
+            log.error("获取用户代码分析记录失败: userId={}", userId, e);
+            return List.of();
+        }
+    }
+
+    /**
+     * 根据论文ID获取相关的代码分析记录
+     */
+    public List<CoreCodeInfo> getCoreCodesByPaperId(Long paperId) {
+        try {
+            String sql = """
+                SELECT
+                    id, user_id, description, code_text, related_paper_id, created_at
+                FROM ai_core_code
+                WHERE related_paper_id = ?
+                ORDER BY created_at DESC
+                """;
+
+            return supabaseJdbcTemplate.query(sql, (rs, rowNum) -> {
+                CoreCodeInfo info = new CoreCodeInfo();
+                info.setId(rs.getLong("id"));
+                info.setUserId(rs.getLong("user_id"));
+                info.setDescription(rs.getString("description"));
+                info.setCodeText(rs.getString("code_text"));
+                info.setRelatedPaperId(getLong(rs, "related_paper_id"));
+                info.setCreatedAt(rs.getTimestamp("created_at"));
+                return info;
+            }, paperId);
+        } catch (Exception e) {
+            log.error("获取论文相关代码分析记录失败: paperId={}", paperId, e);
+            return List.of();
+        }
+    }
+
+    private Long getLong(java.sql.ResultSet rs, String columnName) throws java.sql.SQLException {
+        long value = rs.getLong(columnName);
+        return rs.wasNull() ? null : value;
+    }
+
     /**
      * 论文信息 DTO
      */
@@ -366,4 +464,18 @@ public class SupabaseVectorService {
         private String aiAnalysis;
         private Integer usageCount;
     }
+
+    /**
+     * 代码分析信息 DTO
+     */
+    @Data
+    public static class CoreCodeInfo {
+        private Long id;
+        private Long userId;
+        private String description;
+        private String codeText;
+        private Long relatedPaperId;
+        private java.sql.Timestamp createdAt;
+    }
 }
+

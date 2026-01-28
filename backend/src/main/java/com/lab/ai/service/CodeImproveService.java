@@ -28,7 +28,7 @@ public class CodeImproveService {
 
     private final ChatLanguageModel chatLanguageModel;
     private final EmbeddingService embeddingService;
-    private final PaperCodeService paperCodeService;
+
     private final SupabaseVectorService supabaseVectorService;
     private final SupabaseVectorSearchService vectorSearchService;
 
@@ -144,30 +144,9 @@ public class CodeImproveService {
      */
     private List<CodeChunkWithPaper> getReferenceCodes(List<SupabaseVectorService.PaperInfo> papers,
                                                         CodeAnalysis analysis) {
-        List<CodeChunkWithPaper> result = new ArrayList<>();
-
-        for (SupabaseVectorService.PaperInfo paper : papers) {
-            try {
-                // 获取该论文的相关代码块
-                List<CodeChunk> chunks = paperCodeService.getRelevantChunks(
-                    paper.getId(),
-                    analysis.getModelType() + " " + analysis.getTaskType(),
-                    2  // 每篇论文取2个最相关块
-                );
-
-                for (CodeChunk chunk : chunks) {
-                    CodeChunkWithPaper withPaper = new CodeChunkWithPaper();
-                    withPaper.setChunk(chunk);
-                    withPaper.setPaper(paper);
-                    result.add(withPaper);
-                }
-
-            } catch (Exception e) {
-                log.error("获取论文代码失败: paperId={}", paper.getId(), e);
-            }
-        }
-
-        return result;
+        // 当前未实现论文代码存储功能
+        // TODO: 实现论文参考代码的存储和检索
+        return new ArrayList<>();
     }
 
     /**
