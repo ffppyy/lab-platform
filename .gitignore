@@ -38,3 +38,6 @@ database/*.sqlite
 
 # Claude
 nul
+
+# Build artifacts
+frontend/test.html
