@@ -1,19 +1,33 @@
-<template>
-  <el-config-provider :locale="locale">
-    <router-view />
-  </el-config-provider>
-</template>
-
-<script setup>
-import { ref } from 'vue'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-
-const locale = ref(zhCn)
+<script setup lang='ts'>
+import Live2D from '@/components/Live2D/index.vue'
 </script>
 
-<style>
-#app {
+<template>
+  <!-- 星空颗粒效果 -->
+  <div class="StarrySky">
+    <StarrySky style="width: 100%; height: 700px;" />
+  </div>
+
+  <!-- 视图组件 -->
+  <RouterView />
+
+  <teleport to='#ToolBar'>
+    <ToolBar />
+  </teleport>
+
+  <!-- Live2D 看板娘 -->
+  <Live2D />
+
+  <!-- 编辑器组件 -->
+  <!-- <Editor /> -->
+</template>
+
+<style scoped>
+.StarrySky {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
   width: 100%;
-  height: 100vh;
+  height: 500px;
 }
 </style>

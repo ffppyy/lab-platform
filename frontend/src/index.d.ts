@@ -1,0 +1,1 @@
+function ElMessage(arg: { message: string; type: string; }) {}

@@ -69,6 +69,12 @@ public class SecurityConfig {
             .antMatchers("/mobile-upload/**").permitAll()
             // WebSocket 允许所有请求（认证在消息中通过 userId 处理）
             .antMatchers("/ws/**").permitAll()
+            // 更新日志允许公开访问（增删改在Controller中校验管理员权限）
+            .antMatchers("/changelog/**").permitAll()
+            // 游戏模块允许公开访问
+            .antMatchers("/game/**").permitAll()
+            // 站点配置允许公开访问
+            .antMatchers("/config/**").permitAll()
             // 其他所有请求需要认证
             .anyRequest().authenticated()
         );

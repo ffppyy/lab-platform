@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.lab.dto.ChatMessageDTO;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +32,7 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
     private final DocumentVersionService documentVersionService;
     private final UserService userService;
     private final UserProfileService userProfileService;
+    private final AiChatService aiChatService;
 
     /**
      * 分页查询文档
@@ -92,6 +95,13 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
             Integer count = countMap.get(doc.getId());
             doc.setCommentCount(count != null ? count : 0);
         });
+    }
+
+    /**
+     * 批量填充文档的作者信息（公开方法，供Controller调用）
+     */
+    public void enrichAuthorInfoPublic(List<Document> documents) {
+        enrichAuthorInfo(documents);
     }
 
     /**
@@ -174,8 +184,8 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
      */
     @Transactional
     public boolean updateDocumentWithVersion(Document document, Long userId, String changeLog) {
-        // 获取现有文档
-        Document existingDoc = getById(document.getId());
+        // 使用baseMapper直接查询，避免enrichAuthorInfo的额外查询开销
+        Document existingDoc = baseMapper.selectById(document.getId());
         if (existingDoc != null) {
             // 检查内容是否有实际变化
             boolean hasContentChanged = hasDocumentChanged(existingDoc, document);
@@ -240,5 +250,51 @@ public class DocumentService extends ServiceImpl<DocumentMapper, Document> {
         // 填充作者信息
         enrichAuthorInfo(result.getRecords());
         return result;
+    }
+
+    /**
+     * 使用AI生成文档摘要
+     */
+    public String generateSummary(Long documentId) {
+        Document doc = getById(documentId);
+        if (doc == null) {
+            return null;
+        }
+
+        // 截取内容（避免太长）
+        String content = doc.getContent();
+        if (content == null || content.trim().isEmpty()) {
+            return null;
+        }
+
+        // 限制内容长度（约2000字）
+        if (content.length() > 2000) {
+            content = content.substring(0, 2000) + "...";
+        }
+
+        // 构建AI请求
+        List<ChatMessageDTO> messages = new ArrayList<>();
+
+        ChatMessageDTO systemMsg = new ChatMessageDTO();
+        systemMsg.setRole("system");
+        systemMsg.setContent("你是一个专业的文档摘要助手。请用简洁的中文为给定的文章生成一段摘要，字数严格控制在50-100字之间。要求：1.用一段连贯的话概括，不要分点列举；2.直接输出摘要内容，不需要任何前缀或说明。");
+        messages.add(systemMsg);
+
+        ChatMessageDTO userMsg = new ChatMessageDTO();
+        userMsg.setRole("user");
+        userMsg.setContent("请为以下文章生成摘要：\n\n标题：" + doc.getTitle() + "\n\n内容：\n" + content);
+        messages.add(userMsg);
+
+        // 调用AI服务（非流式）
+        String summary = aiChatService.chat(messages);
+
+        // 保存摘要到数据库
+        if (summary != null && !summary.trim().isEmpty() && !summary.contains("抱歉") && !summary.contains("服务异常")) {
+            doc.setSummary(summary.trim());
+            updateById(doc);
+            return summary.trim();
+        }
+
+        return null;
     }
 }

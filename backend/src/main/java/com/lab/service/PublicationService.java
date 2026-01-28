@@ -32,11 +32,45 @@ public class PublicationService extends ServiceImpl<PublicationMapper, Publicati
     /**
      * 分页查询论文
      */
-    public IPage<Publication> getPublicationPage(Integer pageNum, Integer pageSize) {
+    public IPage<Publication> getPublicationPage(Integer pageNum, Integer pageSize, Integer year, String type, String keyword) {
         Page<Publication> page = new Page<>(pageNum, pageSize);
-        return lambdaQuery()
-                .orderByDesc(Publication::getPublicationDate)
-                .page(page);
+        LambdaQueryWrapper<Publication> wrapper = new LambdaQueryWrapper<>();
+
+        // 年份筛选
+        if (year != null) {
+            wrapper.apply("YEAR(publication_date) = {0}", year);
+        }
+
+        // 类型筛选
+        if (type != null && !type.trim().isEmpty()) {
+            wrapper.eq(Publication::getType, type);
+        }
+
+        // 关键词搜索
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            String kw = keyword.trim();
+            wrapper.and(w -> w
+                .like(Publication::getTitle, kw)
+                .or()
+                .like(Publication::getAuthors, kw)
+                .or()
+                .like(Publication::getVenue, kw)
+                .or()
+                .like(Publication::getAbstractContent, kw)
+            );
+        }
+
+        // 排序
+        wrapper.orderByDesc(Publication::getPublicationDate);
+
+        return this.page(page, wrapper);
+    }
+
+    /**
+     * 分页查询论文（向后兼容）
+     */
+    public IPage<Publication> getPublicationPage(Integer pageNum, Integer pageSize) {
+        return getPublicationPage(pageNum, pageSize, null, null, null);
     }
 
     /**

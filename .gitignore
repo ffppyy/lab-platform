@@ -14,6 +14,7 @@ backend/mvnw
 backend/mvnw.cmd
 backend/uploads/
 backend/*.pid
+backend/build.bat
 
 # 前端
 frontend/node_modules/
@@ -21,6 +22,7 @@ frontend/dist/
 frontend/.vite/
 frontend/.env.local
 frontend/.env.*.local
+frontend_backup/
 
 # 模板
 vuepress-theme-plume/
@@ -33,4 +35,6 @@ database/*.sqlite
 
 # Docker
 .dockerignore
-backend/build.bat
+
+# Claude
+nul

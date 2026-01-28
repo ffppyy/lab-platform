@@ -7,7 +7,7 @@ import com.lab.entity.User;
 import com.lab.entity.UserBirthday;
 import com.lab.entity.UserProfile;
 import com.lab.mapper.BirthdayWishMapper;
-import com.lab.mapper.UserBirthdayMapper;
+import com.lab.mapper.UserProfileMapper;
 import com.lab.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,9 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Month;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 生日祝福服务
@@ -28,58 +27,53 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWish> {
 
-    private final UserBirthdayMapper userBirthdayMapper;
+    private final UserProfileMapper userProfileMapper;
     private final UserService userService;
     private final UserProfileService userProfileService;
 
     /**
-     * 获取今日寿星列表
+     * 检查指定用户今天是否生日
+     */
+    public boolean isTodayBirthday(Long userId) {
+        LambdaQueryWrapper<UserProfile> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserProfile::getUserId, userId);
+        UserProfile profile = userProfileService.getOne(wrapper);
+
+        if (profile == null || profile.getBirthday() == null) {
+            return false;
+        }
+
+        LocalDate today = LocalDate.now();
+        LocalDate birthday = profile.getBirthday();
+        return today.getMonthValue() == birthday.getMonthValue()
+                && today.getDayOfMonth() == birthday.getDayOfMonth();
+    }
+
+    /**
+     * 获取今日寿星列表（根据 UserProfile.birthday 字段判断）
      */
     public List<UserBirthday> getTodayBirthdays() {
-        List<UserBirthday> birthdays = userBirthdayMapper.getTodayBirthdays();
-        // 填充用户信息
-        birthdays.forEach(birthday -> {
-            User user = userService.getById(birthday.getUserId());
-            if (user != null) {
-                birthday.setUsername(user.getUsername());
-                birthday.setRealName(user.getRealName());
+        // 从 user_profile 表的 birthday 字段查询今日寿星
+        List<UserProfile> profiles = userProfileMapper.getTodayBirthdays();
 
-                // 从UserProfile获取头像
-                LambdaQueryWrapper<UserProfile> wrapper = new LambdaQueryWrapper<>();
-                wrapper.eq(UserProfile::getUserId, user.getId());
-                UserProfile profile = userProfileService.getOne(wrapper);
-                if (profile != null) {
-                    birthday.setAvatar(profile.getAvatar());
-                }
+        List<UserBirthday> birthdays = new ArrayList<>();
+        for (UserProfile profile : profiles) {
+            UserBirthday birthday = new UserBirthday();
+            birthday.setUserId(profile.getUserId());
+            birthday.setAvatar(profile.getAvatar());
+            birthday.setUsername(profile.getUsername());
+            birthday.setNickname(profile.getNickname());
+            birthday.setRealName(profile.getRealName());
+
+            if (profile.getBirthday() != null) {
+                birthday.setBirthdayMonth(profile.getBirthday().getMonthValue());
+                birthday.setBirthdayDay(profile.getBirthday().getDayOfMonth());
             }
-        });
-        return birthdays;
-    }
 
-    /**
-     * 获取用户生日设置
-     */
-    public UserBirthday getUserBirthday(Long userId) {
-        LambdaQueryWrapper<UserBirthday> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(UserBirthday::getUserId, userId);
-        return userBirthdayMapper.selectOne(wrapper);
-    }
-
-    /**
-     * 更新/创建用户生日设置
-     */
-    @Transactional
-    public boolean saveOrUpdateBirthday(UserBirthday userBirthday) {
-        LambdaQueryWrapper<UserBirthday> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(UserBirthday::getUserId, userBirthday.getUserId());
-        UserBirthday existing = userBirthdayMapper.selectOne(wrapper);
-
-        if (existing != null) {
-            userBirthday.setId(existing.getId());
-            return userBirthdayMapper.updateById(userBirthday) > 0;
-        } else {
-            return userBirthdayMapper.insert(userBirthday) > 0;
+            birthdays.add(birthday);
         }
+
+        return birthdays;
     }
 
     /**
@@ -121,12 +115,6 @@ public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWis
      */
     @Transactional
     public BirthdayWish sendWish(Long userId, Long senderId, String content) {
-        // 检查接收者是否允许接收祝福
-        UserBirthday birthday = getUserBirthday(userId);
-        if (birthday != null && birthday.getAcceptWishes() == 0) {
-            throw new RuntimeException("该用户不接收生日祝福");
-        }
-
         BirthdayWish wish = new BirthdayWish();
         wish.setUserId(userId);
         wish.setSenderId(senderId);
@@ -136,17 +124,5 @@ public class BirthdayService extends ServiceImpl<BirthdayWishMapper, BirthdayWis
 
         save(wish);
         return wish;
-    }
-
-    /**
-     * 检查今天是否是某用户的生日
-     */
-    public boolean isTodayBirthday(Long userId) {
-        LocalDate today = LocalDate.now();
-        LambdaQueryWrapper<UserBirthday> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(UserBirthday::getUserId, userId);
-        wrapper.eq(UserBirthday::getBirthdayMonth, today.getMonthValue());
-        wrapper.eq(UserBirthday::getBirthdayDay, today.getDayOfMonth());
-        return userBirthdayMapper.selectCount(wrapper) > 0;
     }
 }

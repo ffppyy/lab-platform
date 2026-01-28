@@ -58,6 +58,9 @@ public class UserProfile implements Serializable {
     @ApiModelProperty("预计毕业日期")
     private LocalDate graduationDate;
 
+    @ApiModelProperty("生日")
+    private LocalDate birthday;
+
     @TableField(fill = FieldFill.INSERT)
     @ApiModelProperty("创建时间")
     private LocalDateTime createdAt;

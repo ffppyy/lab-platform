@@ -187,6 +187,7 @@ public class AuthController {
         data.put("realName", userInfo.getRealName());
         data.put("nickname", userInfo.getNickname());
         data.put("status", userInfo.getStatus());
+        data.put("role", userInfo.getRole());
         data.put("lastLoginTime", userInfo.getLastLoginTime());
         data.put("lastLoginIp", userInfo.getLastLoginIp());
         data.put("createdAt", userInfo.getCreatedAt());
@@ -198,6 +199,7 @@ public class AuthController {
             data.put("bio", userProfile.getBio());
             data.put("motto", userProfile.getMotto());
             data.put("researchDirection", userProfile.getResearchDirection());
+            data.put("birthday", userProfile.getBirthday());
         }
 
         return Result.success(data);
@@ -255,7 +257,7 @@ public class AuthController {
             params.containsKey("bio") || params.containsKey("motto") ||
             params.containsKey("researchDirection") || params.containsKey("skills") ||
             params.containsKey("grade") || params.containsKey("entryDate") ||
-            params.containsKey("graduationDate")) {
+            params.containsKey("graduationDate") || params.containsKey("birthday")) {
 
             if (userProfile == null) {
                 // 如果 userProfile 不存在，创建一个
@@ -307,6 +309,15 @@ public class AuthController {
                     userProfile.setGraduationDate(java.time.LocalDate.parse(graduationDateObj.toString()));
                     needsUpdate = true;
                 }
+            }
+            if (params.containsKey("birthday")) {
+                Object birthdayObj = params.get("birthday");
+                if (birthdayObj != null && !birthdayObj.equals("")) {
+                    userProfile.setBirthday(java.time.LocalDate.parse(birthdayObj.toString()));
+                } else {
+                    userProfile.setBirthday(null);
+                }
+                needsUpdate = true;
             }
 
             if (needsUpdate) {

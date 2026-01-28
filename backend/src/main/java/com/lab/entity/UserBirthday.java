@@ -53,6 +53,10 @@ public class UserBirthday implements Serializable {
     private String username;
 
     @TableField(exist = false)
+    @ApiModelProperty("昵称")
+    private String nickname;
+
+    @TableField(exist = false)
     @ApiModelProperty("真实姓名")
     private String realName;
 

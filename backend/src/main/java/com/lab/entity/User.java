@@ -45,6 +45,9 @@ public class User implements Serializable {
     @ApiModelProperty("状态：1-正常 0-禁用")
     private Integer status;
 
+    @ApiModelProperty("角色：user-普通用户 admin-管理员")
+    private String role;
+
     @ApiModelProperty("最后登录时间")
     private LocalDateTime lastLoginTime;
 
