@@ -33,3 +33,4 @@ database/*.sqlite
 
 # Docker
 .dockerignore
+backend/build.bat
