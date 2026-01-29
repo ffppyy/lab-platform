@@ -44,3 +44,4 @@ backend/build.bat
 
 # Build artifacts
 frontend/test.html
+frontend/components.d.ts
