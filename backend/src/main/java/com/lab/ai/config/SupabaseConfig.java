@@ -94,7 +94,8 @@ public class SupabaseConfig {
 
         // Supabase数据库地址需要db.前缀
         // 如果用户输入的是 xxx.supabase.co，自动转换为 db.xxx.supabase.co
-        if (!host.startsWith("db.") && host.contains(".supabase.co")) {
+        // Transaction Pooler主机(.pooler.supabase.com)不需要db.前缀
+        if (!host.startsWith("db.") && host.contains(".supabase.co") && !host.contains(".pooler.supabase.com")) {
             host = "db." + host;
         }
 
