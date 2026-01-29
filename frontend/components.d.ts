@@ -7,10 +7,15 @@ export {}
 
 declare module '@vue/runtime-core' {
   export interface GlobalComponents {
+    Agent: typeof import('./src/views/AI/Agent.vue')['default']
+    AgentPanel: typeof import('./src/components/ai/AgentPanel.vue')['default']
+    AIModelConfig: typeof import('./src/components/user/AIModelConfig.vue')['default']
+    AIThinkingPanel: typeof import('./src/components/ai/AIThinkingPanel.vue')['default']
     Article: typeof import('./src/components/Article/index.vue')['default']
     Author: typeof import('./src/components/Sideways/Author.vue')['default']
     Card: typeof import('./src/components/List/Card.vue')['default']
     Classics: typeof import('./src/components/List/Classics.vue')['default']
+    CodeAnalysisPanel: typeof import('./src/components/ai/CodeAnalysisPanel.vue')['default']
     Comment: typeof import('./src/components/Comment/index.vue')['default']
     Copyright: typeof import('./src/components/Article/components/Copyright.vue')['default']
     Directory: typeof import('./src/components/Sideways/Directory.vue')['default']
@@ -56,6 +61,7 @@ declare module '@vue/runtime-core' {
     Nprogress: typeof import('./src/components/Nprogress/index.vue')['default']
     Null: typeof import('./src/components/Null/index.vue')['default']
     Pagination: typeof import('./src/components/Pagination/index.vue')['default']
+    PaperPanel: typeof import('./src/components/ai/PaperPanel.vue')['default']
     QrcodeUpload: typeof import('./src/components/QrcodeUpload/index.vue')['default']
     RandomArticle: typeof import('./src/components/Sideways/RandomArticle.vue')['default']
     ReactionBar: typeof import('./src/components/Lab/ReactionBar/index.vue')['default']

@@ -14,6 +14,7 @@ backend/mvnw
 backend/mvnw.cmd
 backend/uploads/
 backend/*.pid
+backend/build.bat
 
 # 前端
 frontend/node_modules/
@@ -38,3 +39,6 @@ database/*.sqlite
 # Claude
 nul
 backend/build.bat
+
+# Build artifacts
+frontend/test.html

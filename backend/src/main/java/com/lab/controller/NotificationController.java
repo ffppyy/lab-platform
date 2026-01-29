@@ -47,8 +47,9 @@ public class NotificationController {
     public Result<Integer> getUnreadCount(@RequestHeader("Authorization") String authorization) {
         String token = authorization.replace("Bearer ", "");
         Long userId = tokenService.getUserIdFromToken(token);
-
-        int count = notificationService.getUnreadCount(userId);
+        //todo
+//        int count = notificationService.getUnreadCount(userId);
+        int count = 0;
         return Result.success(count);
     }
 

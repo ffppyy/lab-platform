@@ -59,6 +59,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(authz -> authz
             // 认证相关接口允许所有请求
             .antMatchers("/auth/**").permitAll()
+            // AI接口允许所有请求
+            .antMatchers("/ai/**").permitAll()
             // Swagger文档允许所有请求
             .antMatchers("/doc.html", "/webjars/**", "/swagger-resources/**", "/v2/api-docs/**", "/swagger-ui.html").permitAll()
             // 文件上传允许所有请求

@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * @since 2024-01-14
  */
 @SpringBootApplication
-@MapperScan("com.lab.mapper")
+@MapperScan({"com.lab.mapper", "com.lab.ai.mapper"})
 @EnableScheduling
 public class LabApplication {
 
