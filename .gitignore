@@ -6,6 +6,7 @@
 *.log
 *.tmp
 *.swp
+tmpclaude*-cwd
 
 # 后端
 backend/target/
@@ -23,6 +24,7 @@ frontend/.vite/
 frontend/.env.local
 frontend/.env.*.local
 frontend_backup/
+frontend/components.d.ts
 
 # 模板
 vuepress-theme-plume/
