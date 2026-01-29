@@ -236,7 +236,10 @@ const sendMessage = async () => {
         const msg = messages.value[aiMsgIndex]
         if (msg) {
           msg.loading = false
-          msg.content += content
+          msg.streaming = true
+          // 使用数组更新确保 Vue 响应式追踪
+          const updatedMsg = { ...msg, content: (msg.content || '') + content }
+          messages.value[aiMsgIndex] = updatedMsg
         }
         scrollToBottom()
       },
@@ -358,7 +361,10 @@ const confirmPaperSelection = async () => {
         const msg = messages.value[aiMsgIndex]
         if (msg) {
           msg.loading = false
-          msg.content += content
+          msg.streaming = true
+          // 使用数组更新确保 Vue 响应式追踪
+          const updatedMsg = { ...msg, content: (msg.content || '') + content }
+          messages.value[aiMsgIndex] = updatedMsg
         }
         scrollToBottom()
       },

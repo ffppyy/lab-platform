@@ -133,7 +133,9 @@ const handleAgentSend = async () => {
   const fileIds = agentUploadedFiles.value.map(f => f.id)
   agentChat({ message, fileIds: fileIds.length > 0 ? fileIds : undefined, sessionId: agentSessionId.value || undefined }, (event: any) => {
     console.log('[agentChat] 收到事件:', event)
-    if (event.type === 'content' && event.content) agentMessages.value[aiMessageIndex].content += event.content
+    if ((event.type === 'content' || event.type === 'content_chunk') && event.content) {
+      agentMessages.value[aiMessageIndex].content += event.content
+    }
     else if (event.type === 'session_id') agentSessionId.value = event.data
     else if (event.type === 'done' && event.data?.awaitingPaperSelection && event.data?.papers) {
       console.log('[agentChat] 收到论文列表，显示选择器:', event.data.papers)
@@ -410,7 +412,13 @@ onMounted(() => { loadPapersList(); loadProviders(); loadUserConfig() })
                 </template>
               </div>
             </div>
-            <div v-if="agentChatting" class="typing-indicator"><span></span><span></span><span></span></div>
+            <div v-if="agentChatting" class="typing-indicator">
+              <div class="thinking-content">
+                <el-icon class="thinking-icon"><Loading /></el-icon>
+                <span class="thinking-text">AI 正在思考中，请稍候...</span>
+                <span class="dots"><span></span><span></span><span></span></span>
+              </div>
+            </div>
           </div>
           <div class="input-area">
             <div v-if="agentUploadedFiles.length > 0" class="uploaded-files"><div v-for="file in agentUploadedFiles" :key="file.id" class="uploaded-file"><el-icon><Files /></el-icon><span>{{ file.name }}</span><el-icon @click="handleRemoveAgentFile(file)"><Close /></el-icon></div></div>
@@ -536,7 +544,8 @@ onMounted(() => { loadPapersList(); loadProviders(); loadUserConfig() })
 .message-avatar{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;.user-avatar{background:$color;color:#fff;font-size:14px;font-weight:600;}.ai-avatar{font-size:20px;background:#f5f7fa;}}
 .paper-selector{margin-bottom:12px;.selector-title{font-size:14px;font-weight:500;color:$textColor;margin-bottom:12px;}.paper-option{padding:12px 16px;background:#fff;border:2px solid $borderColor;border-radius:8px;cursor:pointer;margin-bottom:8px;&:hover{border-color:$color;background:rgba(83,157,253,0.05);}}.paper-header{display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:6px}.paper-title{flex:1;font-size:14px;font-weight:500;color:$textColor;line-height:1.4}.paper-similarity{flex-shrink:0;padding:2px 8px;background:#e8f5e9;color:#388e3c;border-radius:12px;font-size:12px;font-weight:500}}
 .message-text{padding:12px 16px;font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap;}
-.typing-indicator{display:flex;gap:4px;padding:12px 16px;background:#fff;border-radius:18px;width:fit-content;margin-left:48px;span{width:8px;height:8px;background:#999;border-radius:50%;animation:bounce 1.4s infinite;}span:nth-child(2){animation-delay:0.2s;}span:nth-child(3){animation-delay:0.4s;}}
+.typing-indicator{display:flex;padding:12px 20px;background:#fff;border-radius:18px;width:fit-content;margin-left:48px;border:1px solid $borderColor;box-shadow:0 2px 8px rgba(0,0,0,0.08);.thinking-content{display:flex;align-items:center;gap:10px;.thinking-icon{font-size:18px;color:$color;animation:spin 1s linear infinite;}.thinking-text{font-size:14px;color:$textColor;}.dots{display:flex;gap:4px;span{width:6px;height:6px;background:$color;border-radius:50%;animation:bounce 1.4s infinite;}span:nth-child(2){animation-delay:0.2s;}span:nth-child(3){animation-delay:0.4s;}}}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 @keyframes bounce{0%,80%,100%{transform:scale(0);}40%{transform:scale(1);}}
 .uploaded-files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;.uploaded-file{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#f5f7fa;border-radius:20px;font-size:13px;}}
 .input-actions{display:flex;justify-content:flex-end;gap:12px;}
