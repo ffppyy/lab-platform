@@ -52,6 +52,7 @@ public class StreamingAIController {
     /**
      * Paper upload streaming endpoint
      * Shows real-time AI analysis progress during paper upload
+     * pdf上传后自动解析，目前没有使用，未来待定
      */
     @ApiOperation("Paper upload with streaming analysis")
     @PostMapping(value = "/paper/upload", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
