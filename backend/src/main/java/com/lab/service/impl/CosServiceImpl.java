@@ -58,7 +58,7 @@ public class CosServiceImpl implements CosService {
         if (secretId != null && !secretId.isEmpty() && secretKey != null && !secretKey.isEmpty()) {
             COSCredentials cred = new BasicCOSCredentials(secretId, secretKey);
 
-            // 优化客户端配置
+            // 优化客户端配置 - 内存优化
             ClientConfig clientConfig = new ClientConfig(new Region(region));
             // 使用 HTTPS
             clientConfig.setHttpProtocol(HttpProtocol.https);
@@ -66,13 +66,13 @@ public class CosServiceImpl implements CosService {
             clientConfig.setConnectionTimeout(30 * 1000);
             // 设置读取超时（毫秒）
             clientConfig.setSocketTimeout(60 * 1000);
-            // 设置最大连接数
-            clientConfig.setMaxConnectionsCount(100);
+            // 设置最大连接数 - 内存优化: 100 → 20
+            clientConfig.setMaxConnectionsCount(20);
 
             cosClient = new COSClient(cred, clientConfig);
 
-            // 创建线程池用于异步上传
-            executorService = Executors.newFixedThreadPool(4);
+            // 创建线程池用于异步上传 - 内存优化: 4 → 2
+            executorService = Executors.newFixedThreadPool(2);
             // 创建 TransferManager 用于高级上传（支持断点续传、分块上传）
             transferManager = new TransferManager(cosClient, executorService);
 

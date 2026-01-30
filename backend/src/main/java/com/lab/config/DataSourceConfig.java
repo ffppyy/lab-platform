@@ -17,7 +17,7 @@ import javax.sql.DataSource;
 public class DataSourceConfig {
 
     /**
-     * 主数据源配置（MySQL）
+     * 主数据源配置（MySQL）- 内存优化
      */
     @Primary
     @Bean
@@ -28,11 +28,15 @@ public class DataSourceConfig {
         dataSource.setJdbcUrl("jdbc:mysql://47.110.55.26:3306/lab_platform?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai");
         dataSource.setUsername("czk");
         dataSource.setPassword("A1029384756a");
-        dataSource.setMinimumIdle(5);
-        dataSource.setMaximumPoolSize(20);
+        // 内存优化: 最小空闲连接 5 → 2
+        dataSource.setMinimumIdle(2);
+        // 内存优化: 最大连接数 20 → 10
+        dataSource.setMaximumPoolSize(10);
         dataSource.setConnectionTimeout(30000);
-        dataSource.setIdleTimeout(600000);
-        dataSource.setMaxLifetime(1800000);
+        // 内存优化: 空闲超时 10分钟 → 5分钟
+        dataSource.setIdleTimeout(300000);
+        // 内存优化: 连接生命周期 30分钟 → 15分钟
+        dataSource.setMaxLifetime(900000);
         return dataSource;
     }
 }
