@@ -1,17 +1,21 @@
 package com.lab.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.lab.common.Result;
 import com.lab.config.LabProperties;
+import com.lab.entity.Music;
+import com.lab.entity.MusicConfig;
+import com.lab.mapper.MusicConfigMapper;
+import com.lab.mapper.MusicMapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 站点配置控制器
@@ -25,15 +29,9 @@ import java.util.Map;
 @CrossOrigin
 public class ConfigController {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private final LabProperties labProperties;
-
-    /**
-     * 获取配置文件路径
-     */
-    private String getConfigFile() {
-        return labProperties.getConfigPath();
-    }
+    private final MusicMapper musicMapper;
+    private final MusicConfigMapper musicConfigMapper;
 
     /**
      * 获取站点公开配置（游客模式、注册开关等）
@@ -52,29 +50,49 @@ public class ConfigController {
     }
 
     /**
-     * 获取音乐配置
+     * 获取音乐配置（从数据库）
      */
     @ApiOperation("获取音乐配置")
     @GetMapping("/music")
     public Result<Map<String, Object>> getMusicConfig() {
-        try {
-            File configFile = new File(getConfigFile());
-            System.out.println("[Music Config] 配置文件路径: " + configFile.getAbsolutePath());
-            System.out.println("[Music Config] 文件是否存在: " + configFile.exists());
+        Map<String, Object> result = new HashMap<>();
 
-            Map<String, Object> allConfig = readConfig();
-            @SuppressWarnings("unchecked")
-            Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
-            // 确保有playlist字段
-            if (!musicConfig.containsKey("playlist")) {
-                musicConfig.put("playlist", new java.util.ArrayList<>());
+        // 获取播放列表
+        List<Music> musicList = musicMapper.selectList(
+            new LambdaQueryWrapper<Music>()
+                .eq(Music::getIsEnabled, true)
+                .orderByAsc(Music::getSortOrder)
+        );
+
+        List<Map<String, Object>> playlist = musicList.stream().map(m -> {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", m.getId());
+            item.put("name", m.getName());
+            item.put("url", m.getUrl());
+            item.put("lyric", m.getLyric());
+            return item;
+        }).collect(Collectors.toList());
+
+        result.put("playlist", playlist);
+
+        // 获取配置项
+        List<MusicConfig> configs = musicConfigMapper.selectList(null);
+        for (MusicConfig config : configs) {
+            if ("autoPlay".equals(config.getConfigKey())) {
+                result.put("autoPlay", "true".equals(config.getConfigValue()));
+            } else if ("showLyric".equals(config.getConfigKey())) {
+                result.put("showLyric", "true".equals(config.getConfigValue()));
+            } else if ("currentIndex".equals(config.getConfigKey())) {
+                result.put("currentIndex", Integer.parseInt(config.getConfigValue()));
             }
-            System.out.println("[Music Config] 返回配置: " + musicConfig);
-            return Result.success(musicConfig);
-        } catch (Exception e) {
-            System.err.println("[Music Config] 读取失败: " + e.getMessage());
-            return Result.success(new HashMap<>());
         }
+
+        // 设置默认值
+        result.putIfAbsent("autoPlay", false);
+        result.putIfAbsent("showLyric", false);
+        result.putIfAbsent("currentIndex", 0);
+
+        return Result.success(result);
     }
 
     /**
@@ -83,14 +101,20 @@ public class ConfigController {
     @ApiOperation("保存音乐配置")
     @PostMapping("/music")
     public Result<Void> saveMusicConfig(@RequestBody Map<String, Object> musicConfig) {
-        try {
-            Map<String, Object> allConfig = readConfig();
-            allConfig.put("music", musicConfig);
-            writeConfig(allConfig);
-            return Result.success("保存成功", null);
-        } catch (Exception e) {
-            return Result.error("保存失败: " + e.getMessage());
+        // 保存 autoPlay 配置
+        if (musicConfig.containsKey("autoPlay")) {
+            saveOrUpdateConfig("autoPlay", String.valueOf(musicConfig.get("autoPlay")));
         }
+        // 保存 showLyric 配置
+        if (musicConfig.containsKey("showLyric")) {
+            saveOrUpdateConfig("showLyric", String.valueOf(musicConfig.get("showLyric")));
+        }
+        // 保存 currentIndex 配置
+        if (musicConfig.containsKey("currentIndex")) {
+            saveOrUpdateConfig("currentIndex", String.valueOf(musicConfig.get("currentIndex")));
+        }
+
+        return Result.success("保存成功", null);
     }
 
     /**
@@ -98,66 +122,48 @@ public class ConfigController {
      */
     @ApiOperation("添加歌曲")
     @PostMapping("/music/add")
-    @SuppressWarnings("unchecked")
-    public Result<Void> addMusic(@RequestBody Map<String, Object> music) {
-        try {
-            Map<String, Object> allConfig = readConfig();
-            Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
-            java.util.List<Map<String, Object>> playlist = (java.util.List<Map<String, Object>>) musicConfig.getOrDefault("playlist", new java.util.ArrayList<>());
-            playlist.add(music);
-            musicConfig.put("playlist", playlist);
-            allConfig.put("music", musicConfig);
-            writeConfig(allConfig);
-            return Result.success("添加成功", null);
-        } catch (Exception e) {
-            return Result.error("添加失败: " + e.getMessage());
-        }
+    public Result<Music> addMusic(@RequestBody Music music) {
+        // 获取当前最大排序号
+        Integer maxSort = musicMapper.selectList(
+            new LambdaQueryWrapper<Music>().orderByDesc(Music::getSortOrder).last("LIMIT 1")
+        ).stream().findFirst().map(Music::getSortOrder).orElse(0);
+
+        music.setSortOrder(maxSort + 1);
+        music.setIsEnabled(true);
+        musicMapper.insert(music);
+
+        return Result.success("添加成功", music);
     }
 
     /**
      * 删除歌曲
      */
     @ApiOperation("删除歌曲")
-    @DeleteMapping("/music/{index}")
-    @SuppressWarnings("unchecked")
-    public Result<Void> removeMusic(@PathVariable int index) {
-        try {
-            Map<String, Object> allConfig = readConfig();
-            Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
-            java.util.List<Map<String, Object>> playlist = (java.util.List<Map<String, Object>>) musicConfig.getOrDefault("playlist", new java.util.ArrayList<>());
-            if (index >= 0 && index < playlist.size()) {
-                playlist.remove(index);
-                musicConfig.put("playlist", playlist);
-                allConfig.put("music", musicConfig);
-                writeConfig(allConfig);
-                return Result.success("删除成功", null);
-            }
-            return Result.error("索引无效");
-        } catch (Exception e) {
-            return Result.error("删除失败: " + e.getMessage());
+    @DeleteMapping("/music/{id}")
+    public Result<Void> removeMusic(@PathVariable Long id) {
+        int rows = musicMapper.deleteById(id);
+        if (rows > 0) {
+            return Result.success("删除成功", null);
         }
+        return Result.error("删除失败");
     }
 
     /**
-     * 读取配置文件
+     * 保存或更新配置项
      */
-    private Map<String, Object> readConfig() throws IOException {
-        File file = new File(getConfigFile());
-        if (!file.exists()) {
-            return new HashMap<>();
-        }
-        return objectMapper.readValue(file, Map.class);
-    }
+    private void saveOrUpdateConfig(String key, String value) {
+        MusicConfig config = musicConfigMapper.selectOne(
+            new LambdaQueryWrapper<MusicConfig>().eq(MusicConfig::getConfigKey, key)
+        );
 
-    /**
-     * 写入配置文件
-     */
-    private void writeConfig(Map<String, Object> config) throws IOException {
-        File file = new File(getConfigFile());
-        File parentDir = file.getParentFile();
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs();
+        if (config == null) {
+            config = new MusicConfig();
+            config.setConfigKey(key);
+            config.setConfigValue(value);
+            musicConfigMapper.insert(config);
+        } else {
+            config.setConfigValue(value);
+            musicConfigMapper.updateById(config);
         }
-        objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, config);
     }
 }

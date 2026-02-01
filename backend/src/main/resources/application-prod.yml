@@ -43,8 +43,6 @@ file:
 lab:
   register:
     invite-code: "行散而神不散"
-  # 配置文件路径（服务器使用绝对路径）
-  config-path: /www/lab-platform/config/site-config.json
 
 # Swagger 配置（生产环境禁用）
 springfox:

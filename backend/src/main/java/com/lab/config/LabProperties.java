@@ -27,11 +27,6 @@ public class LabProperties {
      */
     private Site site = new Site();
 
-    /**
-     * 配置文件路径（默认相对路径，服务器可配置绝对路径）
-     */
-    private String configPath = "./config/site-config.json";
-
     @Data
     public static class Register {
         /**
