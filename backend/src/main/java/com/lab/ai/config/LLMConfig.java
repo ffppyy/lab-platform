@@ -25,7 +25,6 @@ public class LLMConfig {
      * 基于智谱AI GLM-4.6 文档
      */
     @Data
-    @ConfigurationProperties(prefix = "ai.llm")
     public static class LLMProperties {
         /**
          * LLM提供商: zhipu, qianfan, deepseek, openai

@@ -21,7 +21,6 @@ public class SupabaseConfig {
      * Supabase配置属性
      */
     @Data
-    @ConfigurationProperties(prefix = "ai.supabase")
     public static class SupabaseProperties {
         /**
          * Supabase项目URL

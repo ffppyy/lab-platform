@@ -39,10 +39,12 @@ file:
   upload-path: /opt/lab-platform/uploads/
   access-url: http://47.110.55.26:8080/api/file/
 
-# 注册口令配置
+# 实验室平台配置
 lab:
   register:
     invite-code: "行散而神不散"
+  # 配置文件路径（服务器使用绝对路径）
+  config-path: /www/lab-platform/config/site-config.json
 
 # Swagger 配置（生产环境禁用）
 springfox:

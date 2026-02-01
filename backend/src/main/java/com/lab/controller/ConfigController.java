@@ -2,6 +2,7 @@ package com.lab.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lab.common.Result;
+import com.lab.config.LabProperties;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,31 @@ import java.util.Map;
 @CrossOrigin
 public class ConfigController {
 
-    private static final String CONFIG_FILE = "./config/site-config.json";
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final LabProperties labProperties;
+
+    /**
+     * 获取配置文件路径
+     */
+    private String getConfigFile() {
+        return labProperties.getConfigPath();
+    }
+
+    /**
+     * 获取站点公开配置（游客模式、注册开关等）
+     */
+    @ApiOperation("获取站点公开配置")
+    @GetMapping("/site")
+    public Result<Map<String, Object>> getSiteConfig() {
+        Map<String, Object> config = new HashMap<>();
+        // 游客模式配置
+        config.put("guestModeEnabled", labProperties.getGuest().isEnabled());
+        // 注册开关配置
+        config.put("registerEnabled", labProperties.getRegister().isEnabled());
+        // 建站日期
+        config.put("startDate", labProperties.getSite().getStartDate());
+        return Result.success(config);
+    }
 
     /**
      * 获取音乐配置
@@ -34,6 +58,10 @@ public class ConfigController {
     @GetMapping("/music")
     public Result<Map<String, Object>> getMusicConfig() {
         try {
+            File configFile = new File(getConfigFile());
+            System.out.println("[Music Config] 配置文件路径: " + configFile.getAbsolutePath());
+            System.out.println("[Music Config] 文件是否存在: " + configFile.exists());
+
             Map<String, Object> allConfig = readConfig();
             @SuppressWarnings("unchecked")
             Map<String, Object> musicConfig = (Map<String, Object>) allConfig.getOrDefault("music", new HashMap<>());
@@ -41,8 +69,10 @@ public class ConfigController {
             if (!musicConfig.containsKey("playlist")) {
                 musicConfig.put("playlist", new java.util.ArrayList<>());
             }
+            System.out.println("[Music Config] 返回配置: " + musicConfig);
             return Result.success(musicConfig);
         } catch (Exception e) {
+            System.err.println("[Music Config] 读取失败: " + e.getMessage());
             return Result.success(new HashMap<>());
         }
     }
@@ -112,7 +142,7 @@ public class ConfigController {
      * 读取配置文件
      */
     private Map<String, Object> readConfig() throws IOException {
-        File file = new File(CONFIG_FILE);
+        File file = new File(getConfigFile());
         if (!file.exists()) {
             return new HashMap<>();
         }
@@ -123,7 +153,7 @@ public class ConfigController {
      * 写入配置文件
      */
     private void writeConfig(Map<String, Object> config) throws IOException {
-        File file = new File(CONFIG_FILE);
+        File file = new File(getConfigFile());
         File parentDir = file.getParentFile();
         if (parentDir != null && !parentDir.exists()) {
             parentDir.mkdirs();
