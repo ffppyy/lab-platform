@@ -235,11 +235,10 @@ public class ActivityScoreServiceImpl implements ActivityScoreService {
         log.info("开始计算所有用户的活跃度...");
 
         try {
-            // 获取所有用户ID
-            List<Long> userIds = jdbcTemplate.queryForList(
-                    "SELECT id FROM user",
-                    Long.class
-            );
+            // 获取所有用户ID（避免直接SQL查询user表，兼容不同数据库）
+            List<Long> userIds = userService.list().stream()
+                    .map(com.lab.entity.User::getId)
+                    .collect(java.util.stream.Collectors.toList());
 
             for (Long userId : userIds) {
                 calculateAndUpdateActivityScore(userId);

@@ -172,7 +172,16 @@ public class WeatherService {
                 return null;
             }
 
-            JSONObject liveWeather = json.getJSONArray("lives").getJSONObject(0);
+            cn.hutool.json.JSONArray lives = json.getJSONArray("lives");
+            if (lives == null || lives.isEmpty()) {
+                log.warn("天气数据为空: lives数组不存在或为空");
+                return null;
+            }
+            JSONObject liveWeather = lives.getJSONObject(0);
+            if (liveWeather == null) {
+                log.warn("天气数据为空: lives[0]为null");
+                return null;
+            }
 
             Map<String, Object> weather = new HashMap<>();
             weather.put("weather", liveWeather.getStr("weather"));           // 天气现象
